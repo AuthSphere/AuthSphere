@@ -21,7 +21,6 @@ import {
   AlertTriangle,
   ArrowLeft,
   RefreshCw,
-  Loader2,
   Key,
   Users,
   Settings2,
@@ -62,93 +61,99 @@ const ProjectDetail = () => {
     if (projectId) loadProject();
   }, [projectId, loadProject]);
 
-  /* LOADING STATE */
   if (loading) {
     return (
-      <div className="min-h-100 flex flex-col items-center justify-center gap-4">
-        <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">Loading project...</p>
+      <div className="min-h-120 flex flex-col items-center justify-center gap-3">
+        <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
+        <p className="font-mono text-xs text-muted-foreground tracking-wider">
+          Loading project...
+        </p>
       </div>
     );
   }
 
-  /* ERROR STATE */
   if (error) {
     return (
-      <div className="max-w-2xl mx-auto mt-12">
-        <Card>
-          <CardContent className="pt-12 pb-12 text-center">
-            <div className="h-16 w-16 bg-destructive/10 rounded-lg flex items-center justify-center mx-auto mb-4">
-              <AlertTriangle className="h-8 w-8 text-destructive" />
-            </div>
-            <h2 className="text-2xl font-bold mb-2">Error Loading Project</h2>
-            <p className="text-muted-foreground mb-6">{error}</p>
-            <div className="flex items-center justify-center gap-3">
-              <Link to="/dashboard">
-                <Button variant="outline" className="gap-2">
-                  <ArrowLeft className="h-4 w-4" />
-                  Back to Dashboard
-                </Button>
-              </Link>
-              <Button onClick={loadProject} className="gap-2">
-                <RefreshCw className="h-4 w-4" />
-                Try Again
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="max-w-xl mx-auto mt-16 p-8 rounded-xl border border-destructive/30 bg-card text-card-foreground text-center space-y-4 shadow-sm">
+        <div className="h-12 w-12 bg-destructive/10 rounded-lg flex items-center justify-center mx-auto text-destructive">
+          <AlertTriangle className="h-6 w-6" />
+        </div>
+        <div>
+          <h2 className="text-lg font-bold text-foreground">
+            Project Not Found
+          </h2>
+          <p className="text-xs font-mono text-muted-foreground mt-1">
+            {error}
+          </p>
+        </div>
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <Link to="/dashboard">
+            <Button
+              variant="outline"
+              size="sm"
+              className="font-mono text-xs gap-2 border-border"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              Back to Dashboard
+            </Button>
+          </Link>
+          <Button
+            size="sm"
+            onClick={loadProject}
+            className="font-mono text-xs gap-2"
+          >
+            <RefreshCw className="h-3.5 w-3.5" />
+            Try Again
+          </Button>
+        </div>
       </div>
     );
   }
 
-  /* MAIN RENDER */
   return (
-    <div className="w-full px-4 md:px-8 lg:px-12 space-y-8 pb-20 animate-in fade-in duration-500">
-      {/* Header */}
+    <div className="w-full space-y-6 animate-in fade-in duration-300">
       <ProjectDetailHeader project={project} />
 
-      <Tabs defaultValue="keys" className="space-y-8 bg-transparent">
-        <div className="sticky top-16 z-10 py-4 bg-transparent backdrop-blur-sm border-b border-white/5">
-          <TabsList className="h-12 p-1 bg-transparent rounded-xl border border-white/5">
+      <Tabs defaultValue="keys" className="space-y-6">
+        <div className="sticky top-16 z-20 py-2.5 bg-background/90 backdrop-blur-md border-b border-border">
+          <TabsList className="h-auto p-1 bg-muted rounded-lg border border-border flex flex-wrap gap-1">
             <TabsTrigger
               value="keys"
-              className="rounded-lg px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
             >
-              <Key className="h-4 w-4" />
-              API Keys
+              <Key className="h-3.5 w-3.5" />
+              <span>API KEYS</span>
             </TabsTrigger>
             <TabsTrigger
               value="users"
-              className="rounded-lg px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
             >
-              <Users className="h-4 w-4" />
-              User Management
+              <Users className="h-3.5 w-3.5" />
+              <span>USERS</span>
             </TabsTrigger>
             <TabsTrigger
               value="security"
-              className="rounded-lg px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
             >
-              <ShieldCheck className="h-4 w-4" />
-              Security & Logs
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>SECURITY &amp; LOGS</span>
             </TabsTrigger>
             <TabsTrigger
               value="settings"
-              className="rounded-lg px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
             >
-              <Settings2 className="h-4 w-4" />
-              Settings
+              <Settings2 className="h-3.5 w-3.5" />
+              <span>SETTINGS</span>
             </TabsTrigger>
             <TabsTrigger
               value="catalog"
-              className="rounded-lg px-6 gap-2 data-[state=active]:bg-background data-[state=active]:shadow-sm"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
             >
-              <Globe className="h-4 w-4" />
-              Catalog
+              <Globe className="h-3.5 w-3.5" />
+              <span>PROVIDERS</span>
             </TabsTrigger>
           </TabsList>
         </div>
-
-        {/* --- TABS CONTENT --- */}
 
         <TabsContent
           value="keys"
@@ -164,21 +169,29 @@ const ProjectDetail = () => {
           <ProjectUsersCard projectId={projectId} />
         </TabsContent>
 
-        {/* SECURITY & LOGS TAB (Nested Logic) */}
         <TabsContent
           value="security"
           className="focus-visible:outline-none focus-visible:ring-0"
         >
           <Tabs defaultValue="audit" className="w-full space-y-6">
-            <div className="flex items-center justify-between">
-              <TabsList className="bg-muted/50 border border-white/5">
-                <TabsTrigger value="audit" className="gap-2 text-xs">
-                  <Activity className="h-3 w-3" /> Audit Logs
+            <div className="flex items-center justify-between border-b border-border pb-3">
+              <TabsList className="bg-muted border border-border p-1 rounded-md">
+                <TabsTrigger
+                  value="audit"
+                  className="gap-2 font-mono text-xs data-[state=active]:bg-card data-[state=active]:text-card-foreground data-[state=active]:shadow-xs"
+                >
+                  <Activity className="h-3 w-3" /> Audit Trail
                 </TabsTrigger>
-                <TabsTrigger value="live" className="gap-2 text-xs">
-                  <Terminal className="h-3 w-3" /> Live Stream
+                <TabsTrigger
+                  value="live"
+                  className="gap-2 font-mono text-xs data-[state=active]:bg-card data-[state=active]:text-card-foreground data-[state=active]:shadow-xs"
+                >
+                  <Terminal className="h-3 w-3" /> Live Events
                 </TabsTrigger>
-                <TabsTrigger value="webhooks" className="gap-2 text-xs">
+                <TabsTrigger
+                  value="webhooks"
+                  className="gap-2 font-mono text-xs data-[state=active]:bg-card data-[state=active]:text-card-foreground data-[state=active]:shadow-xs"
+                >
                   <Webhook className="h-3 w-3" /> Webhooks
                 </TabsTrigger>
               </TabsList>
@@ -190,14 +203,14 @@ const ProjectDetail = () => {
 
             <TabsContent value="live" className="mt-0">
               <div className="space-y-4">
-                <div className="flex flex-col gap-2">
-                  <h3 className="text-lg font-semibold flex items-center gap-2">
-                    <Terminal className="h-5 w-5 text-primary" />
-                    Real-time Telemetry
+                <div className="flex flex-col gap-1">
+                  <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
+                    <Terminal className="h-4 w-4 text-emerald-500" />
+                    Real-time Event Stream
                   </h3>
-                  <p className="text-muted-foreground text-sm">
-                    Watch authentication events stream in directly from the core
-                    engine.
+                  <p className="text-muted-foreground text-xs font-mono">
+                    Streaming live authentication and session events for this
+                    project.
                   </p>
                 </div>
                 <LiveEventsStream projectId={projectId} />
@@ -217,11 +230,12 @@ const ProjectDetail = () => {
           <ProjectSettings project={project} onUpdated={loadProject} />
         </TabsContent>
 
+        {/* 5. Providers Catalog */}
         <TabsContent
           value="catalog"
           className="focus-visible:outline-none focus-visible:ring-0"
         >
-          <div className="bg-card/50 rounded-2xl border border-primary/10 overflow-hidden p-8">
+          <div className="bg-card text-card-foreground rounded-xl border border-border overflow-hidden p-6 shadow-xs">
             <ProvidersPage embedded={true} onUpdated={loadProject} />
           </div>
         </TabsContent>

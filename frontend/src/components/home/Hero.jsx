@@ -55,7 +55,7 @@ const Hero = ({ user, errorCodes }) => {
                 className="h-10 px-6 rounded-md border-border bg-card hover:bg-muted text-sm font-medium transition-colors"
               >
                 <a
-                  href="https://github.com/madhav9757/AuthSphere"
+                  href="https://github.com/AuthSphere"
                   target="_blank"
                   rel="noreferrer"
                 >
@@ -79,7 +79,7 @@ const Hero = ({ user, errorCodes }) => {
             {/* Trust signals */}
             <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pt-2 border-t border-border/40">
               <TrustPill>OAuth 2.1 compliant</TrustPill>
-              <TrustPill>RS256 &bull; PKCE &bull; MFA</TrustPill>
+              <TrustPill>HS256 &bull; PKCE &bull; MFA</TrustPill>
               <TrustPill>Open source &bull; MIT</TrustPill>
             </div>
           </div>

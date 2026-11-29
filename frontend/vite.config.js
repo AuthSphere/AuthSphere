@@ -1,3 +1,4 @@
+import process from "node:process";
 import path from "path";
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
@@ -10,14 +11,16 @@ const __dirname = dirname(__filename);
 
 import { VitePWA } from "vite-plugin-pwa";
 
-// https://vite.dev/config/
 export default defineConfig({
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
+      disable:
+        process.env.NODE_ENV === "production" &&
+        process.env.ENABLE_PWA !== "true",
       registerType: "autoUpdate",
-      includeAssets: ["favicon.ico", "apple-touch-icon.png", "masked-icon.svg"],
+      includeAssets: ["assets/AuthSphere(main).png", "assets/AuthSphere.png"],
       manifest: {
         name: "AuthSphere Dashboard",
         short_name: "AuthSphere",
@@ -44,12 +47,25 @@ export default defineConfig({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+    extensions: [".mjs", ".js", ".mts", ".ts", ".jsx", ".tsx", ".json"],
   },
   server: {
     port: 5173,
-    strictPort: true,
+    host: true,
   },
   build: {
-    chunkSizeWarningLimit: 2000,
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes("node_modules/recharts")) {
+            return "vendor-recharts";
+          }
+        },
+      },
+      onwarn(warning, warn) {
+        if (warning.code === "INVALID_ANNOTATION") return;
+        warn(warning);
+      },
+    },
   },
 });

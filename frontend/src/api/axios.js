@@ -1,7 +1,11 @@
 import axios from "axios";
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+const rawBaseUrl =
+  import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+const cleanBaseUrl = rawBaseUrl.replace(/\/+$/, "");
+
+export const api = axios.create({
+  baseURL: cleanBaseUrl,
   withCredentials: true,
 });
 
@@ -20,12 +24,40 @@ const processQueue = (error) => {
   failedQueue = [];
 };
 
+// Endpoints that should NEVER trigger a token refresh attempt on 401
+const NO_REFRESH_URLS = [
+  "/developers/refresh-token",
+  "/developers/login",
+  "/developers/register",
+  "/developers/forgot-password",
+  "/developers/reset-password",
+  "/auth/",
+];
+
+// Injected callbacks to avoid circular dependencies between Axios and state stores
+let authCallbacks = {
+  onTokenRefreshed: null,
+  onAuthFailure: null,
+};
+
+export const setAxiosAuthCallbacks = ({ onTokenRefreshed, onAuthFailure }) => {
+  if (onTokenRefreshed) authCallbacks.onTokenRefreshed = onTokenRefreshed;
+  if (onAuthFailure) authCallbacks.onAuthFailure = onAuthFailure;
+};
+
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Check if this request should skip the refresh token flow
+    const isExcluded =
+      !originalRequest ||
+      originalRequest._skipRefresh ||
+      originalRequest._retry ||
+      NO_REFRESH_URLS.some((url) => originalRequest.url?.includes(url));
+
+    if (error.response?.status === 401 && !isExcluded) {
       originalRequest._retry = true;
 
       if (isRefreshing) {
@@ -38,22 +70,21 @@ api.interceptors.response.use(
       isRefreshing = true;
 
       try {
-        await api.post("/developers/refresh-token");
+        await api.post("/developers/refresh-token", {}, { _skipRefresh: true });
 
-        // ✅ DISPATCH EVENT TO UPDATE AUTH CONTEXT
-        window.dispatchEvent(new Event("token-refreshed"));
+        // Synchronize auth state without window DOM events
+        if (authCallbacks.onTokenRefreshed) {
+          await authCallbacks.onTokenRefreshed();
+        }
 
         processQueue(null);
         return api(originalRequest);
       } catch (refreshError) {
-        processQueue(refreshError, null);
+        processQueue(refreshError);
 
-        // ✅ CLEAR SESSION AND REDIRECT TO LOGIN
-        window.dispatchEvent(new Event("auth-failed"));
-
-        // Prevent infinite reload loop if already on login page
-        if (window.location.pathname !== "/login") {
-          window.location.href = "/login";
+        // Notify auth store of invalid session
+        if (authCallbacks.onAuthFailure) {
+          authCallbacks.onAuthFailure();
         }
 
         return Promise.reject(refreshError);

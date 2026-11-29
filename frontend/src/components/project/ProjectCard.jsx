@@ -1,3 +1,4 @@
+import React from "react";
 import { useNavigate } from "react-router-dom";
 import {
   Card,
@@ -6,8 +7,7 @@ import {
   CardDescription,
   CardContent,
 } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { KeyRound, Shield, Activity, ChevronRight } from "lucide-react";
+import { Shield, ChevronRight, Key, Globe } from "lucide-react";
 
 const ProjectCard = ({ project }) => {
   const navigate = useNavigate();
@@ -16,38 +16,41 @@ const ProjectCard = ({ project }) => {
     navigate(`/projects/${project._id}`);
   };
 
+  const formattedDate = project.createdAt
+    ? new Date(project.createdAt).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })
+    : "Recently deployed";
+
+  const providersCount = project.providers?.length || 1;
+
   return (
     <Card
       onClick={handleNavigate}
-      className="group cursor-pointer bg-card border-border hover:border-primary/50 hover:shadow-sm transition-all duration-150"
+      className="group cursor-pointer bg-card border border-border hover:border-primary transition-all duration-200 rounded-lg shadow-2xs hover:shadow-xs relative overflow-hidden"
     >
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between mb-2">
-          <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center text-primary">
-            <Shield className="h-5 w-5" />
-          </div>
-          <div className="flex items-center gap-2">
-            <Badge variant="secondary" className="text-xs">
-              Active
-            </Badge>
-            <ChevronRight className="h-4 w-4 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-          </div>
-        </div>
-        <CardTitle className="text-xl">{project.name}</CardTitle>
-        <CardDescription className="text-xs">
-          Last deployed: {new Date().toLocaleDateString()}
+      <CardHeader className="p-5 pb-3">
+        <CardTitle className="text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">
+          {project.name}
+        </CardTitle>
+        <CardDescription className="text-xs font-mono text-muted-foreground mt-1">
+          Created: {formattedDate}
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="space-y-3">
-        <div className="flex items-center gap-4 pt-2 border-t text-xs text-muted-foreground">
+      <CardContent className="p-5 pt-3 space-y-3">
+        <div className="flex items-center justify-between pt-3 border-t border-border text-xs font-mono text-muted-foreground">
           <div className="flex items-center gap-1.5">
-            <Shield className="h-3 w-3 text-emerald-500" />
-            <span>PKCE</span>
+            <Key className="h-3 w-3 text-muted-foreground" />
+            <span>ID: {project._id?.slice(-6) || "prod"}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Activity className="h-3 w-3 text-blue-500" />
-            <span>1.2k Reqs</span>
+            <Globe className="h-3 w-3 text-muted-foreground" />
+            <span>
+              {providersCount} {providersCount === 1 ? "Provider" : "Providers"}
+            </span>
           </div>
         </div>
       </CardContent>

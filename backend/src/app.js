@@ -5,7 +5,7 @@ import compression from "compression";
 import crypto from "crypto";
 import hpp from "hpp";
 import morgan from "morgan";
-import mongoSanitize from "@exortek/express-mongo-sanitize";
+import mongoSanitize from "express-mongo-sanitize";
 
 import logger, { stream } from "./utils/logger.js";
 import { handleError } from "./utils/AppError.js";
@@ -159,6 +159,19 @@ app.use(
     },
   }),
 );
+// Express 5 compatibility: req.query is a getter-only property on the prototype.
+// Redefining it on the request instance makes it writable so express-mongo-sanitize can modify it.
+app.use((req, res, next) => {
+  if (req.query) {
+    Object.defineProperty(req, "query", {
+      value: { ...req.query },
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  next();
+});
 app.use(mongoSanitize());
 app.use(hpp());
 
