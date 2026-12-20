@@ -37,11 +37,11 @@ AuthSphere abstracts identity management into a standalone service. Your applica
 
 ## Architecture
 
-AuthSphere is organized as a modular monorepo separated into four core layers:
+AuthSphere is organized as a modular stack with the backend and frontend in this repository and the SDK maintained separately in [`AuthSphere/SDK-`](https://github.com/AuthSphere/SDK-):
 
 ```mermaid
 graph TD
-    A[Client Application] -->|Auth Request / PKCE| B(Universal SDK /package)
+    A[Client Application] -->|Auth Request / PKCE| B(Universal SDK - AuthSphere/SDK-)
     B -->|OAuth / API Calls| C(API Engine /backend)
     C -->|Database Operations| D[(MongoDB)]
     E(Admin Dashboard /frontend) -->|Admin API / WebSockets| C

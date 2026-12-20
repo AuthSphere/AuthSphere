@@ -32,11 +32,19 @@ npm run dev
 
 Navigate to `http://localhost:5173` to access the premium management dashboard.
 
-### **Step 4: Package & Verification (Test App)**
+### **Step 4: SDK & Verification (Separate Repositories)**
+
+The SDK and reference test app live in separate repositories:
+
+- SDK: [`AuthSphere/SDK-`](https://github.com/AuthSphere/SDK-)
+- Test App: [`AuthSphere/Test`](https://github.com/AuthSphere/Test)
 
 ```bash
-cd ../package && npm run build
-cd ../test && npm run dev
+# In the SDK repository
+npm install && npm run build
+
+# In the Test repository
+npm install && npm run dev
 ```
 
 Visit `http://localhost:5174` to see the reference implementation in action.
