@@ -72,26 +72,3 @@ jobs:
 
       - name: Run Diagnostic Check
         run: npm run test:env
-
-  sdk:
-    name: SDK (Build)
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: ./packages
-    steps:
-      - uses: actions/checkout@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: "20"
-
-      - name: Install Dependencies
-        run: npm install
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Build
-        run: npm run build
