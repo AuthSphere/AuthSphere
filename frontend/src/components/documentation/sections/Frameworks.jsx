@@ -39,7 +39,7 @@ const Frameworks = () => {
             id="react-protected-route"
             code={`import React, { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
-import AuthSphere from '@authspherejs/sdk';
+import AuthSphere from '@authsphere/sdk';
 
 export const ProtectedRoute = ({ children }) => {
   const [loading, setLoading] = useState(true);

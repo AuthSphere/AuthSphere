@@ -40,7 +40,7 @@ const SocialLogin = () => {
           </p>
           <DocsCodeBlock
             id="social-login-call"
-            code={`import AuthSphere from '@authspherejs/sdk';
+            code={`import AuthSphere from '@authsphere/sdk';
 
 // Trigger OAuth redirects on button click:
 const handleGoogle = () => AuthSphere.redirectToLogin('google');

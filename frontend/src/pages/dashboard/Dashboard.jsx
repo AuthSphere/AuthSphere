@@ -151,9 +151,9 @@ export const Dashboard = () => {
   }, [stats.recentUsers, searchTerm]);
 
   const sdkSnippets = {
-    npm: "npm install @authspherejs/sdk",
-    pnpm: "pnpm add @authspherejs/sdk",
-    react: `import { AuthSphereProvider, useAuth } from "@authspherejs/sdk";
+    npm: "npm install @authsphere/sdk",
+    pnpm: "pnpm add @authsphere/sdk",
+    react: `import { AuthSphereProvider, useAuth } from "@authsphere/sdk";
 
 export function App() {
   return (

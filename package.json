@@ -6,8 +6,7 @@
   "type": "module",
   "workspaces": [
     "frontend",
-    "backend",
-    "packages/*"
+    "backend"
   ],
   "scripts": {
     "predev": "node scripts/verify-env.js",

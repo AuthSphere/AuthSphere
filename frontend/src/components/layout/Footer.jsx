@@ -24,9 +24,9 @@ export const Footer = () => {
   const [copied, setCopied] = useState(false);
 
   const handleCopyCommand = () => {
-    navigator.clipboard.writeText("npm install @authspherejs/sdk");
+    navigator.clipboard.writeText("npm install @authsphere/sdk");
     setCopied(true);
-    toast.success("Copied to clipboard: npm install @authspherejs/sdk");
+    toast.success("Copied to clipboard: npm install @authsphere/sdk");
     setTimeout(() => setCopied(false), 2400);
   };
 
@@ -55,7 +55,7 @@ export const Footer = () => {
               <div className="flex items-center gap-2.5">
                 <Terminal className="h-4 w-4 text-muted-foreground group-hover:text-foreground transition-colors" />
                 <span className="font-mono text-[13px] text-foreground">
-                  npm i @authspherejs/sdk
+                  npm i @authsphere/sdk
                 </span>
               </div>
               <button

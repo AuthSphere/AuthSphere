@@ -72,13 +72,13 @@ const ProjectKeysCard = ({ project, onKeysRotated }) => {
 
   const getCodeSnippet = () => {
     if (codeTab === "npm") {
-      return `npm install @authspherejs/sdk`;
+      return `npm install @authsphere/sdk`;
     }
     if (codeTab === "pnpm") {
-      return `pnpm add @authspherejs/sdk`;
+      return `pnpm add @authsphere/sdk`;
     }
     if (codeTab === "react") {
-      return `import { AuthSphereProvider } from "@authspherejs/react";
+      return `import { AuthSphereProvider } from "@authsphere/react";
 
 export function App() {
   return (

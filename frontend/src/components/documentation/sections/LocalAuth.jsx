@@ -40,7 +40,7 @@ const LocalAuth = () => {
           </p>
           <DocsCodeBlock
             id="local-register"
-            code={`import AuthSphere from '@authspherejs/sdk';
+            code={`import AuthSphere from '@authsphere/sdk';
 
 try {
   const result = await AuthSphere.register({

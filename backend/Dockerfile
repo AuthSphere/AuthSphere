@@ -8,7 +8,6 @@ COPY package.json package-lock.json ./
 # Copy workspace configurations
 COPY backend/package.json ./backend/
 COPY frontend/package.json ./frontend/
-COPY packages ./packages/
 
 # Install dependencies first (caching)
 RUN npm ci

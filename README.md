@@ -6,7 +6,7 @@
 Open-source Identity and Access Management (IAM) engine with native PKCE and multi-tenant isolation.
 
 [![Version](https://img.shields.io/badge/version-2.6.0-blue?style=for-the-badge&logo=github)](https://github.com/AuthSphere)
-[![NPM](https://img.shields.io/npm/v/@authspherejs/sdk?style=for-the-badge&logo=npm&color=CB3837)](https://www.npmjs.com/package/@authspherejs/sdk)
+[![NPM](https://img.shields.io/npm/v/@authsphere/sdk?style=for-the-badge&logo=npm&color=CB3837)](https://www.npmjs.com/package/@authsphere/sdk)
 [![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](https://github.com/AuthSphere/blob/main/LICENSE)
 [![Uptime](https://img.shields.io/badge/status-online-success?style=for-the-badge)](https://auth-sphere-gilt.vercel.app/)
 
@@ -37,11 +37,11 @@ AuthSphere abstracts identity management into a standalone service. Your applica
 
 ## Architecture
 
-AuthSphere is organized as a modular monorepo separated into four core layers:
+AuthSphere is organized as a modular stack with the backend and frontend in this repository and the SDK maintained separately in [`AuthSphere/SDK`](https://github.com/AuthSphere/SDK):
 
 ```mermaid
 graph TD
-    A[Client Application] -->|Auth Request / PKCE| B(Universal SDK /package)
+    A[Client Application] -->|Auth Request / PKCE| B(Universal SDK - AuthSphere/SDK)
     B -->|OAuth / API Calls| C(API Engine /backend)
     C -->|Database Operations| D[(MongoDB)]
     E(Admin Dashboard /frontend) -->|Admin API / WebSockets| C
@@ -75,13 +75,13 @@ Integrating AuthSphere requires the client SDK.
 **1. Install the SDK**
 
 ```bash
-npm install @authspherejs/sdk
+npm install @authsphere/sdk
 ```
 
 **2. Initialize**
 
 ```javascript
-import AuthSphere from "@authspherejs/sdk";
+import AuthSphere from "@authsphere/sdk";
 
 AuthSphere.initAuth({
   publicKey: "YOUR_PROJECT_PUB_KEY",
