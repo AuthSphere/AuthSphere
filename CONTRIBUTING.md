@@ -36,7 +36,7 @@ Navigate to `http://localhost:5173` to access the premium management dashboard.
 
 The SDK and reference test app live in separate repositories:
 
-- SDK: [`AuthSphere/SDK-`](https://github.com/AuthSphere/SDK-)
+- SDK: [`AuthSphere/SDK`](https://github.com/AuthSphere/SDK)
 - Test App: [`AuthSphere/Test`](https://github.com/AuthSphere/Test)
 
 ```bash

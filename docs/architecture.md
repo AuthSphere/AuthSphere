@@ -8,7 +8,7 @@ AuthSphere is organized into separate repositories:
 
 - `backend` (in `AuthSphere`): The Core API Engine (Node.js/Express).
 - `frontend` (in `AuthSphere`): The Command Center (React 19).
-- [`SDK-`](https://github.com/AuthSphere/SDK-): The Universal SDK for client applications (`@authspherejs/sdk`).
+- [`SDK`](https://github.com/AuthSphere/SDK): The Universal SDK for client applications (`@authsphere/sdk`).
 - [`Test`](https://github.com/AuthSphere/Test): A reference implementation.
 
 ## System Architecture
@@ -17,7 +17,7 @@ AuthSphere follows a modular architecture designed for scalability, multi-tenant
 
 ```mermaid
 graph TD
-    A[Client Application] -->|Auth Request / PKCE| B(Universal SDK - AuthSphere/SDK-)
+    A[Client Application] -->|Auth Request / PKCE| B(Universal SDK - AuthSphere/SDK)
     B -->|OAuth / API Calls| C(API Engine /backend)
     C -->|Database Operations| D[(MongoDB)]
     E(Admin Dashboard /frontend) -->|Admin API / WebSockets| C
@@ -41,7 +41,7 @@ A React 19 application utilizing Vite, Tailwind CSS v4, and Zustand. It serves a
 - Monitor live authentication events via the WebSocket telemetry stream.
 - Configure OAuth providers (Google, GitHub, Discord).
 
-### 3. Universal SDK ([`AuthSphere/SDK-`](https://github.com/AuthSphere/SDK-))
+### 3. Universal SDK ([`AuthSphere/SDK`](https://github.com/AuthSphere/SDK))
 
 A lightweight, framework-agnostic client SDK that simplifies integration for developers. It handles:
 

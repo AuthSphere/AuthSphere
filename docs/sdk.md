@@ -1,10 +1,11 @@
 # SDK Integration Guide
 
-This guide covers advanced usage of `@authspherejs/sdk`, including error handling, token refresh lifecycle, and custom UI integration.
+This guide covers advanced usage of `@authsphere/sdk`, including error handling, token refresh lifecycle, and custom UI integration.
 
 ## Token Lifecycle & Refresh
 
-The `@authspherejs/sdk` handles token acquisition and silent refreshes automatically.
+The `@authsphere/sdk` handles token acquisition and silent refreshes automatically.
+
 - **Access Tokens**: Short-lived (e.g., 15 minutes). Stored in memory to prevent XSS exfiltration.
 - **Refresh Tokens**: Long-lived. Stored in `httpOnly` secure cookies.
 
@@ -18,9 +19,9 @@ The SDK throws structured errors that you can catch to handle specific scenarios
 try {
   await AuthSphere.redirectToLogin("google");
 } catch (error) {
-  if (error.code === 'popup_closed_by_user') {
+  if (error.code === "popup_closed_by_user") {
     console.log("User cancelled the login flow.");
-  } else if (error.code === 'network_error') {
+  } else if (error.code === "network_error") {
     console.error("Failed to reach AuthSphere engine.");
   }
 }
@@ -39,7 +40,7 @@ const handleLogin = async (email, password) => {
     showMfaScreen();
   } else {
     // User is logged in
-    window.location.href = '/dashboard';
+    window.location.href = "/dashboard";
   }
 };
 ```

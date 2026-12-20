@@ -40,7 +40,7 @@ const QuickStart = ({ publicKey, projectId }) => {
           </p>
           <DocsCodeBlock
             id="install-cmd"
-            code="npm install @authspherejs/sdk"
+            code="npm install @authsphere/sdk"
             language="bash"
           />
         </section>
@@ -92,7 +92,7 @@ const QuickStart = ({ publicKey, projectId }) => {
           </p>
           <DocsCodeBlock
             id="quickstart-init"
-            code={`import AuthSphere from '@authspherejs/sdk';
+            code={`import AuthSphere from '@authsphere/sdk';
 
 AuthSphere.initAuth({
   publicKey: '${publicKey || "as_pub_live_7721..."}',
@@ -123,7 +123,7 @@ AuthSphere.initAuth({
           <DocsCodeBlock
             id="quickstart-callback"
             code={`import { useEffect } from 'react';
-import AuthSphere from '@authspherejs/sdk';
+import AuthSphere from '@authsphere/sdk';
 
 export const Callback = () => {
   useEffect(() => {

@@ -6,7 +6,7 @@ const CODE_SNIPPETS = {
   "init.ts": {
     filename: "src/auth.ts",
     code: `// 1. Install & import the official SDK
-import AuthSphere from "@authspherejs/sdk";
+import AuthSphere from "@authsphere/sdk";
 
 // 2. Initialize with your project credentials
 AuthSphere.initAuth({
@@ -22,7 +22,7 @@ AuthSphere.redirectToLogin("google");`,
   "callback.ts": {
     filename: "src/callback.ts",
     code: `// Exchange authorization code for authenticated session
-import AuthSphere from "@authspherejs/sdk";
+import AuthSphere from "@authsphere/sdk";
 
 export async function handleCallback() {
   try {
@@ -37,7 +37,7 @@ export async function handleCallback() {
   },
   "session.ts": {
     filename: "src/session.ts",
-    code: `import AuthSphere from "@authspherejs/sdk";
+    code: `import AuthSphere from "@authsphere/sdk";
 
 // 1. Check session authentication state
 if (AuthSphere.isAuthenticated()) {
@@ -60,7 +60,7 @@ export const DeveloperExperienceSection = () => {
   const [copiedSnippet, setCopiedSnippet] = useState(false);
 
   const handleCopyInstall = () => {
-    navigator.clipboard.writeText("npm install @authspherejs/sdk");
+    navigator.clipboard.writeText("npm install @authsphere/sdk");
     setCopiedInstall(true);
     setTimeout(() => setCopiedInstall(false), 2400);
   };
@@ -118,7 +118,7 @@ export const DeveloperExperienceSection = () => {
               DEVELOPER SDK [WEB CRYPTO]
             </text>
             <text textAnchor="end" x="1304" y="36">
-              @authspherejs/sdk
+              @authsphere/sdk
             </text>
           </g>
         </svg>
@@ -151,7 +151,7 @@ export const DeveloperExperienceSection = () => {
               </div>
               <div className="flex items-center justify-between bg-black px-3 py-2.5 rounded border border-border">
                 <span className="font-mono text-xs text-white select-all">
-                  npm install @authspherejs/sdk
+                  npm install @authsphere/sdk
                 </span>
                 <button
                   onClick={handleCopyInstall}

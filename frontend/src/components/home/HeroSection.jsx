@@ -210,7 +210,7 @@ export const HeroSection = () => {
                 SDK Package
               </span>
               <span className="font-semibold text-foreground">
-                @authspherejs/sdk
+                @authsphere/sdk
               </span>
             </div>
             <div className="flex flex-col gap-1">

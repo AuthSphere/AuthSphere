@@ -27,8 +27,8 @@ export const AUTHTSPHERE_SOCIAL_CHANNELS = [
   },
   {
     name: "npm",
-    handle: "@authspherejs",
-    href: "https://www.npmjs.com/org/authspherejs",
+    handle: "@authsphere",
+    href: "https://www.npmjs.com/org/authsphere",
     icon: NpmIcon,
   },
   {
