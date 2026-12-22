@@ -49,9 +49,13 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
   const [securityUrl, setSecurityUrl] = useState(
     project.emailTemplate?.securityUrl || "",
   );
-  const [customBody, setCustomBody] = useState(
-    project.emailTemplate?.customBody ||
+  const defaultCustomBody = useMemo(
+    () =>
       `We received a request to access your <strong>${escapeHtml(project.name)}</strong> account. To continue, please confirm your identity using the verification code below.`,
+    [project.name],
+  );
+  const [customBody, setCustomBody] = useState(
+    project.emailTemplate?.customBody || defaultCustomBody,
   );
   const [showMetadata, setShowMetadata] = useState(
     project.emailTemplate?.showMetadata ?? true,
@@ -74,9 +78,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
       supportUrl !== (et.supportUrl || "") ||
       privacyUrl !== (et.privacyUrl || "") ||
       securityUrl !== (et.securityUrl || "") ||
-      customBody !==
-        (et.customBody ||
-          `We received a request to access your <strong>${project.name}</strong> account. To continue, please confirm your identity using the verification code below.`) ||
+      customBody !== (et.customBody || defaultCustomBody) ||
       showMetadata !== (et.showMetadata ?? true)
     );
   }, [
@@ -89,6 +91,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
     privacyUrl,
     securityUrl,
     customBody,
+    defaultCustomBody,
     showMetadata,
     project,
   ]);
@@ -146,9 +149,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
     setSupportUrl("");
     setPrivacyUrl("");
     setSecurityUrl("");
-    setCustomBody(
-      `We received a request to access your <strong>${project.name}</strong> account. To continue, please confirm your identity using the verification code below.`,
-    );
+    setCustomBody(defaultCustomBody);
     setShowMetadata(true);
   };
 

@@ -49,7 +49,10 @@ export const initSocket = (server) => {
     cors: {
       origin: (origin, callback) => {
         if (!origin) return callback(null, true);
-        if (allowedOrigins.includes(origin)) {
+        const isLocalDevOrigin =
+          process.env.NODE_ENV !== "production" &&
+          /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+        if (allowedOrigins.includes(origin) || isLocalDevOrigin) {
           return callback(null, true);
         }
         return callback(new Error("Not allowed by CORS"));

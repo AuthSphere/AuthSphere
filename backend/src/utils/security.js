@@ -59,39 +59,68 @@ const ALLOWED_EMAIL_TAGS = new Set([
   "code",
 ]);
 
+function decodeHtmlEntities(value) {
+  return String(value ?? "")
+    .replace(/&#x([0-9a-fA-F]+);/g, (_m, hex) => {
+      const code = parseInt(hex, 16);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&#(\d+);/g, (_m, dec) => {
+      const code = parseInt(dec, 10);
+      return Number.isFinite(code) ? String.fromCodePoint(code) : "";
+    })
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/&lt;/gi, "<")
+    .replace(/&gt;/gi, ">")
+    .replace(/&amp;/gi, "&");
+}
+
 /**
- * Minimal allowlist HTML sanitizer for email template body content.
- * Strips dangerous tags, inline event handlers, styles, and non-http(s) URLs.
+ * Allowlist HTML sanitizer for email template body content.
+ * Runs fixed-point stripping so nested/malformed tags cannot recombine,
+ * decodes HTML entities in href before validating, and drops non-http(s) URLs.
  */
 export function sanitizeEmailHtml(html) {
   if (!html) return "";
   let clean = String(html);
 
-  // Remove script/style/iframe/object/embed/svg blocks entirely
-  clean = clean.replace(
-    /<\s*(script|style|iframe|object|embed|svg|form|noscript|template)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
-    "",
-  );
-  // Remove any remaining self-closing or stray tags not in allowlist
-  clean = clean.replace(/<\/?([a-zA-Z0-9-]+)([^>]*)>/g, (match, tag, attrs) => {
-    const lowerTag = tag.toLowerCase();
-    if (!ALLOWED_EMAIL_TAGS.has(lowerTag)) return "";
-    if (match.startsWith("</")) return `</${lowerTag}>`;
-    if (lowerTag === "br") return "<br />";
-    if (lowerTag === "a") {
-      const hrefMatch = attrs.match(
-        /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i,
-      );
-      const rawHref = hrefMatch
-        ? hrefMatch[1] || hrefMatch[2] || hrefMatch[3]
-        : "";
-      const safeHref = sanitizeHttpUrl(rawHref);
-      return safeHref
-        ? `<a href="${escapeHtml(safeHref)}" rel="noopener noreferrer">`
-        : "<a>";
-    }
-    return `<${lowerTag}>`;
-  });
+  const sanitizePass = (input) => {
+    let next = input.replace(
+      /<\s*(script|style|iframe|object|embed|svg|form|noscript|template)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+      "",
+    );
+    next = next.replace(/<\/?([a-zA-Z0-9-]+)([^>]*)>/g, (match, tag, attrs) => {
+      const lowerTag = tag.toLowerCase();
+      if (!ALLOWED_EMAIL_TAGS.has(lowerTag)) return "";
+      if (match.startsWith("</")) return `</${lowerTag}>`;
+      if (lowerTag === "br") return "<br />";
+      if (lowerTag === "a") {
+        const hrefMatch = attrs.match(
+          /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i,
+        );
+        const rawHref = hrefMatch
+          ? hrefMatch[1] || hrefMatch[2] || hrefMatch[3]
+          : "";
+        const decodedHref = decodeHtmlEntities(rawHref);
+        const safeHref = sanitizeHttpUrl(decodedHref);
+        return safeHref
+          ? `<a href="${escapeHtml(safeHref)}" rel="noopener noreferrer">`
+          : "<a>";
+      }
+      return `<${lowerTag}>`;
+    });
+    return next;
+  };
+
+  for (let i = 0; i < 10; i++) {
+    const next = sanitizePass(clean);
+    if (next === clean) break;
+    clean = next;
+  }
+
+  // Neutralize any stray "<" that could form a tag if combined with later text
+  clean = clean.replace(/<(?![a-zA-Z/])/g, "&lt;");
   return clean;
 }
 

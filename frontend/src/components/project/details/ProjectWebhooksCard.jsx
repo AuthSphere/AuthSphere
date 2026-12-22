@@ -86,6 +86,7 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
   const [loading, setLoading] = useState(false);
   const [url, setUrl] = useState("");
   const [selectedEvents, setSelectedEvents] = useState(["user.registered"]);
+  const [newlyCreatedWebhook, setNewlyCreatedWebhook] = useState(null);
 
   // Test State
   const [testWebhookId, setTestWebhookId] = useState(null);
@@ -101,7 +102,18 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
 
     try {
       setLoading(true);
-      await addWebhook(project._id, { url, events: selectedEvents });
+      const res = await addWebhook(project._id, {
+        url,
+        events: selectedEvents,
+      });
+      const created = res?.data;
+      if (created?.secret) {
+        setNewlyCreatedWebhook({
+          _id: created._id,
+          url: created.url,
+          secret: created.secret,
+        });
+      }
       toast.success("Webhook registered successfully");
       setUrl("");
       setSelectedEvents(["user.registered"]);
@@ -491,6 +503,51 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
                 </Button>
               </div>
             </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* One-time Signing Secret Banner */}
+      {newlyCreatedWebhook && (
+        <Card className="border-amber-500/40 bg-amber-500/5">
+          <CardHeader className="pb-3">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <CardTitle className="text-sm flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                  <Lock className="h-4 w-4" />
+                  Save your webhook signing secret
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  This secret for{" "}
+                  <code className="font-mono">{newlyCreatedWebhook.url}</code>{" "}
+                  is shown only once. Copy it now before leaving this page.
+                </CardDescription>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setNewlyCreatedWebhook(null)}
+                className="text-xs"
+              >
+                Dismiss
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-background border">
+              <code className="text-xs font-mono break-all text-foreground">
+                {newlyCreatedWebhook.secret}
+              </code>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => copySecret(newlyCreatedWebhook.secret)}
+                className="gap-2 text-xs shrink-0"
+              >
+                <Copy className="h-3 w-3" />
+                Copy
+              </Button>
+            </div>
           </CardContent>
         </Card>
       )}

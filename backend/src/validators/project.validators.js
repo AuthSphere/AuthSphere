@@ -13,6 +13,7 @@ export const createProjectSchema = z.object({
       .array(z.string().url("Invalid redirect URI"))
       .min(1, "At least one redirect URI is required"),
     providers: z.array(z.string()).min(1, "At least one provider is required"),
+    logoUrl: z.string().url("Invalid logo URL").optional().or(z.literal("")),
   }),
 });
 

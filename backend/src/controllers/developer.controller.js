@@ -108,14 +108,13 @@ export const refreshAccessToken = async (req, res) => {
 /* ---------------------- LOGOUT ---------------------- */
 export const logoutDeveloper = async (req, res) => {
   try {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
     await developerService.logout(req.developer._id, refreshToken);
 
-    const options = getCookieOptions();
     return res
       .status(200)
-      .clearCookie("accessToken", options)
-      .clearCookie("refreshToken", options)
+      .clearCookie("accessToken", getCookieOptions(false))
+      .clearCookie("refreshToken", getCookieOptions(true))
       .json({ success: true, message: "Logged out successfully" });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

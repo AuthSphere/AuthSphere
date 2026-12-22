@@ -7,7 +7,8 @@ import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { parseUserAgent } from "../../utils/userAgentParser.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
-import { hashToken } from "../../utils/security.js";
+import { hashToken, parseExpiryToMs } from "../../utils/security.js";
+import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import crypto from "crypto";
 import axios from "axios";
@@ -111,7 +112,10 @@ class AuthService {
       userAgent: userAgent,
       deviceInfo: parseUserAgent(userAgent),
       location: location,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      expiresAt: new Date(
+        Date.now() +
+          parseExpiryToMs(conf.refreshTokenExpiry, 10 * 24 * 60 * 60 * 1000),
+      ),
     });
 
     await logEvent({

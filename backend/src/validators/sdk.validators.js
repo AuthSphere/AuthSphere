@@ -48,6 +48,7 @@ export const sdkAuthorizeSchema = z.object({
       error: "code_challenge_method must be 'S256'",
     }),
     state: z.string().min(1, "state is required"),
+    json: z.string().optional(),
   }),
 });
 

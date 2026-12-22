@@ -12,7 +12,14 @@ import { conf } from "../../configs/env.js";
 import { isPasswordPwned } from "../../utils/pwnedPassword.js";
 import Notification from "../../models/notification.model.js";
 import { getDistanceFromLatLonInKm } from "../../utils/geoDistance.js";
-import { hashToken } from "../../utils/security.js";
+import { hashToken, parseExpiryToMs } from "../../utils/security.js";
+
+const DEFAULT_REFRESH_EXPIRY_MS = 10 * 24 * 60 * 60 * 1000;
+const getRefreshExpiryDate = () =>
+  new Date(
+    Date.now() +
+      parseExpiryToMs(conf.refreshTokenExpiry, DEFAULT_REFRESH_EXPIRY_MS),
+  );
 
 class DeveloperService {
   /**
@@ -155,7 +162,7 @@ class DeveloperService {
       userAgent: userAgent,
       deviceInfo: parseUserAgent(userAgent),
       location,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      expiresAt: getRefreshExpiryDate(),
     });
 
     return { developer, accessToken, refreshToken };
@@ -193,7 +200,7 @@ class DeveloperService {
 
     activeSession.refreshToken = newHash;
     activeSession.lastActive = new Date();
-    activeSession.expiresAt = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    activeSession.expiresAt = getRefreshExpiryDate();
     await activeSession.save();
 
     return { accessToken, newRefreshToken };
@@ -209,6 +216,12 @@ class DeveloperService {
         { isValid: false },
       );
     } else {
+      // No refresh cookie/token provided (e.g. Bearer-only logout):
+      // revoke all active sessions so logout never falsely reports success.
+      await DeveloperSession.updateMany(
+        { developer: developerId, isValid: true },
+        { isValid: false },
+      );
       await Developer.findByIdAndUpdate(developerId, {
         $set: { refreshToken: null },
       });

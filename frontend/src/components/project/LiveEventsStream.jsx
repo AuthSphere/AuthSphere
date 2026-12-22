@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { io } from "socket.io-client";
 import { format } from "date-fns";
+import api from "@/api/axios";
 
 const LiveEventsStream = ({ projectId }) => {
   const [events, setEvents] = useState([]);
@@ -26,18 +27,54 @@ const LiveEventsStream = ({ projectId }) => {
     });
 
     socketRef.current = socket;
+    let disposed = false;
+    let refreshAttempted = false;
+    let refreshing = false;
 
-    socket.on("connect_error", (err) => {
+    socket.on("connect_error", async (err) => {
       setConnected(false);
+      const msg = err?.message || "unauthorized";
       addEvent({
         type: "SYS",
         level: "ERR",
-        message: `connection rejected: ${err.message || "unauthorized"}`,
+        message: `connection rejected: ${msg}`,
         color: "#ff5555",
       });
+
+      const isAuthFailure = /auth|unauthoriz|jwt|token/i.test(msg);
+      if (isAuthFailure && !refreshAttempted && !refreshing && !disposed) {
+        refreshAttempted = true;
+        refreshing = true;
+        try {
+          await api.post(
+            "/developers/refresh-token",
+            {},
+            { _skipRefresh: true },
+          );
+          if (!disposed) {
+            addEvent({
+              type: "SYS",
+              level: "INFO",
+              message: "session refreshed - reconnecting websocket",
+              color: "#00aaff",
+            });
+            socket.connect();
+          }
+        } catch {
+          addEvent({
+            type: "SYS",
+            level: "ERR",
+            message: "session refresh failed - please log in again",
+            color: "#ff5555",
+          });
+        } finally {
+          refreshing = false;
+        }
+      }
     });
 
     socket.on("connect", () => {
+      refreshAttempted = false;
       setConnected(true);
       addEvent({
         type: "SYS",
@@ -106,6 +143,7 @@ const LiveEventsStream = ({ projectId }) => {
     });
 
     return () => {
+      disposed = true;
       if (socketRef.current) {
         socketRef.current.disconnect();
       }

@@ -138,6 +138,7 @@ export const renderProviderNotEnabled = (provider, projectName) => {
     </div>
   </div>
 
+  <script src="/assets/go-back.js" defer></script>
 </body>
 </html>
 `;

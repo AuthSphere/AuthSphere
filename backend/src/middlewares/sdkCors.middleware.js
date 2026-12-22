@@ -99,6 +99,7 @@ export function sdkCors() {
         res.setHeader("Access-Control-Allow-Credentials", "true");
         res.setHeader("Vary", "Origin");
       } else {
+        res.removeHeader("Access-Control-Allow-Credentials");
         res.setHeader("Access-Control-Allow-Origin", "*");
       }
       res.setHeader(

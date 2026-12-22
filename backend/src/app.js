@@ -60,8 +60,31 @@ const SDK_PATH_RE = /^\/sdk(\/|$)/;
 app.use((req, res, next) => {
   const origin = req.headers.origin;
 
-  // ── SDK routes: let sdkCors enforce per-project allowedOrigins ──
+  // ── SDK routes: let sdkCors enforce per-project allowedOrigins, while still
+  // setting safe baseline CORS headers so errors raised before sdkCors
+  // (e.g. authLimiter 429 or JSON parse 400) remain readable by browsers. ──
   if (SDK_PATH_RE.test(req.path)) {
+    if (origin) {
+      const allowedOrigins = buildAllowedOrigins();
+      const isLocalDevOrigin =
+        process.env.NODE_ENV !== "production" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+      if (allowedOrigins.includes(origin) || isLocalDevOrigin) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader("Vary", "Origin");
+      } else {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+      }
+      res.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+      );
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With, X-Public-Key",
+      );
+    }
     return next();
   }
 
