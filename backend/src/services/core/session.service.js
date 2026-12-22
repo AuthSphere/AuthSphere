@@ -1,16 +1,22 @@
 import DeveloperSession from "../../models/developerSession.model.js";
 import Developer from "../../models/developer.model.js";
 import { logEvent } from "../../utils/auditLogger.js";
+import { hashToken } from "../../utils/security.js";
 
 class SessionService {
   /**
    * Get all valid sessions for a developer
    */
   async getSessions(developerId, currentRefreshToken) {
+    const currentHash = currentRefreshToken
+      ? hashToken(currentRefreshToken)
+      : null;
     const sessions = await DeveloperSession.find({
       developer: developerId,
       isValid: true,
-    }).sort({ lastActive: -1 }).lean();
+    })
+      .sort({ lastActive: -1 })
+      .lean();
 
     return sessions.map((session) => ({
       _id: session._id,
@@ -19,7 +25,7 @@ class SessionService {
       ipAddress: session.ipAddress,
       lastActive: session.lastActive,
       createdAt: session.createdAt,
-      current: session.refreshToken === currentRefreshToken,
+      current: Boolean(currentHash && session.refreshToken === currentHash),
     }));
   }
 
@@ -55,10 +61,13 @@ class SessionService {
    * Revoke all other sessions for a developer
    */
   async revokeAllOtherSessions(developerId, currentRefreshToken, reqInfo) {
+    const currentHash = currentRefreshToken
+      ? hashToken(currentRefreshToken)
+      : null;
     const result = await DeveloperSession.updateMany(
       {
         developer: developerId,
-        refreshToken: { $ne: currentRefreshToken },
+        ...(currentHash ? { refreshToken: { $ne: currentHash } } : {}),
       },
       { isValid: false },
     );

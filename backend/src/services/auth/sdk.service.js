@@ -3,13 +3,20 @@ import EndUser from "../../models/endUsers.models.js";
 import Session from "../../models/session.model.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import { conf } from "../../configs/env.js";
 import bcrypt from "bcryptjs";
 import { sendVerificationOTP } from "./email.service.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
 import redisService from "../core/redis.service.js";
 import { isPasswordPwned } from "../../utils/pwnedPassword.js";
+import {
+  getSdkAccessTokenSecret,
+  hashToken,
+  safeEqual,
+} from "../../utils/security.js";
+
+const MAX_OTP_ATTEMPTS = 5;
+const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
 
 class SDKService {
   constructor() {
@@ -100,9 +107,10 @@ class SDKService {
 
   async handleEmailVerification(endUser, project, sdk_request, reqInfo) {
     if (project?.settings?.requireEmailVerification && !endUser.isVerified) {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      endUser.verificationOTP = otp;
+      const otp = generateOtp();
+      endUser.verificationOTP = hashToken(otp);
       endUser.verificationOTPExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      endUser.verificationOTPAttempts = 0;
       await endUser.save();
 
       await sendVerificationOTP(
@@ -193,7 +201,7 @@ class SDKService {
 
     const refreshToken = crypto.randomBytes(40).toString("hex");
     await Session.create({
-      token: refreshToken,
+      token: hashToken(refreshToken),
       expiresAt: new Date(Date.now() + refreshSeconds * 1000),
       endUserId: endUser._id,
       projectId: project._id,
@@ -208,8 +216,9 @@ class SDKService {
         projectId: project._id,
         email: endUser.email,
         username: endUser.username,
+        typ: "sdk",
       },
-      conf.accessTokenSecret,
+      getSdkAccessTokenSecret(),
       { expiresIn: accessSeconds },
     );
 
@@ -246,10 +255,12 @@ class SDKService {
 
     const isPwned = await isPasswordPwned(password);
     if (isPwned) {
-      throw new Error("This password has appeared in a data breach. Please choose a different password.");
+      throw new Error(
+        "This password has appeared in a data breach. Please choose a different password.",
+      );
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     const user = await EndUser.create({
       email: normalizedEmail,
       password,
@@ -257,8 +268,9 @@ class SDKService {
       projectId: project._id,
       provider: "local",
       isVerified: false,
-      verificationOTP: otp,
+      verificationOTP: hashToken(otp),
       verificationOTPExpiry: new Date(Date.now() + 10 * 60 * 1000),
+      verificationOTPAttempts: 0,
     });
 
     await sendVerificationOTP(email, otp, project.name, project.emailTemplate, {
@@ -345,15 +357,38 @@ class SDKService {
     const user = await EndUser.findOne({
       email: email.toLowerCase().trim(),
       projectId: project._id,
-      verificationOTP: otp.toString().trim(),
-      verificationOTPExpiry: { $gt: new Date() },
-    });
+    }).select(
+      "+verificationOTP +verificationOTPExpiry +verificationOTPAttempts",
+    );
 
-    if (!user) throw new Error("Invalid or expired OTP");
+    if (
+      !user ||
+      !user.verificationOTP ||
+      !user.verificationOTPExpiry ||
+      user.verificationOTPExpiry <= new Date()
+    ) {
+      throw new Error("Invalid or expired OTP");
+    }
+
+    if ((user.verificationOTPAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      user.verificationOTP = undefined;
+      user.verificationOTPExpiry = undefined;
+      user.verificationOTPAttempts = 0;
+      await user.save();
+      throw new Error("Too many invalid attempts. Please request a new OTP.");
+    }
+
+    const candidateHash = hashToken(String(otp).trim());
+    if (!safeEqual(candidateHash, user.verificationOTP)) {
+      user.verificationOTPAttempts = (user.verificationOTPAttempts || 0) + 1;
+      await user.save();
+      throw new Error("Invalid or expired OTP");
+    }
 
     user.isVerified = true;
     user.verificationOTP = undefined;
     user.verificationOTPExpiry = undefined;
+    user.verificationOTPAttempts = 0;
     await user.save();
 
     await logEvent({
@@ -381,9 +416,10 @@ class SDKService {
     });
     if (!user) throw new Error("User not found");
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    user.verificationOTP = otp;
+    const otp = generateOtp();
+    user.verificationOTP = hashToken(otp);
     user.verificationOTPExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    user.verificationOTPAttempts = 0;
     await user.save();
 
     await sendVerificationOTP(email, otp, project.name, project.emailTemplate, {

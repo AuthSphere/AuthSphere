@@ -7,7 +7,9 @@ import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { parseUserAgent } from "../../utils/userAgentParser.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
-import bcrypt from "bcryptjs";
+import { hashToken } from "../../utils/security.js";
+import { AppError } from "../../utils/AppError.js";
+import crypto from "crypto";
 import axios from "axios";
 
 class AuthService {
@@ -16,6 +18,23 @@ class AuthService {
    */
   async handleSocialAuth(req, userData, context = {}) {
     const { sdkRequest, cli } = context;
+
+    if (!userData?.email || typeof userData.email !== "string") {
+      throw new AppError(
+        "Email address is required from identity provider",
+        400,
+      );
+    }
+
+    if (userData.emailVerified === false) {
+      throw new AppError(
+        "Email address must be verified with the identity provider",
+        403,
+      );
+    }
+
+    const normalizedEmail = userData.email.toLowerCase().trim();
+    userData = { ...userData, email: normalizedEmail };
 
     // ---------- SDK FLOW ----------
     if (sdkRequest) {
@@ -59,8 +78,9 @@ class AuthService {
 
     const accessToken = generateAccessToken(developer._id);
     const refreshToken = generateRefreshToken(developer._id);
+    const hashedRefresh = hashToken(refreshToken);
 
-    developer.refreshToken = refreshToken;
+    developer.refreshToken = hashedRefresh;
     await developer.save({ validateBeforeSave: false });
 
     // ---------- CREATE SESSION RECORD ----------
@@ -86,7 +106,7 @@ class AuthService {
 
     await DeveloperSession.create({
       developer: developer._id,
-      refreshToken: refreshToken,
+      refreshToken: hashedRefresh,
       ipAddress: ipAddress,
       userAgent: userAgent,
       deviceInfo: parseUserAgent(userAgent),
@@ -132,10 +152,8 @@ class AuthService {
     }
 
     if (!endUser) {
-      const randomPassword = await bcrypt.hash(
-        Math.random().toString(36) + Date.now(),
-        10,
-      );
+      // Pre-save hook hashes this random secret once
+      const randomPassword = crypto.randomBytes(32).toString("hex");
       let baseUsername = userData.username || userData.email.split("@")[0];
       let username = baseUsername;
 

@@ -7,6 +7,7 @@ import {
 } from "react-router-dom";
 import useAuthStore from "@/store/authStore";
 import { toast } from "sonner";
+import { isSafeRedirectUrl } from "@/lib/sanitize";
 import { useLogin } from "@/hooks/useAuthQuery";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -74,7 +75,12 @@ export const Login = () => {
             toast.success("Login successful!");
 
             if (data.redirect_uri) {
-              window.location.href = data.redirect_uri;
+              if (isSafeRedirectUrl(data.redirect_uri)) {
+                window.location.href = data.redirect_uri;
+              } else {
+                toast.error("Invalid redirect URL blocked for security.");
+                navigate(redirectTarget, { replace: true });
+              }
             } else {
               navigate(redirectTarget, { replace: true });
             }
@@ -88,7 +94,7 @@ export const Login = () => {
 
             const verifyPath = `/verify?email=${encodeURIComponent(
               formData.email,
-            )}${sdk_request ? `&sdk_request=${sdk_request}` : ""}`;
+            )}${sdk_request ? `&sdk_request=${encodeURIComponent(sdk_request)}` : ""}`;
 
             navigate(verifyPath);
             return;

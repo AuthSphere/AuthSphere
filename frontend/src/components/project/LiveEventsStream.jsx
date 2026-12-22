@@ -21,10 +21,21 @@ const LiveEventsStream = ({ projectId }) => {
       import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
     const socket = io(backendUrl, {
       query: { projectId },
+      withCredentials: true,
       reconnectionAttempts: 5,
     });
 
     socketRef.current = socket;
+
+    socket.on("connect_error", (err) => {
+      setConnected(false);
+      addEvent({
+        type: "SYS",
+        level: "ERR",
+        message: `connection rejected: ${err.message || "unauthorized"}`,
+        color: "#ff5555",
+      });
+    });
 
     socket.on("connect", () => {
       setConnected(true);
@@ -52,7 +63,7 @@ const LiveEventsStream = ({ projectId }) => {
         type: "AUTH",
         level: "INFO",
         message: `auth_request provider=${data.provider} ip=${data.ip}`,
-        details: `req_id=${data.requestId.slice(0, 12)}`,
+        details: `req_id=${String(data.requestId || "").slice(0, 12)}`,
         color: "#00aaff",
         timestamp: data.timestamp,
       });
@@ -137,7 +148,7 @@ const LiveEventsStream = ({ projectId }) => {
                 [WAITING FOR EVENTS...]
               </div>
               <div className="text-[#00ff00]/20 text-[10px]">
-                listening on project {projectId.slice(0, 8)}...
+                listening on project {String(projectId || "").slice(0, 8)}...
               </div>
             </div>
           </div>

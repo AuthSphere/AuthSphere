@@ -1,33 +1,45 @@
-import { z } from "zod";
-
 export const validate = (schema) => (req, res, next) => {
-  try {
-    schema.parse({
-      body: req.body,
-      query: req.query,
-      params: req.params,
-    });
-    next();
-  } catch (error) {
-    if (error instanceof z.ZodError) {
-      if (req.logger) {
-        req.logger.error("Validation failed", {
-          body: req.body,
-          errors: error.errors,
-        });
-      }
+  const result = schema.safeParse({
+    body: req.body,
+    query: req.query,
+    params: req.params,
+  });
 
-      const errorMessages = error.errors?.map((err) => ({
-        field: err.path.join("."),
-        message: err.message,
-      })) || [{ message: error.message || "Unknown validation error" }];
+  if (!result.success) {
+    const issues = result.error.issues || [];
+    const errorMessages = issues.map((err) => ({
+      field: err.path.join("."),
+      message: err.message,
+    }));
 
-      return res.status(400).json({
-        success: false,
-        message: "Validation Error",
-        errors: errorMessages,
+    if (req.logger) {
+      req.logger.warn("Validation failed", {
+        method: req.method,
+        path: req.originalUrl,
+        fields: errorMessages.map((e) => e.field),
       });
     }
-    next(error);
+
+    return res.status(400).json({
+      success: false,
+      message: "Validation Error",
+      errors:
+        errorMessages.length > 0
+          ? errorMessages
+          : [{ message: "Invalid request payload" }],
+    });
   }
+
+  if (result.data.body !== undefined) req.body = result.data.body;
+  if (result.data.params !== undefined) req.params = result.data.params;
+  if (result.data.query !== undefined) {
+    Object.defineProperty(req, "query", {
+      value: result.data.query,
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+
+  return next();
 };

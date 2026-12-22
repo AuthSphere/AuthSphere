@@ -18,6 +18,7 @@ const developerSchema = new mongoose.Schema(
     password: {
       type: String,
       trim: true,
+      select: false,
     },
     picture: {
       type: String,
@@ -46,6 +47,7 @@ const developerSchema = new mongoose.Schema(
     refreshToken: {
       type: String,
       default: null,
+      select: false,
     },
     refreshTokenExpiry: {
       type: Date,

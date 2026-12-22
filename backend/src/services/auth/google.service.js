@@ -7,15 +7,17 @@ import logger from "../../utils/logger.js";
 /**
  * Returns Google OAuth 2.0 authorization URL
  */
-export function getGoogleAuthURL(context = { type: "dev" }) {
-  let state = "dev";
+export function getGoogleAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
 
-  if (context.type === "sdk" && context.sdk_request) {
-    state = `sdk:${context.sdk_request}`;
-  }
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request) {
+      state = `sdk:${context.sdk_request}`;
+    }
 
-  if (context.type === "cli") {
-    state = "cli";
+    if (context.type === "cli") {
+      state = "cli";
+    }
   }
 
   const params = new URLSearchParams({

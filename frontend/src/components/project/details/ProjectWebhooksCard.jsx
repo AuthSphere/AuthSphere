@@ -588,22 +588,23 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
                             Signing Secret
                           </p>
                           <code className="text-xs font-mono text-foreground">
-                            {webhook.secret.substring(0, 12)}...
-                            {webhook.secret.substring(
-                              webhook.secret.length - 4,
-                            )}
+                            {webhook.secret
+                              ? `${webhook.secret.substring(0, 12)}...${webhook.secret.substring(webhook.secret.length - 4)}`
+                              : "•••••••••••• (hidden)"}
                           </code>
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copySecret(webhook.secret)}
-                        className="gap-2 text-xs"
-                      >
-                        <Copy className="h-3 w-3" />
-                        Copy
-                      </Button>
+                      {webhook.secret && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copySecret(webhook.secret)}
+                          className="gap-2 text-xs"
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </Button>
+                      )}
                     </div>
 
                     <div className="p-2 bg-amber-500/5 rounded border border-amber-500/20">

@@ -6,11 +6,13 @@ import logger from "../../utils/logger.js";
 /**
  * Returns Microsoft (Azure AD) OAuth 2.0 authorization URL
  */
-export function getMicrosoftAuthURL(context = { type: "dev" }) {
-  let state = "dev";
-  if (context.type === "sdk" && context.sdk_request)
-    state = `sdk:${context.sdk_request}`;
-  if (context.type === "cli") state = "cli";
+export function getMicrosoftAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request)
+      state = `sdk:${context.sdk_request}`;
+    if (context.type === "cli") state = "cli";
+  }
 
   const params = new URLSearchParams({
     client_id: conf.MICROSOFT_CLIENT_ID,

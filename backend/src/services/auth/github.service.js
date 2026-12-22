@@ -6,12 +6,14 @@ import logger from "../../utils/logger.js";
 /**
  * Returns GitHub OAuth authorization URL
  */
-export function getGithubAuthURL(context = { type: "dev" }) {
-  let state = "dev";
-  if (context.type === "sdk" && context.sdk_request) {
-    state = `sdk:${context.sdk_request}`;
+export function getGithubAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request) {
+      state = `sdk:${context.sdk_request}`;
+    }
+    if (context.type === "cli") state = "cli";
   }
-  if (context.type === "cli") state = "cli";
 
   const params = new URLSearchParams({
     client_id: conf.GITHUB_CLIENT_ID,
@@ -75,13 +77,16 @@ export async function getGithubUser(code) {
   }
 
   let primaryEmail;
+  let emailVerified = false;
   try {
     const emailsRes = await axios.get("https://api.github.com/user/emails", {
       headers: {
         Authorization: `token ${access_token}`,
       },
     });
-    primaryEmail = emailsRes.data.find((e) => e.primary)?.email;
+    const primary = emailsRes.data.find((e) => e.primary);
+    primaryEmail = primary?.email;
+    emailVerified = Boolean(primary?.verified);
   } catch (err) {
     logger.warn(
       "[GitHub OAuth] Email fetch failed, continuing without email:",
@@ -94,6 +99,7 @@ export async function getGithubUser(code) {
     login: userRes.data.login,
     name: userRes.data.name,
     email: primaryEmail,
+    emailVerified,
     avatar: userRes.data.avatar_url,
   };
 }

@@ -7,6 +7,7 @@ import Session from "../models/session.model.js";
 import logger from "../utils/logger.js";
 import { successResponse } from "../utils/response.js";
 import { catchAsync, AppError } from "../utils/AppError.js";
+import { hashToken } from "../utils/security.js";
 
 import { renderProviderNotEnabled } from "../utils/errorPages.js";
 
@@ -216,11 +217,17 @@ export const refresh = async (req, res) => {
         error_description: "Missing refresh token",
       });
 
-    const session = await Session.findOne({
-      token: refreshToken,
-      isValid: true,
-    }).populate("endUserId");
-    if (!session || new Date() > session.expiresAt) {
+    // Atomic rotation: invalidate the old refresh token before issuing a new session
+    const session = await Session.findOneAndUpdate(
+      {
+        token: hashToken(refreshToken),
+        isValid: true,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { isValid: false } },
+      { new: false },
+    ).populate("endUserId");
+    if (!session || !session.endUserId) {
       return res.status(400).json({
         error: "invalid_grant",
         error_description: "Invalid or expired token",
@@ -372,8 +379,12 @@ export const verifyOTP = async (req, res) => {
     const { user } = await sdkService.verifyOTP(email, otp, actualPublicKey);
     return await handleSDKCallback(req, res, user, user.provider, sdk_request);
   } catch (err) {
+    const isClientErr =
+      err.message.includes("expired") ||
+      err.message.includes("Invalid") ||
+      err.message.includes("Too many");
     return res
-      .status(err.message.includes("expired") ? 400 : 500)
+      .status(isClientErr ? 400 : 500)
       .json({ success: false, message: err.message });
   }
 };

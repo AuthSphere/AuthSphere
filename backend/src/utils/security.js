@@ -1,0 +1,286 @@
+import crypto from "crypto";
+import dns from "dns/promises";
+import net from "net";
+import redisService from "../services/core/redis.service.js";
+import { conf } from "../configs/env.js";
+
+const HTML_ESCAPE_MAP = {
+  "&": "&amp;",
+  "<": "&lt;",
+  ">": "&gt;",
+  '"': "&quot;",
+  "'": "&#39;",
+};
+
+export function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, (ch) => HTML_ESCAPE_MAP[ch]);
+}
+
+export function sanitizeHeaderText(value) {
+  return String(value ?? "")
+    .replace(/[\r\n"<>\\]/g, "")
+    .trim()
+    .slice(0, 120);
+}
+
+export function sanitizeHexColor(value, fallback = "#4f46e5") {
+  const s = String(value ?? "").trim();
+  return /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(s) ? s : fallback;
+}
+
+export function sanitizeHttpUrl(value) {
+  if (!value) return "";
+  try {
+    const parsed = new URL(String(value).trim());
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") {
+      return parsed.toString();
+    }
+    return "";
+  } catch {
+    return "";
+  }
+}
+
+const ALLOWED_EMAIL_TAGS = new Set([
+  "p",
+  "br",
+  "strong",
+  "b",
+  "em",
+  "i",
+  "u",
+  "a",
+  "ul",
+  "ol",
+  "li",
+  "span",
+  "code",
+]);
+
+/**
+ * Minimal allowlist HTML sanitizer for email template body content.
+ * Strips dangerous tags, inline event handlers, styles, and non-http(s) URLs.
+ */
+export function sanitizeEmailHtml(html) {
+  if (!html) return "";
+  let clean = String(html);
+
+  // Remove script/style/iframe/object/embed/svg blocks entirely
+  clean = clean.replace(
+    /<\s*(script|style|iframe|object|embed|svg|form|noscript|template)[^>]*>[\s\S]*?<\s*\/\s*\1\s*>/gi,
+    "",
+  );
+  // Remove any remaining self-closing or stray tags not in allowlist
+  clean = clean.replace(/<\/?([a-zA-Z0-9-]+)([^>]*)>/g, (match, tag, attrs) => {
+    const lowerTag = tag.toLowerCase();
+    if (!ALLOWED_EMAIL_TAGS.has(lowerTag)) return "";
+    if (match.startsWith("</")) return `</${lowerTag}>`;
+    if (lowerTag === "br") return "<br />";
+    if (lowerTag === "a") {
+      const hrefMatch = attrs.match(
+        /\bhref\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s"'=<>`]+))/i,
+      );
+      const rawHref = hrefMatch
+        ? hrefMatch[1] || hrefMatch[2] || hrefMatch[3]
+        : "";
+      const safeHref = sanitizeHttpUrl(rawHref);
+      return safeHref
+        ? `<a href="${escapeHtml(safeHref)}" rel="noopener noreferrer">`
+        : "<a>";
+    }
+    return `<${lowerTag}>`;
+  });
+  return clean;
+}
+
+export function hashToken(token) {
+  return crypto
+    .createHash("sha256")
+    .update(String(token ?? ""))
+    .digest("hex");
+}
+
+export function safeEqual(a, b) {
+  const bufA = Buffer.from(String(a ?? ""), "utf8");
+  const bufB = Buffer.from(String(b ?? ""), "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Returns a distinct secret for signing SDK end-user access tokens.
+ * Uses SDK_ACCESS_TOKEN_SECRET if provided, otherwise derives a domain-separated
+ * key from ACCESS_TOKEN_SECRET so developer and end-user JWTs cannot be confused.
+ */
+export function getSdkAccessTokenSecret() {
+  const explicit = process.env.SDK_ACCESS_TOKEN_SECRET?.trim();
+  if (explicit) return explicit;
+  return crypto
+    .createHmac("sha256", conf.accessTokenSecret)
+    .update("authsphere:sdk-access-token:v1")
+    .digest("hex");
+}
+
+/**
+ * Parse duration strings like "1d", "15m", "10d", "3600" into milliseconds.
+ */
+export function parseExpiryToMs(expiry, fallbackMs) {
+  if (!expiry) return fallbackMs;
+  const s = String(expiry).trim();
+  if (/^\d+$/.test(s)) return Number(s) * 1000;
+  const match = s.match(/^(\d+)([smhd])$/i);
+  if (!match) return fallbackMs;
+  const value = Number(match[1]);
+  const unit = match[2].toLowerCase();
+  const multipliers = {
+    s: 1000,
+    m: 60 * 1000,
+    h: 60 * 60 * 1000,
+    d: 24 * 60 * 60 * 1000,
+  };
+  return value * multipliers[unit];
+}
+
+function ipv4ToInt(ip) {
+  return ip
+    .split(".")
+    .reduce((acc, octet) => ((acc << 8) | Number(octet)) >>> 0, 0);
+}
+
+function isPrivateIPv4(ip) {
+  const n = ipv4ToInt(ip);
+  const inRange = (cidrBase, prefixLen) => {
+    const mask = prefixLen === 0 ? 0 : (~0 << (32 - prefixLen)) >>> 0;
+    return (n & mask) === (ipv4ToInt(cidrBase) & mask);
+  };
+  return (
+    inRange("0.0.0.0", 8) || // Unspecified / current network
+    inRange("10.0.0.0", 8) || // RFC1918
+    inRange("100.64.0.0", 10) || // CGNAT
+    inRange("127.0.0.0", 8) || // Loopback
+    inRange("169.254.0.0", 16) || // Link-local / cloud metadata
+    inRange("172.16.0.0", 12) || // RFC1918
+    inRange("192.0.0.0", 24) || // IETF protocol
+    inRange("192.0.2.0", 24) || // TEST-NET-1
+    inRange("192.168.0.0", 16) || // RFC1918
+    inRange("198.18.0.0", 15) || // Benchmarking
+    inRange("198.51.100.0", 24) || // TEST-NET-2
+    inRange("203.0.113.0", 24) || // TEST-NET-3
+    inRange("224.0.0.0", 4) || // Multicast
+    inRange("240.0.0.0", 4) // Reserved / broadcast
+  );
+}
+
+export function isPrivateOrReservedIp(ip) {
+  const normalized = String(ip ?? "")
+    .trim()
+    .toLowerCase();
+  const family = net.isIP(normalized);
+  if (family === 4) return isPrivateIPv4(normalized);
+  if (family === 6) {
+    if (normalized === "::" || normalized === "::1") return true;
+    // IPv4-mapped IPv6 address (e.g., ::ffff:127.0.0.1)
+    const mapped = normalized.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPrivateIPv4(mapped[1]);
+    // Hex-encoded IPv4-mapped (e.g., ::ffff:7f00:1)
+    if (normalized.startsWith("::ffff:")) return true;
+    // Unique local (fc00::/7), link-local (fe80::/10), multicast (ff00::/8)
+    const firstHextet = parseInt(normalized.split(":")[0] || "0", 16);
+    if (firstHextet >= 0xfc00 && firstHextet <= 0xfdff) return true;
+    if (firstHextet >= 0xfe80 && firstHextet <= 0xfebf) return true;
+    if (firstHextet >= 0xff00) return true;
+    return false;
+  }
+  return true; // Reject unparseable values
+}
+
+export function isObviouslyUnsafeWebhookUrl(rawUrl) {
+  try {
+    const parsed = new URL(rawUrl);
+    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
+      return true;
+    }
+    const hostname = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+    if (
+      !hostname ||
+      hostname === "localhost" ||
+      hostname.endsWith(".localhost") ||
+      hostname.endsWith(".local") ||
+      hostname.endsWith(".internal")
+    ) {
+      return true;
+    }
+    if (net.isIP(hostname)) {
+      return isPrivateOrReservedIp(hostname);
+    }
+    return false;
+  } catch {
+    return true;
+  }
+}
+
+export async function assertSafeWebhookUrl(rawUrl) {
+  if (isObviouslyUnsafeWebhookUrl(rawUrl)) {
+    throw new Error("Webhook URL targets a disallowed host or protocol");
+  }
+  const parsed = new URL(rawUrl);
+  const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
+  if (net.isIP(hostname)) return parsed;
+
+  const records = await dns.lookup(hostname, { all: true, verbatim: true });
+  if (!records || records.length === 0) {
+    throw new Error("Webhook hostname could not be resolved");
+  }
+  for (const record of records) {
+    if (isPrivateOrReservedIp(record.address)) {
+      throw new Error("Webhook URL resolves to a private or reserved IP");
+    }
+  }
+  return parsed;
+}
+
+const OAUTH_STATE_TTL_SECONDS = 10 * 60;
+
+export async function createOAuthState(context = { type: "dev" }) {
+  const nonce = crypto.randomBytes(24).toString("hex");
+  const payload = {
+    type: context.type || "dev",
+    sdkRequest: context.sdk_request || context.sdkRequest || null,
+    createdAt: Date.now(),
+  };
+  await redisService.client?.set(
+    `oauth:state:${nonce}`,
+    JSON.stringify(payload),
+    "EX",
+    OAUTH_STATE_TTL_SECONDS,
+  );
+  return nonce;
+}
+
+export async function consumeOAuthState(state) {
+  if (!state || typeof state !== "string" || !/^[a-f0-9]{48}$/.test(state)) {
+    return null;
+  }
+  const key = `oauth:state:${state}`;
+  const raw = await redisService.client?.get(key);
+  if (!raw) return null;
+  await redisService.client?.del(key);
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+export function buildAllowedOrigins() {
+  const raw = [
+    ...(conf.corsOrigin && conf.corsOrigin !== "*"
+      ? conf.corsOrigin.split(",")
+      : []),
+    conf.frontendUrl,
+    conf.cliUrl,
+  ]
+    .map((o) => (o || "").trim())
+    .filter(Boolean);
+  return [...new Set(raw)];
+}

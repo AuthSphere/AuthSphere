@@ -37,7 +37,45 @@ import { conf } from "../configs/env.js";
 import redisService from "../services/core/redis.service.js";
 import { AppError } from "../utils/AppError.js";
 import logger from "../utils/logger.js";
+import {
+  consumeOAuthState,
+  createOAuthState,
+  parseExpiryToMs,
+} from "../utils/security.js";
 import crypto from "crypto";
+
+const getOAuthCookieOptions = () => {
+  const isProd =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    maxAge: parseExpiryToMs(conf.accessTokenExpiry, 24 * 60 * 60 * 1000),
+  };
+};
+
+const getRefreshCookieOptions = () => {
+  const isProd =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    maxAge: parseExpiryToMs(conf.refreshTokenExpiry, 10 * 24 * 60 * 60 * 1000),
+  };
+};
+
+const resolveVerifiedState = async (state) => {
+  const verified = await consumeOAuthState(state);
+  if (!verified) {
+    return null;
+  }
+  return {
+    cli: verified.type === "cli",
+    sdkRequest: verified.sdkRequest || null,
+  };
+};
 
 /* ============================================================
    SOCIAL AUTH HANDLER (TRANSPORT LAYER)
@@ -61,15 +99,8 @@ const processSocialAuth = async (res, req, userData, context = {}) => {
     // Developer Login (Cookies & Redirects)
     const { developer, accessToken, refreshToken, cli } = result;
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    };
-
-    res.cookie("accessToken", accessToken, cookieOptions);
-    res.cookie("refreshToken", refreshToken, cookieOptions);
+    res.cookie("accessToken", accessToken, getOAuthCookieOptions());
+    res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
 
     if (cli === "true" || cli === true) {
       try {
@@ -91,9 +122,11 @@ const processSocialAuth = async (res, req, userData, context = {}) => {
   } catch (err) {
     logger.error("[Social Auth] Process error:", err.message);
     if (res.headersSent) return;
-    return res.status(500).json({
+    const statusCode =
+      err instanceof AppError && err.statusCode ? err.statusCode : 500;
+    return res.status(statusCode).json({
       success: false,
-      message: "Authentication failed",
+      message: err instanceof AppError ? err.message : "Authentication failed",
     });
   }
 };
@@ -111,7 +144,8 @@ const getContextFromReq = (req) => {
 export async function googleLogin(req, res) {
   try {
     const context = getContextFromReq(req);
-    res.redirect(getGoogleAuthURL(context));
+    const state = await createOAuthState(context);
+    res.redirect(getGoogleAuthURL(context, state));
   } catch (err) {
     logger.error("[Google Login] Error:", err.message);
     res
@@ -127,9 +161,10 @@ export async function googleCallback(req, res) {
     return res.redirect(`${conf.frontendUrl}/auth/callback?error=missing_code`);
   }
 
-  let context = { cli: false, sdkRequest: null };
-  if (state === "cli") context.cli = true;
-  if (state?.startsWith("sdk:")) context.sdkRequest = state.split(":")[1];
+  const context = await resolveVerifiedState(state);
+  if (!context) {
+    return res.redirect(`${conf.frontendUrl}/login?error=invalid_state`);
+  }
 
   let sdkErrorBase = null;
   if (context.sdkRequest) {
@@ -158,6 +193,7 @@ export async function googleCallback(req, res) {
       req,
       {
         email: googleUser.email,
+        emailVerified: googleUser.email_verified,
         username: googleUser.name,
         picture: googleUser.picture,
         provider: "Google",
@@ -179,16 +215,9 @@ export async function googleCallback(req, res) {
 
     const { developer, accessToken, refreshToken, cli } = result;
 
-    const cookieOptions = {
-      httpOnly: true,
-      secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
-      maxAge: 7 * 24 * 60 * 60 * 1000,
-    };
-
     if (cli === "true" || cli === true) {
-      res.cookie("accessToken", accessToken, cookieOptions);
-      res.cookie("refreshToken", refreshToken, cookieOptions);
+      res.cookie("accessToken", accessToken, getOAuthCookieOptions());
+      res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
       try {
         const params = new URLSearchParams({
           name: developer.username,
@@ -203,8 +232,8 @@ export async function googleCallback(req, res) {
       return res.send("<script>window.close();</script>");
     }
 
-    res.cookie("accessToken", accessToken, cookieOptions);
-    res.cookie("refreshToken", refreshToken, cookieOptions);
+    res.cookie("accessToken", accessToken, getOAuthCookieOptions());
+    res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
 
     const bridgeToken = crypto.randomBytes(32).toString("hex");
     try {
@@ -290,7 +319,8 @@ export async function exchangeSession(req, res) {
 export async function githubLogin(req, res) {
   try {
     const context = getContextFromReq(req);
-    res.redirect(getGithubAuthURL(context));
+    const state = await createOAuthState(context);
+    res.redirect(getGithubAuthURL(context, state));
   } catch (err) {
     logger.error("[GitHub Login] Error:", err.message);
     res
@@ -308,10 +338,12 @@ export async function githubCallback(req, res) {
         .json({ success: false, message: "Missing authorization code" });
     }
 
-    let context = { cli: false, sdkRequest: null };
-    if (state === "cli") context.cli = true;
-    if (state && state.startsWith("sdk:"))
-      context.sdkRequest = state.split(":")[1];
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
 
     const githubUser = await getGithubUser(code);
     await processSocialAuth(
@@ -319,6 +351,7 @@ export async function githubCallback(req, res) {
       req,
       {
         email: githubUser.email,
+        emailVerified: githubUser.emailVerified,
         username: githubUser.login,
         picture: githubUser.avatar,
         provider: "GitHub",
@@ -341,7 +374,8 @@ export async function githubCallback(req, res) {
 export async function discordLogin(req, res) {
   try {
     const context = getContextFromReq(req);
-    res.redirect(getDiscordAuthURL(context));
+    const state = await createOAuthState(context);
+    res.redirect(getDiscordAuthURL(context, state));
   } catch (err) {
     logger.error("[Discord Login] Error:", err.message);
     res
@@ -359,10 +393,12 @@ export async function discordCallback(req, res) {
         .json({ success: false, message: "Missing authorization code" });
     }
 
-    let context = { cli: false, sdkRequest: null };
-    if (state === "cli") context.cli = true;
-    if (state && state.startsWith("sdk:"))
-      context.sdkRequest = state.split(":")[1];
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
 
     const discordUser = await getDiscordUser(code);
     await processSocialAuth(
@@ -370,6 +406,7 @@ export async function discordCallback(req, res) {
       req,
       {
         email: discordUser.email,
+        emailVerified: discordUser.emailVerified,
         username: discordUser.username,
         picture: discordUser.avatar,
         provider: "Discord",
@@ -391,7 +428,9 @@ export async function discordCallback(req, res) {
    ============================================================ */
 export async function linkedinLogin(req, res) {
   try {
-    res.redirect(getLinkedinAuthURL(getContextFromReq(req)));
+    const context = getContextFromReq(req);
+    const state = await createOAuthState(context);
+    res.redirect(getLinkedinAuthURL(context, state));
   } catch (err) {
     logger.error("[LinkedIn Login] Error:", err.message);
     res.status(500).json({ success: false, message: "LinkedIn login failed" });
@@ -406,16 +445,19 @@ export async function linkedinCallback(req, res) {
         .status(400)
         .json({ success: false, message: "Missing authorization code" });
     }
-    const context = {
-      cli: state === "cli",
-      sdkRequest: state?.startsWith("sdk:") ? state.split(":")[1] : null,
-    };
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
     const user = await getLinkedinUser(code);
     await processSocialAuth(
       res,
       req,
       {
         email: user.email,
+        emailVerified: user.emailVerified,
         username: user.username,
         picture: user.picture,
         provider: "LinkedIn",
@@ -434,7 +476,9 @@ export async function linkedinCallback(req, res) {
 
 export async function gitlabLogin(req, res) {
   try {
-    res.redirect(getGitlabAuthURL(getContextFromReq(req)));
+    const context = getContextFromReq(req);
+    const state = await createOAuthState(context);
+    res.redirect(getGitlabAuthURL(context, state));
   } catch (err) {
     logger.error("[GitLab Login] Error:", err.message);
     res.status(500).json({ success: false, message: "GitLab login failed" });
@@ -449,16 +493,19 @@ export async function gitlabCallback(req, res) {
         .status(400)
         .json({ success: false, message: "Missing authorization code" });
     }
-    const context = {
-      cli: state === "cli",
-      sdkRequest: state?.startsWith("sdk:") ? state.split(":")[1] : null,
-    };
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
     const user = await getGitlabUser(code);
     await processSocialAuth(
       res,
       req,
       {
         email: user.email,
+        emailVerified: user.emailVerified,
         username: user.username,
         picture: user.picture,
         provider: "GitLab",
@@ -477,7 +524,9 @@ export async function gitlabCallback(req, res) {
 
 export async function twitchLogin(req, res) {
   try {
-    res.redirect(getTwitchAuthURL(getContextFromReq(req)));
+    const context = getContextFromReq(req);
+    const state = await createOAuthState(context);
+    res.redirect(getTwitchAuthURL(context, state));
   } catch (err) {
     logger.error("[Twitch Login] Error:", err.message);
     res.status(500).json({ success: false, message: "Twitch login failed" });
@@ -492,10 +541,12 @@ export async function twitchCallback(req, res) {
         .status(400)
         .json({ success: false, message: "Missing authorization code" });
     }
-    const context = {
-      cli: state === "cli",
-      sdkRequest: state?.startsWith("sdk:") ? state.split(":")[1] : null,
-    };
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
     const user = await getTwitchUser(code);
     await processSocialAuth(
       res,
@@ -520,7 +571,9 @@ export async function twitchCallback(req, res) {
 
 export async function bitbucketLogin(req, res) {
   try {
-    res.redirect(getBitbucketAuthURL(getContextFromReq(req)));
+    const context = getContextFromReq(req);
+    const state = await createOAuthState(context);
+    res.redirect(getBitbucketAuthURL(context, state));
   } catch (err) {
     logger.error("[Bitbucket Login] Error:", err.message);
     res.status(500).json({ success: false, message: "Bitbucket login failed" });
@@ -535,16 +588,19 @@ export async function bitbucketCallback(req, res) {
         .status(400)
         .json({ success: false, message: "Missing authorization code" });
     }
-    const context = {
-      cli: state === "cli",
-      sdkRequest: state?.startsWith("sdk:") ? state.split(":")[1] : null,
-    };
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
     const user = await getBitbucketUser(code);
     await processSocialAuth(
       res,
       req,
       {
         email: user.email,
+        emailVerified: user.emailVerified,
         username: user.username,
         picture: user.picture,
         provider: "Bitbucket",
@@ -563,7 +619,9 @@ export async function bitbucketCallback(req, res) {
 
 export async function microsoftLogin(req, res) {
   try {
-    res.redirect(getMicrosoftAuthURL(getContextFromReq(req)));
+    const context = getContextFromReq(req);
+    const state = await createOAuthState(context);
+    res.redirect(getMicrosoftAuthURL(context, state));
   } catch (err) {
     logger.error("[Microsoft Login] Error:", err.message);
     res.status(500).json({ success: false, message: "Microsoft login failed" });
@@ -578,10 +636,12 @@ export async function microsoftCallback(req, res) {
         .status(400)
         .json({ success: false, message: "Missing authorization code" });
     }
-    const context = {
-      cli: state === "cli",
-      sdkRequest: state?.startsWith("sdk:") ? state.split(":")[1] : null,
-    };
+    const context = await resolveVerifiedState(state);
+    if (!context) {
+      return res
+        .status(400)
+        .json({ success: false, message: "Invalid or expired OAuth state" });
+    }
     const user = await getMicrosoftUser(code);
     await processSocialAuth(
       res,

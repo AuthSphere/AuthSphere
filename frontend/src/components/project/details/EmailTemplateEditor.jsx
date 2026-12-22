@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { escapeHtml, sanitizeEmailHtml } from "@/lib/sanitize";
 import {
   Palette,
   Layout,
@@ -50,7 +51,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
   );
   const [customBody, setCustomBody] = useState(
     project.emailTemplate?.customBody ||
-      `We received a request to access your <strong>${project.name}</strong> account. To continue, please confirm your identity using the verification code below.`,
+      `We received a request to access your <strong>${escapeHtml(project.name)}</strong> account. To continue, please confirm your identity using the verification code below.`,
   );
   const [showMetadata, setShowMetadata] = useState(
     project.emailTemplate?.showMetadata ?? true,
@@ -493,7 +494,9 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
 
                   <div
                     className="text-xs text-neutral-600 leading-relaxed font-normal"
-                    dangerouslySetInnerHTML={{ __html: customBody }}
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeEmailHtml(customBody),
+                    }}
                   />
 
                   {/* 6-Digit Challenge Box */}

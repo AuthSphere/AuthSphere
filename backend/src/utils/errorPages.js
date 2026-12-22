@@ -1,4 +1,9 @@
-export const renderProviderNotEnabled = (provider, projectName) => `
+import { escapeHtml } from "./security.js";
+
+export const renderProviderNotEnabled = (provider, projectName) => {
+  const safeProvider = escapeHtml(provider);
+  const safeProjectName = escapeHtml(projectName);
+  return `
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -97,14 +102,15 @@ export const renderProviderNotEnabled = (provider, projectName) => `
       <!-- Description -->
       <p class="text-slate-500 text-[15px] md:text-[15.5px] leading-relaxed mb-7 stagger-4">
         The
-        <span class="font-bold text-slate-800 capitalize inline-block px-1.5 py-0.5 bg-slate-100 rounded-md text-[13.5px] align-middle">${provider}</span>
+        <span class="font-bold text-slate-800 capitalize inline-block px-1.5 py-0.5 bg-slate-100 rounded-md text-[13.5px] align-middle">${safeProvider}</span>
         login provider is currently not enabled for the
-        <span class="font-bold text-slate-800">${projectName}</span> project.
+        <span class="font-bold text-slate-800">${safeProjectName}</span> project.
       </p>
 
       <!-- Button -->
       <button
-        onclick="history.back()"
+        type="button"
+        id="go-back-btn"
         class="btn-back w-full md:w-auto inline-flex items-center justify-center gap-2.5 bg-slate-900 text-white text-[13.5px] font-semibold py-3.5 px-7 rounded-[14px] shadow-[0_4px_16px_rgba(15,23,42,0.22)] stagger-5"
       >
         <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
@@ -135,3 +141,4 @@ export const renderProviderNotEnabled = (provider, projectName) => `
 </body>
 </html>
 `;
+};

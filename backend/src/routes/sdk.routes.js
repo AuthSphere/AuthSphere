@@ -9,7 +9,6 @@ import {
   resendVerification,
 } from "../controllers/sdk.controller.js";
 
-import { authLimiter } from "../middlewares/rateLimiter.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
   sdkAuthorizeSchema,
@@ -17,6 +16,8 @@ import {
   sdkRefreshSchema,
   sdkRegisterLocalSchema,
   sdkLoginLocalSchema,
+  sdkVerifyOtpSchema,
+  sdkResendVerificationSchema,
 } from "../validators/sdk.validators.js";
 import { sdkCors } from "../middlewares/sdkCors.middleware.js";
 
@@ -50,19 +51,13 @@ router.post("/token", validate(sdkTokenSchema), token);
  * POST /sdk/refresh
  */
 router.post("/refresh", validate(sdkRefreshSchema), refresh);
+router.post("/register", validate(sdkRegisterLocalSchema), registerLocal);
+router.post("/login-local", validate(sdkLoginLocalSchema), loginLocal);
+router.post("/verify-otp", validate(sdkVerifyOtpSchema), verifyOTP);
 router.post(
-  "/register",
-  authLimiter,
-  validate(sdkRegisterLocalSchema),
-  registerLocal,
+  "/resend-verification",
+  validate(sdkResendVerificationSchema),
+  resendVerification,
 );
-router.post(
-  "/login-local",
-  authLimiter,
-  validate(sdkLoginLocalSchema),
-  loginLocal,
-);
-router.post("/verify-otp", verifyOTP);
-router.post("/resend-verification", resendVerification);
 
 export default router;

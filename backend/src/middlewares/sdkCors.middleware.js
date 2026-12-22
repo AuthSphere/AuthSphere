@@ -82,9 +82,22 @@ export function sdkCors() {
     const publicKey = extractPublicKey(req);
     const allowedOrigins = await resolveAllowedOrigins(publicKey);
 
-    // No project found OR project has no allowedOrigins configured →
-    // fall back to the global CORS handler (permissive for dev setups).
+    // No project found OR project has no allowedOrigins configured:
+    // Allow non-credentialed cross-origin SDK requests (no Allow-Credentials!)
+    // so browsers can still complete setup flows without reflecting cookies.
     if (!allowedOrigins || allowedOrigins.length === 0) {
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader(
+        "Access-Control-Allow-Methods",
+        "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+      );
+      res.setHeader(
+        "Access-Control-Allow-Headers",
+        "Content-Type, Authorization, X-Requested-With, X-Public-Key",
+      );
+      if (req.method === "OPTIONS") {
+        return res.sendStatus(204);
+      }
       return next();
     }
 

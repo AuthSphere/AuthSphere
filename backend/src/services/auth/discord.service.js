@@ -3,12 +3,14 @@ import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import logger from "../../utils/logger.js";
 
-export function getDiscordAuthURL(context = { type: "dev" }) {
-  let state = "dev";
-  if (context.type === "sdk" && context.sdk_request) {
-    state = `sdk:${context.sdk_request}`;
+export function getDiscordAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request) {
+      state = `sdk:${context.sdk_request}`;
+    }
+    if (context.type === "cli") state = "cli";
   }
-  if (context.type === "cli") state = "cli";
 
   const params = new URLSearchParams({
     client_id: conf.DISCORD_CLIENT_ID,
@@ -67,6 +69,7 @@ export async function getDiscordUser(code) {
     id: userRes.data.id,
     username: userRes.data.username,
     email: userRes.data.email,
+    emailVerified: Boolean(userRes.data.verified),
     avatar: userRes.data.avatar
       ? `https://cdn.discordapp.com/avatars/${userRes.data.id}/${userRes.data.avatar}.png`
       : null,

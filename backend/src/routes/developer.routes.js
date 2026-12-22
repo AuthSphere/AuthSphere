@@ -31,7 +31,7 @@ router
 router
   .route("/login")
   .post(authLimiter, validate(developerLoginSchema), loginDeveloper);
-router.route("/refresh-token").post(refreshAccessToken);
+router.route("/refresh-token").post(authLimiter, refreshAccessToken);
 
 router.route("/logout").post(verifyJWT, logoutDeveloper);
 router.route("/me").get(verifyJWT, getCurrentDeveloper);
