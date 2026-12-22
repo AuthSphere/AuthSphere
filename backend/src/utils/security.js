@@ -1,5 +1,7 @@
 import crypto from "crypto";
 import dns from "dns/promises";
+import http from "http";
+import https from "https";
 import net from "net";
 import OAuthState from "../models/oauthState.model.js";
 import { conf } from "../configs/env.js";
@@ -225,7 +227,13 @@ export async function assertSafeWebhookUrl(rawUrl) {
   }
   const parsed = new URL(rawUrl);
   const hostname = parsed.hostname.replace(/^\[|\]$/g, "");
-  if (net.isIP(hostname)) return parsed;
+  const ipFamily = net.isIP(hostname);
+  if (ipFamily) {
+    return {
+      url: parsed,
+      addresses: [{ address: hostname, family: ipFamily }],
+    };
+  }
 
   const records = await dns.lookup(hostname, { all: true, verbatim: true });
   if (!records || records.length === 0) {
@@ -236,7 +244,45 @@ export async function assertSafeWebhookUrl(rawUrl) {
       throw new Error("Webhook URL resolves to a private or reserved IP");
     }
   }
-  return parsed;
+  return {
+    url: parsed,
+    addresses: records.map((r) => ({ address: r.address, family: r.family })),
+  };
+}
+
+/**
+ * Creates HTTP/HTTPS agents pinned to the already-validated IP addresses
+ * returned by assertSafeWebhookUrl, closing the DNS rebinding TOCTOU gap
+ * while keeping normal TLS hostname verification intact.
+ */
+export function createPinnedWebhookAgents(addresses) {
+  const safeAddresses = Array.isArray(addresses) ? addresses : [];
+  if (safeAddresses.length === 0) {
+    throw new Error("No validated IP addresses available for webhook request");
+  }
+
+  const pinnedLookup = (_hostname, options, callback) => {
+    const opts = typeof options === "function" ? {} : options || {};
+    const cb = typeof options === "function" ? options : callback;
+    const requestedFamily = opts.family;
+    const candidates = requestedFamily
+      ? safeAddresses.filter((entry) => entry.family === requestedFamily)
+      : safeAddresses;
+
+    if (candidates.length === 0) {
+      return cb(new Error("No validated IP matches requested address family"));
+    }
+    if (opts.all) {
+      return cb(null, candidates);
+    }
+    const chosen = candidates[0];
+    return cb(null, chosen.address, chosen.family);
+  };
+
+  return {
+    httpAgent: new http.Agent({ keepAlive: false, lookup: pinnedLookup }),
+    httpsAgent: new https.Agent({ keepAlive: false, lookup: pinnedLookup }),
+  };
 }
 
 const OAUTH_STATE_TTL_SECONDS = 10 * 60;

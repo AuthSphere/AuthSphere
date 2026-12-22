@@ -2,7 +2,7 @@ import axios from "axios";
 import crypto from "crypto";
 import Project from "../models/project.model.js";
 import logger from "./logger.js";
-import { assertSafeWebhookUrl } from "./security.js";
+import { assertSafeWebhookUrl, createPinnedWebhookAgents } from "./security.js";
 
 /**
  * Sends a webhook notification to the registered URL
@@ -29,7 +29,9 @@ export const triggerWebhook = async (projectId, event, data) => {
       .filter((webhook) => webhook.isActive && webhook.events.includes(event))
       .map(async (webhook) => {
         try {
-          await assertSafeWebhookUrl(webhook.url);
+          const { addresses } = await assertSafeWebhookUrl(webhook.url);
+          const { httpAgent, httpsAgent } =
+            createPinnedWebhookAgents(addresses);
 
           // Generate signature
           const signature = crypto
@@ -45,6 +47,8 @@ export const triggerWebhook = async (projectId, event, data) => {
             },
             timeout: 5000, // 5 second timeout
             maxRedirects: 0, // Prevent SSRF via redirect chains
+            httpAgent,
+            httpsAgent,
           });
 
           logger.info(`Webhook sent successfully`, { url: webhook.url, event });

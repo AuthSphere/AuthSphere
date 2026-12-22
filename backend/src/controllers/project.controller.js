@@ -568,9 +568,12 @@ export const testWebhook = async (req, res) => {
         .json({ success: false, message: "Webhook not found" });
     }
 
-    const { assertSafeWebhookUrl } = await import("../utils/security.js");
+    const { assertSafeWebhookUrl, createPinnedWebhookAgents } =
+      await import("../utils/security.js");
+    let pinnedAgents;
     try {
-      await assertSafeWebhookUrl(webhook.url);
+      const { addresses } = await assertSafeWebhookUrl(webhook.url);
+      pinnedAgents = createPinnedWebhookAgents(addresses);
     } catch (ssrfErr) {
       return res.status(400).json({
         success: false,
@@ -610,6 +613,8 @@ export const testWebhook = async (req, res) => {
         },
         timeout: 5000,
         maxRedirects: 0,
+        httpAgent: pinnedAgents.httpAgent,
+        httpsAgent: pinnedAgents.httpsAgent,
       });
 
       return res.status(200).json({
