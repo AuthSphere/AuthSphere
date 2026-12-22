@@ -217,16 +217,12 @@ export const refresh = async (req, res) => {
         error_description: "Missing refresh token",
       });
 
-    // Atomic rotation: invalidate the old refresh token before issuing a new session
-    const session = await Session.findOneAndUpdate(
-      {
-        token: hashToken(refreshToken),
-        isValid: true,
-        expiresAt: { $gt: new Date() },
-      },
-      { $set: { isValid: false } },
-      { new: false },
-    ).populate("endUserId");
+    const hashedToken = hashToken(refreshToken);
+    const session = await Session.findOne({
+      token: hashedToken,
+      isValid: true,
+      expiresAt: { $gt: new Date() },
+    }).populate("endUserId");
     if (!session || !session.endUserId) {
       return res.status(400).json({
         error: "invalid_grant",
@@ -240,7 +236,7 @@ export const refresh = async (req, res) => {
 
     if (!project) return res.status(400).json({ error: "invalid_client" });
 
-    // CORS Check
+    // Validate Origin BEFORE rotating/invalidating the session
     const origin = req.headers.origin;
     if (
       project.allowedOrigins?.length > 0 &&
@@ -252,10 +248,37 @@ export const refresh = async (req, res) => {
       });
     }
 
-    const result = await sdkService.createSession(session.endUserId, project, {
-      ip: req.ip,
-      userAgent: req.headers["user-agent"],
-    });
+    // Atomically claim the session to prevent concurrent double-rotation
+    const claimed = await Session.findOneAndUpdate(
+      {
+        _id: session._id,
+        isValid: true,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { isValid: false } },
+      { new: false },
+    );
+    if (!claimed) {
+      return res.status(400).json({
+        error: "invalid_grant",
+        error_description: "Invalid or expired token",
+      });
+    }
+
+    let result;
+    try {
+      result = await sdkService.createSession(session.endUserId, project, {
+        ip: req.ip,
+        userAgent: req.headers["user-agent"],
+      });
+    } catch (createErr) {
+      // Restore the old session so a transient DB error doesn't log the user out
+      await Session.updateOne(
+        { _id: session._id },
+        { $set: { isValid: true } },
+      ).catch(() => {});
+      throw createErr;
+    }
 
     emitEvent(session.projectId, "TOKEN_REFRESHED", {
       email: session.endUserId.email,
