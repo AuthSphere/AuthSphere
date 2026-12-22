@@ -78,23 +78,26 @@ const ProjectKeysCard = ({ project, onKeysRotated }) => {
       return `pnpm add @authsphere/sdk`;
     }
     if (codeTab === "react") {
-      return `import { AuthSphereProvider } from "@authsphere/react";
+      return `import { AuthSphereProvider } from "@authsphere/sdk";
 
 export function App() {
   return (
     <AuthSphereProvider
-      projectId="${project._id}"
-      publicKey="${project.publicKey}"
-      redirectUri={window.location.origin + "/callback"}
+      config={{
+        projectId: "${project._id}",
+        publicKey: "${project.publicKey}",
+        redirectUri: window.location.origin + "/callback",
+        baseUrl: "${(import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/+$/, "")}",
+      }}
     >
       <YourApp />
     </AuthSphereProvider>
   );
 }`;
     }
-    return `curl -X POST "${window.location.origin}/api/v1/auth/token" \\
+    return `curl -X POST "${(import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/+$/, "")}/sdk/token" \\
   -H "Content-Type: application/json" \\
-  -d '{"client_id": "${project.publicKey}", "grant_type": "authorization_code"}'`;
+  -d '{"public_key": "${project.publicKey}", "code": "AUTH_CODE", "code_verifier": "PKCE_VERIFIER"}'`;
   };
 
   return (
@@ -233,7 +236,10 @@ export function App() {
                   BASE AUTH URL
                 </span>
                 <code className="block text-xs font-mono text-foreground bg-muted/60 p-2.5 rounded-lg border border-border truncate">
-                  {window.location.origin}/api/v1/auth
+                  {(
+                    import.meta.env.VITE_BACKEND_URL || "http://localhost:8000"
+                  ).replace(/\/+$/, "")}
+                  /sdk
                 </code>
               </div>
             </div>

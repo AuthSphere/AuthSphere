@@ -362,6 +362,10 @@ export const getConfiguredProviders = async (req, res) => {
         process.env.GITLAB_CLIENT_ID,
         process.env.GITLAB_CLIENT_SECRET,
       ),
+      bitbucket: getProviderStatus(
+        process.env.BITBUCKET_CLIENT_ID,
+        process.env.BITBUCKET_CLIENT_SECRET,
+      ),
       twitch: getProviderStatus(
         process.env.TWITCH_CLIENT_ID,
         process.env.TWITCH_CLIENT_SECRET,
@@ -370,45 +374,9 @@ export const getConfiguredProviders = async (req, res) => {
         process.env.MICROSOFT_CLIENT_ID,
         process.env.MICROSOFT_CLIENT_SECRET,
       ),
-      facebook: getProviderStatus(
-        process.env.FACEBOOK_CLIENT_ID,
-        process.env.FACEBOOK_CLIENT_SECRET,
-      ),
-      twitter: getProviderStatus(
-        process.env.TWITTER_CLIENT_ID,
-        process.env.TWITTER_CLIENT_SECRET,
-      ),
-      slack: getProviderStatus(
-        process.env.SLACK_CLIENT_ID,
-        process.env.SLACK_CLIENT_SECRET,
-      ),
-      apple: getProviderStatus(
-        process.env.APPLE_CLIENT_ID,
-        process.env.APPLE_CLIENT_SECRET,
-      ),
-      spotify: getProviderStatus(
-        process.env.SPOTIFY_CLIENT_ID,
-        process.env.SPOTIFY_CLIENT_SECRET,
-      ),
-      reddit: getProviderStatus(
-        process.env.REDDIT_CLIENT_ID,
-        process.env.REDDIT_CLIENT_SECRET,
-      ),
       linkedin: getProviderStatus(
         process.env.LINKEDIN_CLIENT_ID,
         process.env.LINKEDIN_CLIENT_SECRET,
-      ),
-      hubspot: getProviderStatus(
-        process.env.HUBSPOT_CLIENT_ID,
-        process.env.HUBSPOT_CLIENT_SECRET,
-      ),
-      instagram: getProviderStatus(
-        process.env.INSTAGRAM_CLIENT_ID,
-        process.env.INSTAGRAM_CLIENT_SECRET,
-      ),
-      pinterest: getProviderStatus(
-        process.env.PINTEREST_CLIENT_ID,
-        process.env.PINTEREST_CLIENT_SECRET,
       ),
     };
 

@@ -5,7 +5,12 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const BACKEND_REQUIRED = ["PORT", "MONGODB_URI", "ACCESS_TOKEN_SECRET"];
+const BACKEND_REQUIRED = [
+  "PORT",
+  "MONGODB_URI",
+  "ACCESS_TOKEN_SECRET",
+  "REFRESH_TOKEN_SECRET",
+];
 const FRONTEND_REQUIRED = ["VITE_API_URL", "VITE_BACKEND_URL"];
 
 function checkEnv(filePath, requiredKeys, name) {

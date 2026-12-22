@@ -260,7 +260,7 @@ const LogRow = ({ log, onClick }) => (
       <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[10px] text-neutral-400 font-mono">
         <span className="flex items-center gap-1">
           <MapPin className="h-2.5 w-2.5" />
-          {log.metadata?.ip ?? "127.0.0.1"}
+          {log.metadata?.ip ?? "Unknown"}
         </span>
         <span className="flex items-center gap-1">
           <Clock className="h-2.5 w-2.5" />
@@ -455,7 +455,7 @@ const LogDetailDialog = ({ log, onClose }) => {
                   <div className="space-y-3">
                     <MetaRow
                       label="IP Address"
-                      value={log.metadata?.ip ?? "127.0.0.1"}
+                      value={log.metadata?.ip ?? "Unknown"}
                       mono
                       copyable
                     />
@@ -741,14 +741,14 @@ const AuditLogs = () => {
 
           <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
             <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              04 // LEDGER INTEGRITY
+              04 // RECORDED EVENTS
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                99.999%
+              <span className="text-xl font-bold font-mono text-foreground">
+                {logs.length}
               </span>
-              <span className="text-[10px] font-mono text-emerald-500">
-                VERIFIED
+              <span className="text-[10px] font-mono text-muted-foreground">
+                LOADED
               </span>
             </div>
           </div>
@@ -823,7 +823,7 @@ const AuditLogs = () => {
                 <div className="p-5 space-y-2.5 font-mono text-xs">
                   {Array.from(
                     logs.reduce((acc, l) => {
-                      const ip = l.metadata?.ip ?? "127.0.0.1";
+                      const ip = l.metadata?.ip ?? "Unknown";
                       acc.set(ip, (acc.get(ip) ?? 0) + 1);
                       return acc;
                     }, new Map()),

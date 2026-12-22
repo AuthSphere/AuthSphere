@@ -5,9 +5,9 @@
 
 Open-source Identity and Access Management (IAM) engine with native PKCE and multi-tenant isolation.
 
-[![Version](https://img.shields.io/badge/version-2.6.0-blue?style=for-the-badge&logo=github)](https://github.com/AuthSphere)
+[![Version](https://img.shields.io/badge/version-1.0.0-blue?style=for-the-badge&logo=github)](https://github.com/AuthSphere/AuthSphere)
 [![NPM](https://img.shields.io/npm/v/@authsphere/sdk?style=for-the-badge&logo=npm&color=CB3837)](https://www.npmjs.com/package/@authsphere/sdk)
-[![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](https://github.com/AuthSphere/blob/main/LICENSE)
+[![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](https://github.com/AuthSphere/AuthSphere/blob/main/LICENSE)
 [![Uptime](https://img.shields.io/badge/status-online-success?style=for-the-badge)](https://auth-sphere-gilt.vercel.app/)
 
 <p align="center">
@@ -33,7 +33,7 @@ AuthSphere abstracts identity management into a standalone service. Your applica
 - **Email Branding**: Email template editor with live previews.
 - **Live Telemetry**: WebSockets stream authentication events and diagnostics directly to the admin dashboard.
 - **Identity Management**: Granular control over account blocking, verification overrides, and record purging.
-- **OAuth Providers**: Out-of-the-box support for Google, GitHub, and Discord.
+- **OAuth Providers**: Out-of-the-box support for Google, GitHub, Discord, LinkedIn, GitLab, Twitch, Bitbucket, and Microsoft.
 
 ## Architecture
 
@@ -53,7 +53,7 @@ Deploy the entire stack via Docker for local testing:
 
 ```bash
 # 1. Clone the repository
-git clone https://github.com/AuthSphere.git
+git clone https://github.com/AuthSphere/AuthSphere.git
 cd AuthSphere
 
 # 2. Configure environment variables
@@ -109,11 +109,11 @@ Detailed technical documentation is available in the `/docs` directory:
 
 ## Tech Stack
 
-| Component    | Technologies                           |
-| ------------ | -------------------------------------- |
-| **Frontend** | React 19, Vite, Tailwind v4, Zustand   |
-| **Backend**  | Node.js, Express, MongoDB, Socket.io   |
-| **Security** | Argon2id/Bcrypt, RSA-2048, AES-256-GCM |
+| Component    | Technologies                                                                                         |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
+| **Frontend** | React 19, Vite, Tailwind v4, Zustand                                                                 |
+| **Backend**  | Node.js, Express, MongoDB, Socket.io                                                                 |
+| **Security** | bcryptjs, HS256 JWTs (domain-separated SDK secret), SHA-256 hashed tokens/OTPs, HMAC-SHA256 webhooks |
 
 ## Roadmap
 

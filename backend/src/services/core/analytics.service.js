@@ -90,8 +90,8 @@ class AnalyticsService {
           totalUsers > 0 ? ((mau / totalUsers) * 100).toFixed(1) + "%" : "0%",
       },
       health: {
-        latency: "102ms",
-        uptime: "99.99%",
+        latency: null,
+        uptimeSeconds: Math.floor(process.uptime()),
       },
     };
   }

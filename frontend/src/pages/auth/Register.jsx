@@ -61,9 +61,10 @@ export const Register = () => {
   }, [user, navigate]);
 
   const handleSocialLogin = (provider) => {
-    window.location.assign(
-      `${import.meta.env.VITE_BACKEND_URL}/auth/${provider}`,
-    );
+    const rawBackendUrl =
+      import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
+    const cleanBackendUrl = rawBackendUrl.replace(/\/+$/, "");
+    window.location.assign(`${cleanBackendUrl}/auth/${provider}`);
   };
 
   const handleRegister = async (formData) => {

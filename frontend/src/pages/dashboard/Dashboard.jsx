@@ -51,6 +51,7 @@ import {
 } from "recharts";
 
 import { getDashboardStats } from "@/api/DeveloperAPI";
+import { getProjects } from "@/api/ProjectAPI";
 import CreateProjectModal from "@/components/project/CreateProjectModal";
 import { format, formatDistanceToNow, isValid } from "date-fns";
 import { usePWA } from "@/hooks/usePWA";
@@ -88,6 +89,7 @@ export const Dashboard = () => {
     recentUsers: [],
     signupTrend: [],
   });
+  const [projects, setProjects] = useState([]);
   const [statsLoading, setStatsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
@@ -101,12 +103,20 @@ export const Dashboard = () => {
     try {
       if (isManual) setIsRefreshing(true);
       else setStatsLoading(true);
-      const res = await getDashboardStats();
-      if (res.success) {
-        setStats(res.data);
+      const [res, projectsRes] = await Promise.allSettled([
+        getDashboardStats(),
+        getProjects(),
+      ]);
+      if (res.status === "fulfilled" && res.value?.success) {
+        setStats(res.value.data);
         if (isManual) {
           toast.success("Dashboard data refreshed");
         }
+      }
+      if (projectsRes.status === "fulfilled" && projectsRes.value?.success) {
+        setProjects(
+          Array.isArray(projectsRes.value.data) ? projectsRes.value.data : [],
+        );
       }
     } catch (error) {
       console.error("Failed to fetch dashboard stats", error);
@@ -158,16 +168,20 @@ export const Dashboard = () => {
 export function App() {
   return (
     <AuthSphereProvider
-      projectId="${user?.id ? `as_proj_${user.id.slice(0, 8)}` : "as_proj_live_default"}"
-      redirectUri="http://localhost:3000/callback"
+      config={{
+        publicKey: "YOUR_PUBLIC_KEY",
+        projectId: "YOUR_PROJECT_ID",
+        redirectUri: "http://localhost:5173/callback",
+        baseUrl: "${import.meta.env.VITE_BACKEND_URL || "http://localhost:8000"}",
+      }}
     >
       <Main />
     </AuthSphereProvider>
   );
 }`,
-    curl: `curl -X POST https://api.authsphere.dev/v1/oauth/token \\
+    curl: `curl -X POST ${(import.meta.env.VITE_BACKEND_URL || "http://localhost:8000").replace(/\/+$/, "")}/sdk/token \\
   -H "Content-Type: application/json" \\
-  -d '{"grant_type": "authorization_code", "client_id": "as_client_...", "code_verifier": "..."}'`,
+  -d '{"code": "AUTH_CODE", "public_key": "YOUR_PUBLIC_KEY", "code_verifier": "PKCE_VERIFIER"}'`,
   };
 
   const handleCopyCode = (text) => {
@@ -289,25 +303,21 @@ export function App() {
             },
             {
               num: "03",
-              title: "ACTIVE SESSIONS",
-              label: "Current Online Users",
-              value:
-                Math.max(
-                  stats.recentUsers.length,
-                  Math.round(stats.totalEndUsers * 0.4),
-                ) || 0,
+              title: "RECENT SIGNUPS",
+              label: "Latest Activity",
+              value: stats.recentUsers.length,
               icon: Activity,
-              badge: "Live Sessions",
-              trend: "Real-time",
+              badge: "Recent Feed",
+              trend: "Latest 5",
             },
             {
               num: "04",
-              title: "SYSTEM STATUS",
-              label: "Service Health",
-              value: "Operational",
+              title: "SIGNUP VOLUME",
+              label: "Last 30 Days",
+              value: totalVolume,
               icon: ShieldCheck,
-              badge: "All Systems Normal",
-              trend: "99.9% Uptime",
+              badge: "30-Day Window",
+              trend: `Peak ${peakDayVolume}/day`,
             },
           ].map((metric, i) => (
             <Card
@@ -655,48 +665,61 @@ export function App() {
                   <div className="space-y-2.5 font-mono text-xs">
                     {[
                       {
-                        name: "Google Cloud",
+                        key: "google",
+                        name: "Google",
                         proto: "OIDC / OAuth 2.0",
-                        status: "Configured",
-                        active: true,
                       },
+                      { key: "github", name: "GitHub", proto: "OAuth 2.0" },
+                      { key: "discord", name: "Discord", proto: "OAuth 2.0" },
                       {
-                        name: "GitHub",
-                        proto: "OAuth 2.0",
-                        status: "Configured",
-                        active: true,
-                      },
-                      {
-                        name: "Discord",
-                        proto: "OAuth 2.0",
-                        status: "Ready",
-                        active: true,
-                      },
-                      {
+                        key: "local",
                         name: "Email & Password",
                         proto: "Bcrypt (10 salt rounds)",
-                        status: "Enforced",
-                        active: true,
                       },
-                    ].map((prov, idx) => (
-                      <div
-                        key={idx}
-                        className="flex items-center justify-between p-2 rounded border border-border bg-muted/50"
-                      >
-                        <div>
-                          <p className="text-[11px] font-semibold text-foreground">
-                            {prov.name}
-                          </p>
-                          <p className="text-[9.5px] text-muted-foreground">
-                            {prov.proto}
-                          </p>
+                    ]
+                      .map((prov) => {
+                        const count = projects.filter((p) =>
+                          (p.providers || [])
+                            .map((x) => x.toLowerCase())
+                            .includes(prov.key),
+                        ).length;
+                        return {
+                          name: prov.name,
+                          proto: prov.proto,
+                          status:
+                            count > 0
+                              ? `${count} project${count === 1 ? "" : "s"}`
+                              : "Not enabled",
+                          active: count > 0,
+                        };
+                      })
+                      .map((prov, idx) => (
+                        <div
+                          key={idx}
+                          className="flex items-center justify-between p-2 rounded border border-border bg-muted/50"
+                        >
+                          <div>
+                            <p className="text-[11px] font-semibold text-foreground">
+                              {prov.name}
+                            </p>
+                            <p className="text-[9.5px] text-muted-foreground">
+                              {prov.proto}
+                            </p>
+                          </div>
+                          <span
+                            className={`text-[10px] font-mono font-medium flex items-center gap-1 ${
+                              prov.active
+                                ? "text-emerald-600 dark:text-emerald-400"
+                                : "text-muted-foreground"
+                            }`}
+                          >
+                            {prov.active && (
+                              <CheckCircle2 className="h-3 w-3" />
+                            )}
+                            {prov.status}
+                          </span>
                         </div>
-                        <span className="text-[10px] font-mono font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                          <CheckCircle2 className="h-3 w-3" />
-                          {prov.status}
-                        </span>
-                      </div>
-                    ))}
+                      ))}
                   </div>
 
                   <Button
@@ -797,7 +820,7 @@ export function App() {
 
                     <button
                       type="button"
-                      onClick={() => navigate("/sessions")}
+                      onClick={() => navigate("/settings/sessions")}
                       className="w-full flex items-center justify-between p-2.5 rounded-md hover:bg-muted text-xs font-medium text-foreground transition-colors border border-transparent hover:border-border cursor-pointer"
                     >
                       <div className="flex items-center gap-2.5">
@@ -1020,10 +1043,10 @@ export function App() {
                 </div>
                 <div className="p-3 rounded border border-border bg-muted/40">
                   <p className="text-[10px] font-mono uppercase text-muted-foreground">
-                    Success Rate
+                    30-Day Total
                   </p>
-                  <p className="text-lg font-bold font-mono text-emerald-600 dark:text-emerald-400">
-                    100.0%
+                  <p className="text-lg font-bold font-mono text-foreground">
+                    {totalVolume}
                   </p>
                 </div>
               </div>
