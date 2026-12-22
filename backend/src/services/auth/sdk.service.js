@@ -425,7 +425,10 @@ class SDKService {
         _id: user._id,
         verificationOTP: currentOtpHash,
         verificationOTPExpiry: { $gt: new Date() },
-        verificationOTPAttempts: { $lt: MAX_OTP_ATTEMPTS },
+        $or: [
+          { verificationOTPAttempts: { $exists: false } },
+          { verificationOTPAttempts: { $lt: MAX_OTP_ATTEMPTS } },
+        ],
       },
       {
         $set: { isVerified: true, verificationOTPAttempts: 0 },

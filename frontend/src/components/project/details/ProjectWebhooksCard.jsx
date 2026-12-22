@@ -81,12 +81,24 @@ const AVAILABLE_EVENTS = [
   },
 ];
 
-const ProjectWebhooksCard = ({ project, onUpdated }) => {
+const ProjectWebhooksCard = ({
+  project,
+  onUpdated,
+  newlyCreatedWebhook: controlledWebhook,
+  onWebhookCreated,
+  onDismissWebhookSecret,
+}) => {
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(false);
   const [url, setUrl] = useState("");
   const [selectedEvents, setSelectedEvents] = useState(["user.registered"]);
-  const [newlyCreatedWebhook, setNewlyCreatedWebhook] = useState(null);
+  const [localWebhook, setLocalWebhook] = useState(null);
+
+  const newlyCreatedWebhook =
+    controlledWebhook !== undefined ? controlledWebhook : localWebhook;
+  const setNewlyCreatedWebhook = onWebhookCreated || setLocalWebhook;
+  const dismissWebhookSecret =
+    onDismissWebhookSecret || (() => setLocalWebhook(null));
 
   // Test State
   const [testWebhookId, setTestWebhookId] = useState(null);
@@ -526,7 +538,7 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
               <Button
                 variant="ghost"
                 size="sm"
-                onClick={() => setNewlyCreatedWebhook(null)}
+                onClick={dismissWebhookSecret}
                 className="text-xs"
               >
                 Dismiss

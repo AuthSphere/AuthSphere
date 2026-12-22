@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { io } from "socket.io-client";
 import { format } from "date-fns";
-import api from "@/api/axios";
+import { refreshDeveloperSession } from "@/api/axios";
 
 const LiveEventsStream = ({ projectId }) => {
   const [events, setEvents] = useState([]);
@@ -46,11 +46,7 @@ const LiveEventsStream = ({ projectId }) => {
         refreshAttempted = true;
         refreshing = true;
         try {
-          await api.post(
-            "/developers/refresh-token",
-            {},
-            { _skipRefresh: true },
-          );
+          await refreshDeveloperSession();
           if (!disposed) {
             addEvent({
               type: "SYS",
