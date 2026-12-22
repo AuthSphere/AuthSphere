@@ -30,7 +30,7 @@ export const authorize = catchAsync(async (req, res, next) => {
     return next(error);
   }
 
-  const requestId = sdkService.createAuthRequest(req.query, project._id);
+  const requestId = await sdkService.createAuthRequest(req.query, project._id);
 
   logger.info(`SDK Auth request created: ${requestId}`);
 
@@ -100,8 +100,8 @@ export const handleSDKCallback = async (
       return res.redirect(redirectUrl.toString());
     }
 
-    const code = sdkService.issueAuthCode(authRequest, endUser);
-    sdkService.deleteAuthRequest(sdk_request);
+    const code = await sdkService.issueAuthCode(authRequest, endUser);
+    await sdkService.deleteAuthRequest(sdk_request);
 
     emitEvent(authRequest.projectId, "AUTH_CODE_ISSUED", {
       email: endUser.email,
@@ -143,6 +143,7 @@ export const token = catchAsync(async (req, res) => {
     throw new AppError("Missing code", 400);
   }
 
+  // Atomically claim the code AFTER checking it exists so a code can only be exchanged once
   const authData = await sdkService.getAuthCode(code);
   if (!authData) {
     throw new AppError("Invalid or expired code", 400);
@@ -169,7 +170,10 @@ export const token = catchAsync(async (req, res) => {
     throw new AppError("CORS: Origin not allowed", 403);
   }
 
-  sdkService.deleteAuthCode(code);
+  const consumed = await sdkService.consumeAuthCode(code);
+  if (!consumed) {
+    throw new AppError("Invalid or expired code", 400);
+  }
 
   const reqInfo = { ip: req.ip, userAgent: req.headers["user-agent"] };
   const result = await sdkService.createSession(

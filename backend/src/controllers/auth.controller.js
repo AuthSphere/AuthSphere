@@ -34,12 +34,13 @@ import authService from "../services/auth/auth.service.js";
 import { handleSDKCallback } from "./sdk.controller.js";
 import sdkService from "../services/auth/sdk.service.js";
 import { conf } from "../configs/env.js";
-import redisService from "../services/core/redis.service.js";
+import EphemeralState from "../models/ephemeralState.model.js";
 import { AppError } from "../utils/AppError.js";
 import logger from "../utils/logger.js";
 import {
   consumeOAuthState,
   createOAuthState,
+  hashToken,
   parseExpiryToMs,
 } from "../utils/security.js";
 import crypto from "crypto";
@@ -237,12 +238,11 @@ export async function googleCallback(req, res) {
 
     const bridgeToken = crypto.randomBytes(32).toString("hex");
     try {
-      await redisService.client?.set(
-        `oauth:bridge:${bridgeToken}`,
-        JSON.stringify({ userId: developer._id, provider: "Google" }),
-        "EX",
-        60,
-      );
+      await EphemeralState.create({
+        key: `oauth:bridge:${hashToken(bridgeToken)}`,
+        value: { userId: String(developer._id), provider: "Google" },
+        expiresAt: new Date(Date.now() + 60 * 1000),
+      });
     } catch (_e) {
       // Non-fatal: cookies are already set; bridge token is supplementary
     }
@@ -286,18 +286,18 @@ export async function exchangeSession(req, res) {
   }
 
   try {
-    const key = `oauth:bridge:${token}`;
-    const raw = await redisService.client?.get(key);
-    if (!raw) {
+    const record = await EphemeralState.findOneAndDelete({
+      key: `oauth:bridge:${hashToken(token)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    if (!record?.value) {
       return res.status(400).json({
         success: false,
         message: "Session token expired or invalid",
       });
     }
 
-    await redisService.client?.del(key);
-
-    const { userId, provider } = JSON.parse(raw);
+    const { userId, provider } = record.value;
     return res.status(200).json({
       success: true,
       message: "Authentication successful",
