@@ -1,7 +1,7 @@
 import crypto from "crypto";
 import dns from "dns/promises";
 import net from "net";
-import redisService from "../services/core/redis.service.js";
+import OAuthState from "../models/oauthState.model.js";
 import { conf } from "../configs/env.js";
 
 const HTML_ESCAPE_MAP = {
@@ -243,17 +243,17 @@ const OAUTH_STATE_TTL_SECONDS = 10 * 60;
 
 export async function createOAuthState(context = { type: "dev" }) {
   const nonce = crypto.randomBytes(24).toString("hex");
-  const payload = {
-    type: context.type || "dev",
+  const type = ["dev", "sdk", "cli"].includes(context.type)
+    ? context.type
+    : "dev";
+
+  await OAuthState.create({
+    nonce: hashToken(nonce),
+    type,
     sdkRequest: context.sdk_request || context.sdkRequest || null,
-    createdAt: Date.now(),
-  };
-  await redisService.client?.set(
-    `oauth:state:${nonce}`,
-    JSON.stringify(payload),
-    "EX",
-    OAUTH_STATE_TTL_SECONDS,
-  );
+    expiresAt: new Date(Date.now() + OAUTH_STATE_TTL_SECONDS * 1000),
+  });
+
   return nonce;
 }
 
@@ -261,15 +261,19 @@ export async function consumeOAuthState(state) {
   if (!state || typeof state !== "string" || !/^[a-f0-9]{48}$/.test(state)) {
     return null;
   }
-  const key = `oauth:state:${state}`;
-  const raw = await redisService.client?.get(key);
-  if (!raw) return null;
-  await redisService.client?.del(key);
-  try {
-    return JSON.parse(raw);
-  } catch {
-    return null;
-  }
+
+  const record = await OAuthState.findOneAndDelete({
+    nonce: hashToken(state),
+    expiresAt: { $gt: new Date() },
+  }).lean();
+
+  if (!record) return null;
+
+  return {
+    type: record.type,
+    sdkRequest: record.sdkRequest || null,
+    createdAt: record.createdAt ? new Date(record.createdAt).getTime() : null,
+  };
 }
 
 export function buildAllowedOrigins() {
