@@ -17,6 +17,7 @@
 
 import Project from "../models/project.model.js";
 import logger from "../utils/logger.js";
+import { buildAllowedOrigins } from "../utils/security.js";
 
 // Cache project origins briefly to avoid a DB hit on every pre-flight.
 // Key: publicKey, Value: { origins: string[], fetchedAt: number }
@@ -83,10 +84,23 @@ export function sdkCors() {
     const allowedOrigins = await resolveAllowedOrigins(publicKey);
 
     // No project found OR project has no allowedOrigins configured:
-    // Allow non-credentialed cross-origin SDK requests (no Allow-Credentials!)
-    // so browsers can still complete setup flows without reflecting cookies.
+    // Echo trusted server-allowlisted origins with credentials on preflight,
+    // and fall back to non-credentialed wildcard CORS for unknown origins.
     if (!allowedOrigins || allowedOrigins.length === 0) {
-      res.setHeader("Access-Control-Allow-Origin", "*");
+      const serverAllowedOrigins = buildAllowedOrigins();
+      const isLocalDevOrigin =
+        process.env.NODE_ENV !== "production" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+      const isTrustedOrigin =
+        serverAllowedOrigins.includes(origin) || isLocalDevOrigin;
+
+      if (isTrustedOrigin) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader("Vary", "Origin");
+      } else {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+      }
       res.setHeader(
         "Access-Control-Allow-Methods",
         "GET,POST,PUT,DELETE,PATCH,OPTIONS",
