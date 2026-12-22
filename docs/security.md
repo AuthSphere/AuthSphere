@@ -1,32 +1,40 @@
 # Security Specifications
 
-AuthSphere implements security at every layer of the OS stack.
+This document describes the security controls **currently implemented** in AuthSphere.
 
-## Authentication (PKCE S256)
-Enforces Proof Key for Code Exchange to prevent MITM and code injection attacks on public clients.
+## Authentication (PKCE S256 & OAuth State)
 
-## Cryptography
-- **Password Storage**: Uses Argon2id / Bcrypt
-- **Token Integrity**: RSA-SHA256 (RS256) with 2048-bit private keys.
-- **Data at Rest**: AES-256-GCM authenticated encryption for sensitive project configurations.
+- Enforces PKCE `S256` (RFC 7636) on `/sdk/authorize` and verifies `code_verifier` on `/sdk/token`.
+- OAuth logins generate single-use cryptographic `state` nonces stored hashed in the MongoDB `OAuthState` TTL collection (10-minute expiry).
+- Social account linking rejects missing or explicitly unverified emails (`emailVerified === false`).
 
-## Session Management
+## Cryptography & Storage
 
-- **Stateless Verification**: Access tokens are JWTs verified cryptographically by the API Engine or any client with the Public Key, minimizing database lookups.
-- **Revocation**: Refresh tokens are stateful. When a user logs out or an admin blocks an account, the refresh token family is immediately revoked in the database.
-- **httpOnly Cookies**: Refresh tokens are strictly delivered via `httpOnly`, `Secure`, `SameSite=Strict` cookies to prevent Cross-Site Scripting (XSS) attacks.
+- **Password Storage**: `bcryptjs` (salt rounds: 10), screened against HIBP k-anonymity breached-password checks.
+- **JWT Signing**: HS256 using `ACCESS_TOKEN_SECRET` for developer dashboard tokens and a domain-separated `SDK_ACCESS_TOKEN_SECRET` (auto-derived via HMAC from `ACCESS_TOKEN_SECRET` if unset) for SDK end-user access tokens.
+- **Stored Tokens & OTPs**: Refresh tokens (`DeveloperSession`, `Session`), developer `refreshToken`, and pending end-user OTPs are stored as SHA-256 hashes.
+- **OTP Security**: Generated with `crypto.randomInt(100000, 1000000)` and verified atomically with a 5-attempt cap.
+- **Webhook Signing**: Outgoing payloads are signed with HMAC-SHA256 (`X-AuthSphere-Signature`). Delivery validates URLs, blocks private/loopback/metadata IPs, pins resolved IPs against DNS rebinding, and disables redirects.
 
-## Rate Limiting & Brute Force Protection
+## Sessions & Cookies
 
-- **IP-Based Limiting**: The API Engine enforces strict rate limits on authentication endpoints (e.g., `/api/v1/auth/login`) to prevent brute-force credential stuffing.
-- **Account Lockout**: After multiple consecutive failed login attempts, the target account is temporarily locked, and an event is emitted via the telemetry stream.
+- **Developer Dashboard**: Uses `httpOnly` cookies (`secure` and `sameSite: "none"` in production/Vercel, `"lax"` locally) backed by MongoDB `DeveloperSession` records with `isValid` enforcement and multi-device support.
+- **SDK Clients**: `/sdk/token` and `/sdk/refresh` return tokens in JSON and atomically rotate refresh tokens on refresh.
+
+## Rate Limiting
+
+- **Global API (`/api`)**: 100 requests per 15 minutes per IP.
+- **Auth & SDK (`/auth`, `/sdk`, developer login/register)**: 20 requests per hour per IP.
+- **Developer token refresh (`/api/v1/developers/refresh-token`)**: 60 requests per 15 minutes per IP.
+- **Sensitive actions (key rotation, test email, test webhook)**: 10 requests per 15 minutes per IP.
 
 ## Audit Logging
 
-Every significant security event is recorded in the MongoDB `audit_logs` collection:
-- Logins (Success/Failure)
-- Password Resets
-- MFA Enrollment
-- Admin Configuration Changes
+Significant security and project events are recorded in the MongoDB `auditlogs` collection (Mongoose model `AuditLog`) with action, category, description, actor, IP address, and user agent.
 
-Logs are immutable and include the actor's ID, IP address, user agent, and timestamp.
+## Known Planned Improvements
+
+- Asymmetric JWT signing (RS256/EdDSA) + JWKS endpoint
+- Enforced per-project brute-force account lockout
+- Multi-Factor Authentication (TOTP) and WebAuthn/Passkeys
+- Real Redis backing for ephemeral SDK auth requests/codes

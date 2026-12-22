@@ -1,46 +1,58 @@
 # SDK Integration Guide
 
-This guide covers advanced usage of `@authsphere/sdk`, including error handling, token refresh lifecycle, and custom UI integration.
+Overview of integrating `@authsphere/sdk` (maintained in [`AuthSphere/SDK`](https://github.com/AuthSphere/SDK)).
 
-## Token Lifecycle & Refresh
+## Installation
 
-The `@authsphere/sdk` handles token acquisition and silent refreshes automatically.
+```bash
+npm install @authsphere/sdk
+```
 
-- **Access Tokens**: Short-lived (e.g., 15 minutes). Stored in memory to prevent XSS exfiltration.
-- **Refresh Tokens**: Long-lived. Stored in `httpOnly` secure cookies.
+## Initialization
 
-When an Access Token expires, the SDK intercepts failed API requests and attempts a silent refresh using the `httpOnly` cookie before retrying the original request.
+```javascript
+import AuthSphere from "@authsphere/sdk";
+
+AuthSphere.initAuth({
+  publicKey: "YOUR_PROJECT_PUB_KEY",
+  projectId: "YOUR_PROJECT_ID",
+  redirectUri: window.location.origin + "/callback",
+  baseUrl: "http://localhost:8000",
+});
+```
+
+## Token Storage
+
+In the current SDK (`@authsphere/sdk`):
+
+- `accessToken`, `refreshToken`, and `expiresAt` are stored in **`sessionStorage`**.
+- `user`, `code_verifier`, and `state` are stored in **`localStorage`**.
+- `fetchWithAuth()` checks expiration, refreshes via `POST /sdk/refresh` (which atomically rotates the refresh token server-side), and retries once on `401`.
 
 ## Error Handling
 
-The SDK throws structured errors that you can catch to handle specific scenarios:
+The SDK throws `AuthError` (with uppercase error codes such as `AUTH_ERROR`, `NETWORK_ERROR`, `TOKEN_EXPIRED`, `PKCE_ERROR`, `STATE_VALIDATION_ERROR`):
 
 ```javascript
+import AuthSphere, { AuthError } from "@authsphere/sdk";
+
 try {
-  await AuthSphere.redirectToLogin("google");
+  await AuthSphere.handleAuthCallback();
 } catch (error) {
-  if (error.code === "popup_closed_by_user") {
-    console.log("User cancelled the login flow.");
-  } else if (error.code === "network_error") {
-    console.error("Failed to reach AuthSphere engine.");
+  if (error instanceof AuthError) {
+    console.error(error.code, error.message);
   }
 }
 ```
 
-## Custom UI Integration
-
-While AuthSphere provides hosted login pages, you can build a fully custom UI by interacting directly with the underlying methods:
+## Local Email/Password Login
 
 ```javascript
-// Example: Custom Email/Password Login
-const handleLogin = async (email, password) => {
-  const result = await AuthSphere.loginWithCredentials({ email, password });
-  if (result.requiresMfa) {
-    // Prompt user for OTP
-    showMfaScreen();
-  } else {
-    // User is logged in
-    window.location.href = "/dashboard";
-  }
-};
+await AuthSphere.loginLocal({
+  email,
+  password,
+  sdk_request,
+});
 ```
+
+For full React and API documentation, see the [`AuthSphere/SDK` docs](https://github.com/AuthSphere/SDK/tree/main/docs).

@@ -13,8 +13,11 @@ const options = {
     },
     servers: [
       {
-        url: `${conf.baseUrl}/api/v1`,
-        description: "Development server",
+        url: conf.baseUrl,
+        description:
+          process.env.NODE_ENV === "production"
+            ? "Production server"
+            : "Development server",
       },
     ],
     components: {

@@ -6,14 +6,12 @@ This document details the internal architecture and design patterns used in Auth
 
 AuthSphere is organized into separate repositories:
 
-- `backend` (in `AuthSphere`): The Core API Engine (Node.js/Express).
-- `frontend` (in `AuthSphere`): The Command Center (React 19).
-- [`SDK`](https://github.com/AuthSphere/SDK): The Universal SDK for client applications (`@authsphere/sdk`).
-- [`Test`](https://github.com/AuthSphere/Test): A reference implementation.
+- `backend` (in `AuthSphere`): The Core API Engine (Node.js/Express 5).
+- `frontend` (in `AuthSphere`): The Command Center (React 19 + Vite).
+- [`SDK`](https://github.com/AuthSphere/SDK): The TypeScript client SDK (`@authsphere/sdk`).
+- [`Test`](https://github.com/AuthSphere/Test): A reference integration app.
 
 ## System Architecture
-
-AuthSphere follows a modular architecture designed for scalability, multi-tenant isolation, and secure identity management.
 
 ```mermaid
 graph TD
@@ -25,37 +23,32 @@ graph TD
 
 ### 1. API Engine (`/backend`)
 
-The backend is built with Node.js and Express. It serves as the core identity provider, handling:
+Built with Node.js and Express 5:
 
-- **Authentication Lifecycle**: Manages OAuth 2.0 handshakes, OpenID Connect (OIDC), OTP generation, and token signing using RSA-2048 and AES-256-GCM encryption.
-- **Multi-Tenant Isolation**: Cryptographically isolated environments for different projects/tenants.
-- **Live Telemetry**: Streams real-time authentication events and diagnostics via WebSockets to the Admin Dashboard.
-- **Database Interaction**: Communicates with MongoDB to store user identities, tenant configurations, and audit logs securely (passwords hashed via Argon2id/Bcrypt).
+- **Authentication Lifecycle**: Manages OAuth 2.0 handshakes, OTP verification, and JWT signing (HS256 with domain-separated secrets for developer vs. SDK end-user access tokens).
+- **Multi-Tenant Isolation**: Per-project keys, redirect URIs, allowed origins, webhooks, and isolated end-user collections.
+- **Live Telemetry**: Authenticated Socket.IO streams per-project authentication events to the dashboard.
+- **Database Interaction**: MongoDB via Mongoose stores developers, projects, end-users, hashed sessions, OAuth state nonces (TTL collection), audit logs, and notifications. Passwords are hashed with `bcryptjs`.
 
 ### 2. Admin Dashboard (`/frontend`)
 
-A React 19 application utilizing Vite, Tailwind CSS v4, and Zustand. It serves as the command center for tenant administrators to:
+A React 19 application using Vite, Tailwind CSS v4, TanStack Query, and Zustand:
 
-- Manage identity records (account blocking, verification overrides, etc.).
-- Customize email templates with a live preview editor.
-- Monitor live authentication events via the WebSocket telemetry stream.
-- Configure OAuth providers (Google, GitHub, Discord).
+- Manage project keys, redirect URIs, allowed origins, and webhooks.
+- Manage end-users (verification toggle, blocking, deletion).
+- Customize verification email templates with sanitized live previews.
+- Monitor live authentication events, analytics, audit logs, and active developer sessions.
+- Configure OAuth providers (`google`, `github`, `discord`, `linkedin`, `gitlab`, `twitch`, `bitbucket`, `microsoft`).
 
 ### 3. Universal SDK ([`AuthSphere/SDK`](https://github.com/AuthSphere/SDK))
 
-A lightweight, framework-agnostic client SDK that simplifies integration for developers. It handles:
+A zero-runtime-dependency TypeScript SDK that wraps PKCE S256 generation, state validation, callback exchange, token refresh, and React context bindings.
 
-- Initialization with project-specific keys and configurations.
-- Abstracting the complexity of PKCE (Proof Key for Code Exchange) and OAuth flows.
-- Transparently managing token acquisition and session states.
+### 4. Reference Implementation ([`AuthSphere/Test`](https://github.com/AuthSphere/Test))
 
-### 4. Reference Implementation (`/test`)
-
-A sample application to demonstrate real-world usage of the Universal SDK integrating with the API Engine.
+A sample Vite + React application demonstrating integration with `@authsphere/sdk`.
 
 ## Authentication Workflow (PKCE Flow)
-
-The primary authentication mechanism leverages OAuth 2.0 with PKCE to securely authenticate users without exposing client secrets in public applications (like SPAs or mobile apps).
 
 ```mermaid
 sequenceDiagram
@@ -64,14 +57,12 @@ sequenceDiagram
     participant AuthSphere as API Engine (Backend)
 
     User->>App: Clicks "Login"
-    App->>App: Generates PKCE Code Verifier & Challenge
-    App->>AuthSphere: Redirects to Authorization Endpoint (with Challenge)
-    AuthSphere->>User: Presents Login UI (SSO / Email)
+    App->>App: Generates PKCE Code Verifier & S256 Challenge
+    App->>AuthSphere: GET /sdk/authorize (with Challenge & State)
+    AuthSphere->>User: Presents Login UI (OAuth / Local Email)
     User->>AuthSphere: Authenticates
-    AuthSphere->>AuthSphere: Validates Identity
-    AuthSphere->>App: Redirects back with Authorization Code
-    App->>AuthSphere: POST /token (Auth Code + Code Verifier)
+    AuthSphere->>App: Redirects back with Authorization Code & State
+    App->>AuthSphere: POST /sdk/token (Code + Code Verifier)
     AuthSphere->>AuthSphere: Validates Verifier matches Challenge
-    AuthSphere->>App: Returns Access Token & ID Token (JWT)
-    App->>User: Authenticated Session Established
+    AuthSphere->>App: Returns Access Token, Refresh Token & User
 ```

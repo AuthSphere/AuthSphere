@@ -92,7 +92,7 @@ const ProjectDetailHeader = ({ project }) => {
             asChild
             className="h-9 px-3 text-xs font-mono border-border bg-card hover:bg-accent text-foreground cursor-pointer"
           >
-            <a href="/documentation" target="_blank" rel="noreferrer">
+            <a href="/docs" target="_blank" rel="noreferrer">
               <ExternalLink className="h-3.5 w-3.5 mr-1.5 text-muted-foreground" />
               <span>Specs &amp; Docs</span>
             </a>

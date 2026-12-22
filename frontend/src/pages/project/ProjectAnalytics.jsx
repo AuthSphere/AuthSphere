@@ -171,16 +171,22 @@ const ProjectAnalytics = () => {
             {
               index: "03",
               label: "RETENTION QUOTIENT",
-              value: overview.data?.activeUsers?.retention || "84.2%",
-              trend: "+2.4%",
+              value: overview.data?.activeUsers?.retention ?? "—",
+              trend:
+                overview.data?.activeUsers?.mau != null
+                  ? `${overview.data.activeUsers.mau} MAU`
+                  : undefined,
               icon: Users,
               color: "text-violet-500",
             },
             {
               index: "04",
-              label: "DISPATCH LATENCY",
-              value: overview.data?.health?.latency || "< 42ms",
-              trend: "OPTIMAL",
+              label: "SERVER UPTIME",
+              value:
+                overview.data?.health?.uptimeSeconds != null
+                  ? `${Math.floor(overview.data.health.uptimeSeconds / 60)}m`
+                  : "—",
+              trend: overview.data?.health?.latency ?? undefined,
               icon: Zap,
               color: "text-amber-500",
             },
@@ -383,12 +389,15 @@ const ProjectAnalytics = () => {
                           <span className="truncate">{item.name}</span>
                         </div>
                         <span className="font-semibold text-foreground">
-                          {(
-                            (item.value /
-                              providerData.reduce((a, b) => a + b.value, 0)) *
-                            100
-                          ).toFixed(0)}
-                          %
+                          {(() => {
+                            const total = providerData.reduce(
+                              (a, b) => a + b.value,
+                              0,
+                            );
+                            return total > 0
+                              ? `${((item.value / total) * 100).toFixed(0)}%`
+                              : "0%";
+                          })()}
                         </span>
                       </div>
                     ))}

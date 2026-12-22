@@ -200,7 +200,7 @@ async function handleLogin(email, password) {
       switch (err.code) {
         case 'EMAIL_NOT_VERIFIED':
           // Pass the transaction ID to the verification page
-          window.location.href = \`/verify-otp?email=\${encodeURIComponent(email)}&req=\${err.sdk_request}\`;
+          window.location.href = \`/verify?email=\${encodeURIComponent(email)}&sdk_request=\${encodeURIComponent(err.sdk_request || '')}\`;
           break;
 
         case 'INVALID_CREDENTIALS':

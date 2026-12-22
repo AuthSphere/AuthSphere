@@ -105,8 +105,8 @@ export const Footer = () => {
                   <a
                     href={
                       item.includes("OAuth") || item.includes("PKCE")
-                        ? "#overview"
-                        : "#features"
+                        ? "/#overview"
+                        : "/#features"
                     }
                     className="hover:text-foreground transition-colors"
                   >

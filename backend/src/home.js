@@ -9,7 +9,7 @@ const homeHandler = (req, res) => {
     status: "OPERATIONAL",
     service: "AUTH-SPHERE-V2",
     metadata: {
-      version: "2.6.0-STABLE",
+      version: "1.0.0",
       environment: (process.env.NODE_ENV || "production").toUpperCase(),
       region: process.env.VERCEL_REGION || "LOCAL-NODE",
       timestamp: new Date().toISOString(),
@@ -23,15 +23,15 @@ const homeHandler = (req, res) => {
         mongoose.connection.readyState === 1 ? "CONNECTED" : "DISCONNECTED",
     },
     api_gateways: {
-      authentication: "/api/v1/auth",
+      authentication: "/auth",
+      sdk: "/sdk",
       developer_hub: "/api/v1/developers",
       management: "/api/v1/projects",
       monitoring: "/health",
     },
     resources: {
       documentation: `${conf.frontendUrl}/docs`,
-      repository: "https://github.com/AuthSphere",
-      status_page: "https://status.authsphere.io",
+      repository: "https://github.com/AuthSphere/AuthSphere",
       frontend: conf.frontendUrl,
     },
   };
@@ -76,7 +76,7 @@ const generateTerminalUI = (d) => `
                     <span class="text-[10px] bg-black text-white px-2 py-1 rounded-sm tracking-[0.2em] -translate-y-0.5 font-black uppercase">STABLE_CORE</span>
                 </h1>
                 <div class="flex items-center gap-3 mt-1">
-                    <span class="text-[9px] font-bold tracking-[0.3em] text-gray-400">IDENTITY_INFRASTRUCTURE // GLOBAL_SHARD_v2.4.0</span>
+                    <span class="text-[9px] font-bold tracking-[0.3em] text-gray-400">IDENTITY_INFRASTRUCTURE // v${d.metadata.version}</span>
                     <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
                 </div>
             </div>
@@ -176,12 +176,12 @@ const generateTerminalUI = (d) => `
         <div class="max-w-350 mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
             <div class="flex gap-10">
                 <div class="space-y-1">
-                    <p class="text-[9px] font-bold text-gray-400">SECURITY_MODULE</p>
-                    <p class="text-[11px] font-800">AES_256_GCM_ENCRYPTED</p>
+                    <p class="text-[9px] font-bold text-gray-400">AUTH_TOKENS</p>
+                    <p class="text-[11px] font-800">HS256_JWT / BCRYPT</p>
                 </div>
                 <div class="space-y-1">
-                    <p class="text-[9px] font-bold text-gray-400">PROTOCOL</p>
-                    <p class="text-[11px] font-800">TLS_1.3_STRICT</p>
+                    <p class="text-[9px] font-bold text-gray-400">FLOW</p>
+                    <p class="text-[11px] font-800">OAUTH2_PKCE_S256</p>
                 </div>
                 <div class="space-y-1">
                     <p class="text-[9px] font-bold text-gray-400">REGION_GATEWAY</p>

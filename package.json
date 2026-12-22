@@ -2,7 +2,6 @@
   "name": "authsphere",
   "version": "1.0.0",
   "description": "Root project for AuthSphere",
-  "main": "index.js",
   "type": "module",
   "workspaces": [
     "frontend",
@@ -37,8 +36,5 @@
     "**/*.{json,css,md,html}": [
       "prettier --write"
     ]
-  },
-  "dependencies": {
-    "express-mongo-sanitize": "^2.2.0"
   }
 }

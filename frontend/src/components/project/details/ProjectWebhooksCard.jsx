@@ -843,31 +843,36 @@ const ProjectWebhooksCard = ({
               copyable
               codeToCopy={`const crypto = require("crypto");
 
-function verifyWebhookSignature(payload, signature, secret) {
-  const hmac = crypto.createHmac("sha256", secret);
-  const digest = hmac.update(JSON.stringify(payload)).digest("hex");
-  
-  return crypto.timingSafeEqual(
-    Buffer.from(signature),
-    Buffer.from(digest)
-  );
+function verifyWebhookSignature(rawBody, signature, secret) {
+  if (!signature || typeof signature !== "string") return false;
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(rawBody)
+    .digest("hex");
+
+  const sigBuf = Buffer.from(signature, "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
 }
 
-// Usage in your endpoint
-app.post("/webhooks/authsphere", (req, res) => {
-  const signature = req.headers["x-authsphere-signature"];
-  const payload = req.body;
-  const secret = process.env.WEBHOOK_SECRET;
-  
-  if (!verifyWebhookSignature(payload, signature, secret)) {
-    return res.status(401).send("Invalid signature");
+// Mount express.raw({ type: "application/json" }) on this route
+app.post(
+  "/webhooks/authsphere",
+  express.raw({ type: "application/json" }),
+  (req, res) => {
+    const signature = req.headers["x-authsphere-signature"];
+    const secret = process.env.WEBHOOK_SECRET;
+
+    if (!verifyWebhookSignature(req.body, signature, secret)) {
+      return res.status(401).send("Invalid signature");
+    }
+
+    const payload = JSON.parse(req.body.toString("utf8"));
+    console.log("Event received:", payload.event);
+    res.status(200).send("OK");
   }
-  
-  // Process the webhook event
-  console.log("Event received:", payload.event);
-  
-  res.status(200).send("OK");
-});`}
+);`}
               className="max-w-none bg-black/90 backdrop-blur-xl border-white/10 shadow-2xl"
               startOnView={false}
             >
