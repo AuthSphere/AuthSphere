@@ -30,6 +30,9 @@ const LiveEventsStream = ({ projectId }) => {
     let disposed = false;
     let refreshAttempted = false;
     let refreshing = false;
+    let retryCount = 0;
+    let retryTimer = null;
+    const MAX_TRANSIENT_RETRIES = 5;
 
     socket.on("connect_error", async (err) => {
       setConnected(false);
@@ -48,6 +51,7 @@ const LiveEventsStream = ({ projectId }) => {
         try {
           await refreshDeveloperSession();
           if (!disposed) {
+            retryCount = 0;
             addEvent({
               type: "SYS",
               level: "INFO",
@@ -56,13 +60,42 @@ const LiveEventsStream = ({ projectId }) => {
             });
             socket.connect();
           }
-        } catch {
-          addEvent({
-            type: "SYS",
-            level: "ERR",
-            message: "session refresh failed - please log in again",
-            color: "#ff5555",
-          });
+        } catch (refreshErr) {
+          if (disposed) return;
+          const status = refreshErr?.response?.status;
+          const isHardAuthError = status === 401 || status === 403;
+
+          if (isHardAuthError) {
+            addEvent({
+              type: "SYS",
+              level: "ERR",
+              message: "session refresh failed - please log in again",
+              color: "#ff5555",
+            });
+          } else if (retryCount < MAX_TRANSIENT_RETRIES) {
+            retryCount += 1;
+            const delayMs = Math.min(1000 * 2 ** (retryCount - 1), 30000);
+            addEvent({
+              type: "SYS",
+              level: "WARN",
+              message: `transient refresh error - retrying in ${Math.round(delayMs / 1000)}s (${retryCount}/${MAX_TRANSIENT_RETRIES})`,
+              color: "#ffaa00",
+            });
+            retryTimer = setTimeout(() => {
+              retryTimer = null;
+              if (!disposed) {
+                refreshAttempted = false;
+                socket.connect();
+              }
+            }, delayMs);
+          } else {
+            addEvent({
+              type: "SYS",
+              level: "ERR",
+              message: "unable to refresh session after multiple retries",
+              color: "#ff5555",
+            });
+          }
         } finally {
           refreshing = false;
         }
@@ -70,7 +103,12 @@ const LiveEventsStream = ({ projectId }) => {
     });
 
     socket.on("connect", () => {
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
       refreshAttempted = false;
+      retryCount = 0;
       setConnected(true);
       addEvent({
         type: "SYS",
@@ -140,6 +178,10 @@ const LiveEventsStream = ({ projectId }) => {
 
     return () => {
       disposed = true;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
+      }
       if (socketRef.current) {
         socketRef.current.disconnect();
       }

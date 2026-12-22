@@ -48,7 +48,8 @@ export const refreshDeveloperSession = () => {
         return res;
       })
       .catch((refreshError) => {
-        if (authCallbacks.onAuthFailure) {
+        const status = refreshError?.response?.status;
+        if ((status === 401 || status === 403) && authCallbacks.onAuthFailure) {
           authCallbacks.onAuthFailure();
         }
         throw refreshError;
