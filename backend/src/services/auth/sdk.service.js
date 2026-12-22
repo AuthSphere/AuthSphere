@@ -370,37 +370,88 @@ class SDKService {
       throw new Error("Invalid or expired OTP");
     }
 
+    const currentOtpHash = user.verificationOTP;
+
     if ((user.verificationOTPAttempts || 0) >= MAX_OTP_ATTEMPTS) {
-      user.verificationOTP = undefined;
-      user.verificationOTPExpiry = undefined;
-      user.verificationOTPAttempts = 0;
-      await user.save();
+      await EndUser.updateOne(
+        {
+          _id: user._id,
+          verificationOTP: currentOtpHash,
+          verificationOTPAttempts: { $gte: MAX_OTP_ATTEMPTS },
+        },
+        {
+          $unset: { verificationOTP: 1, verificationOTPExpiry: 1 },
+          $set: { verificationOTPAttempts: 0 },
+        },
+      );
       throw new Error("Too many invalid attempts. Please request a new OTP.");
     }
 
     const candidateHash = hashToken(String(otp).trim());
-    if (!safeEqual(candidateHash, user.verificationOTP)) {
-      user.verificationOTPAttempts = (user.verificationOTPAttempts || 0) + 1;
-      await user.save();
+    if (!safeEqual(candidateHash, currentOtpHash)) {
+      const incremented = await EndUser.findOneAndUpdate(
+        {
+          _id: user._id,
+          verificationOTP: currentOtpHash,
+          verificationOTPExpiry: { $gt: new Date() },
+        },
+        { $inc: { verificationOTPAttempts: 1 } },
+        { new: true },
+      ).select("+verificationOTPAttempts");
+
+      if (
+        incremented &&
+        incremented.verificationOTPAttempts >= MAX_OTP_ATTEMPTS
+      ) {
+        await EndUser.updateOne(
+          {
+            _id: user._id,
+            verificationOTP: currentOtpHash,
+            verificationOTPAttempts: { $gte: MAX_OTP_ATTEMPTS },
+          },
+          {
+            $unset: { verificationOTP: 1, verificationOTPExpiry: 1 },
+            $set: { verificationOTPAttempts: 0 },
+          },
+        );
+        throw new Error("Too many invalid attempts. Please request a new OTP.");
+      }
+
       throw new Error("Invalid or expired OTP");
     }
 
-    user.isVerified = true;
-    user.verificationOTP = undefined;
-    user.verificationOTPExpiry = undefined;
-    user.verificationOTPAttempts = 0;
-    await user.save();
+    const verifiedUser = await EndUser.findOneAndUpdate(
+      {
+        _id: user._id,
+        verificationOTP: currentOtpHash,
+        verificationOTPExpiry: { $gt: new Date() },
+        verificationOTPAttempts: { $lt: MAX_OTP_ATTEMPTS },
+      },
+      {
+        $set: { isVerified: true, verificationOTPAttempts: 0 },
+        $unset: { verificationOTP: 1, verificationOTPExpiry: 1 },
+      },
+      { new: true },
+    );
+
+    if (!verifiedUser) {
+      throw new Error("Invalid or expired OTP");
+    }
 
     await logEvent({
-      projectId: user.projectId,
+      projectId: verifiedUser.projectId,
       action: "USER_VERIFIED",
-      description: `User (${user.email}) successfully verified their email via OTP.`,
+      description: `User (${verifiedUser.email}) successfully verified their email via OTP.`,
       category: "user",
-      actor: { type: "user", id: user._id.toString(), name: user.email },
-      metadata: { resourceId: user._id },
+      actor: {
+        type: "user",
+        id: verifiedUser._id.toString(),
+        name: verifiedUser.email,
+      },
+      metadata: { resourceId: verifiedUser._id },
     });
 
-    return { user, project };
+    return { user: verifiedUser, project };
   }
 
   async resendOTP(email, actualPublicKey, sdk_request, reqInfo) {
