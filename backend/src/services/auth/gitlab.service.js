@@ -6,11 +6,13 @@ import logger from "../../utils/logger.js";
 /**
  * Returns GitLab OAuth 2.0 authorization URL
  */
-export function getGitlabAuthURL(context = { type: "dev" }) {
-  let state = "dev";
-  if (context.type === "sdk" && context.sdk_request)
-    state = `sdk:${context.sdk_request}`;
-  if (context.type === "cli") state = "cli";
+export function getGitlabAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request)
+      state = `sdk:${context.sdk_request}`;
+    if (context.type === "cli") state = "cli";
+  }
 
   const params = new URLSearchParams({
     client_id: conf.GITLAB_CLIENT_ID,
@@ -67,6 +69,10 @@ export async function getGitlabUser(code) {
   return {
     sub: String(userRes.data.id),
     email: userRes.data.email,
+    emailVerified:
+      userRes.data.confirmed_at !== undefined
+        ? Boolean(userRes.data.confirmed_at)
+        : undefined,
     name: userRes.data.name || userRes.data.username,
     picture: userRes.data.avatar_url,
     username: userRes.data.username,

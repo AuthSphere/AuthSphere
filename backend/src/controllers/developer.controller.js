@@ -1,16 +1,21 @@
 import developerService from "../services/core/developer.service.js";
 import Developer from "../models/developer.model.js";
+import { conf } from "../configs/env.js";
+import { parseExpiryToMs } from "../utils/security.js";
 
 // ✅ CONSISTENT COOKIE OPTIONS
-const getCookieOptions = () => ({
-  httpOnly: true,
-  secure: process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL),
-  sameSite:
-    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL)
-      ? "none"
-      : "lax",
-  maxAge: 7 * 24 * 60 * 60 * 1000,
-});
+const getCookieOptions = (isRefresh = false) => {
+  const isProd =
+    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
+  return {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? "none" : "lax",
+    maxAge: isRefresh
+      ? parseExpiryToMs(conf.refreshTokenExpiry, 10 * 24 * 60 * 60 * 1000)
+      : parseExpiryToMs(conf.accessTokenExpiry, 24 * 60 * 60 * 1000),
+  };
+};
 
 /* ---------------------- REGISTER ---------------------- */
 export const registerDeveloper = async (req, res) => {
@@ -47,11 +52,10 @@ export const loginDeveloper = async (req, res) => {
     const { developer, accessToken, refreshToken } =
       await developerService.login(email, password, reqInfo);
 
-    const options = getCookieOptions();
     return res
       .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", refreshToken, options)
+      .cookie("accessToken", accessToken, getCookieOptions(false))
+      .cookie("refreshToken", refreshToken, getCookieOptions(true))
       .json({
         success: true,
         message: "Logged in successfully",
@@ -85,11 +89,10 @@ export const refreshAccessToken = async (req, res) => {
     const { accessToken, newRefreshToken } =
       await developerService.refreshTokens(incomingRefreshToken);
 
-    const options = getCookieOptions();
     return res
       .status(200)
-      .cookie("accessToken", accessToken, options)
-      .cookie("refreshToken", newRefreshToken, options)
+      .cookie("accessToken", accessToken, getCookieOptions(false))
+      .cookie("refreshToken", newRefreshToken, getCookieOptions(true))
       .json({
         success: true,
         message: "Tokens refreshed",
@@ -105,14 +108,13 @@ export const refreshAccessToken = async (req, res) => {
 /* ---------------------- LOGOUT ---------------------- */
 export const logoutDeveloper = async (req, res) => {
   try {
-    const refreshToken = req.cookies.refreshToken;
+    const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
     await developerService.logout(req.developer._id, refreshToken);
 
-    const options = getCookieOptions();
     return res
       .status(200)
-      .clearCookie("accessToken", options)
-      .clearCookie("refreshToken", options)
+      .clearCookie("accessToken", getCookieOptions(false))
+      .clearCookie("refreshToken", getCookieOptions(true))
       .json({ success: true, message: "Logged out successfully" });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });

@@ -7,6 +7,7 @@ import Session from "../models/session.model.js";
 import logger from "../utils/logger.js";
 import { successResponse } from "../utils/response.js";
 import { catchAsync, AppError } from "../utils/AppError.js";
+import { hashToken } from "../utils/security.js";
 
 import { renderProviderNotEnabled } from "../utils/errorPages.js";
 
@@ -216,11 +217,13 @@ export const refresh = async (req, res) => {
         error_description: "Missing refresh token",
       });
 
+    const hashedToken = hashToken(refreshToken);
     const session = await Session.findOne({
-      token: refreshToken,
+      token: hashedToken,
       isValid: true,
+      expiresAt: { $gt: new Date() },
     }).populate("endUserId");
-    if (!session || new Date() > session.expiresAt) {
+    if (!session || !session.endUserId) {
       return res.status(400).json({
         error: "invalid_grant",
         error_description: "Invalid or expired token",
@@ -233,7 +236,7 @@ export const refresh = async (req, res) => {
 
     if (!project) return res.status(400).json({ error: "invalid_client" });
 
-    // CORS Check
+    // Validate Origin BEFORE rotating/invalidating the session
     const origin = req.headers.origin;
     if (
       project.allowedOrigins?.length > 0 &&
@@ -245,10 +248,37 @@ export const refresh = async (req, res) => {
       });
     }
 
-    const result = await sdkService.createSession(session.endUserId, project, {
-      ip: req.ip,
-      userAgent: req.headers["user-agent"],
-    });
+    // Atomically claim the session to prevent concurrent double-rotation
+    const claimed = await Session.findOneAndUpdate(
+      {
+        _id: session._id,
+        isValid: true,
+        expiresAt: { $gt: new Date() },
+      },
+      { $set: { isValid: false } },
+      { new: false },
+    );
+    if (!claimed) {
+      return res.status(400).json({
+        error: "invalid_grant",
+        error_description: "Invalid or expired token",
+      });
+    }
+
+    let result;
+    try {
+      result = await sdkService.createSession(session.endUserId, project, {
+        ip: req.ip,
+        userAgent: req.headers["user-agent"],
+      });
+    } catch (createErr) {
+      // Restore the old session so a transient DB error doesn't log the user out
+      await Session.updateOne(
+        { _id: session._id },
+        { $set: { isValid: true } },
+      ).catch(() => {});
+      throw createErr;
+    }
 
     emitEvent(session.projectId, "TOKEN_REFRESHED", {
       email: session.endUserId.email,
@@ -372,8 +402,12 @@ export const verifyOTP = async (req, res) => {
     const { user } = await sdkService.verifyOTP(email, otp, actualPublicKey);
     return await handleSDKCallback(req, res, user, user.provider, sdk_request);
   } catch (err) {
+    const isClientErr =
+      err.message.includes("expired") ||
+      err.message.includes("Invalid") ||
+      err.message.includes("Too many");
     return res
-      .status(err.message.includes("expired") ? 400 : 500)
+      .status(isClientErr ? 400 : 500)
       .json({ success: false, message: err.message });
   }
 };

@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from "react";
+import { escapeHtml, sanitizeEmailHtml } from "@/lib/sanitize";
 import {
   Palette,
   Layout,
@@ -48,9 +49,13 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
   const [securityUrl, setSecurityUrl] = useState(
     project.emailTemplate?.securityUrl || "",
   );
+  const defaultCustomBody = useMemo(
+    () =>
+      `We received a request to access your <strong>${escapeHtml(project.name)}</strong> account. To continue, please confirm your identity using the verification code below.`,
+    [project.name],
+  );
   const [customBody, setCustomBody] = useState(
-    project.emailTemplate?.customBody ||
-      `We received a request to access your <strong>${project.name}</strong> account. To continue, please confirm your identity using the verification code below.`,
+    project.emailTemplate?.customBody || defaultCustomBody,
   );
   const [showMetadata, setShowMetadata] = useState(
     project.emailTemplate?.showMetadata ?? true,
@@ -73,9 +78,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
       supportUrl !== (et.supportUrl || "") ||
       privacyUrl !== (et.privacyUrl || "") ||
       securityUrl !== (et.securityUrl || "") ||
-      customBody !==
-        (et.customBody ||
-          `We received a request to access your <strong>${project.name}</strong> account. To continue, please confirm your identity using the verification code below.`) ||
+      customBody !== (et.customBody || defaultCustomBody) ||
       showMetadata !== (et.showMetadata ?? true)
     );
   }, [
@@ -88,6 +91,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
     privacyUrl,
     securityUrl,
     customBody,
+    defaultCustomBody,
     showMetadata,
     project,
   ]);
@@ -145,9 +149,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
     setSupportUrl("");
     setPrivacyUrl("");
     setSecurityUrl("");
-    setCustomBody(
-      `We received a request to access your <strong>${project.name}</strong> account. To continue, please confirm your identity using the verification code below.`,
-    );
+    setCustomBody(defaultCustomBody);
     setShowMetadata(true);
   };
 
@@ -493,7 +495,9 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
 
                   <div
                     className="text-xs text-neutral-600 leading-relaxed font-normal"
-                    dangerouslySetInnerHTML={{ __html: customBody }}
+                    dangerouslySetInnerHTML={{
+                      __html: sanitizeEmailHtml(customBody),
+                    }}
                   />
 
                   {/* 6-Digit Challenge Box */}

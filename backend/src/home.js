@@ -192,14 +192,7 @@ const generateTerminalUI = (d) => `
         </div>
     </footer>
 
-    <script>
-        const updateClock = () => {
-            const now = new Date();
-            document.getElementById('clock').innerText = now.toTimeString().split(' ')[0];
-        };
-        setInterval(updateClock, 1000);
-        updateClock();
-    </script>
+    <script src="/assets/home-clock.js" defer></script>
 </body>
 </html>
 `;

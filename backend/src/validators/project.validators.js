@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { isObviouslyUnsafeWebhookUrl } from "../utils/security.js";
 
 const objectIdRegex = /^[a-f\d]{24}$/i;
 
@@ -12,6 +13,7 @@ export const createProjectSchema = z.object({
       .array(z.string().url("Invalid redirect URI"))
       .min(1, "At least one redirect URI is required"),
     providers: z.array(z.string()).min(1, "At least one provider is required"),
+    logoUrl: z.string().url("Invalid logo URL").optional().or(z.literal("")),
   }),
 });
 
@@ -49,7 +51,13 @@ export const projectUserParamSchema = z.object({
 
 export const addWebhookSchema = z.object({
   body: z.object({
-    url: z.string().url("Invalid webhook URL"),
+    url: z
+      .string()
+      .url("Invalid webhook URL")
+      .refine(
+        (val) => !isObviouslyUnsafeWebhookUrl(val),
+        "Webhook URL must use http(s) and cannot target localhost or private/reserved networks",
+      ),
     events: z.array(z.string()).min(1, "At least one event is required"),
   }),
   params: z.object({

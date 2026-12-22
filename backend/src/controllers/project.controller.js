@@ -486,13 +486,13 @@ export const addWebhook = async (req, res) => {
         .json({ success: false, message: "URL and events are required" });
     }
 
-    const project = await projectService.addWebhook(
+    const result = await projectService.addWebhook(
       projectId,
       developerId,
       req.body,
     );
 
-    if (!project) {
+    if (!result) {
       return res
         .status(404)
         .json({ success: false, message: "Project not found" });
@@ -501,7 +501,7 @@ export const addWebhook = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Webhook added successfully",
-      data: project.webhooks[project.webhooks.length - 1],
+      data: result.webhook,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -545,7 +545,13 @@ export const testWebhook = async (req, res) => {
         .json({ success: false, message: "Event required" });
     }
 
-    const project = await projectService.getProject(projectId, developerId);
+    const Project = (await import("../models/project.model.js")).default;
+    const project = await Project.findOne({
+      _id: projectId,
+      developer: developerId,
+    })
+      .select("+webhooks.secret")
+      .lean();
 
     if (!project) {
       return res
@@ -553,13 +559,26 @@ export const testWebhook = async (req, res) => {
         .json({ success: false, message: "Project not found" });
     }
 
-    // Find webhook
-    // Project model likely has webhooks array.
-    const webhook = project.webhooks.id(webhookId);
+    const webhook = (project.webhooks || []).find(
+      (w) => String(w._id) === String(webhookId),
+    );
     if (!webhook) {
       return res
         .status(404)
         .json({ success: false, message: "Webhook not found" });
+    }
+
+    const { assertSafeWebhookUrl, createPinnedWebhookAgents } =
+      await import("../utils/security.js");
+    let pinnedAgents;
+    try {
+      const { addresses } = await assertSafeWebhookUrl(webhook.url);
+      pinnedAgents = createPinnedWebhookAgents(addresses);
+    } catch (ssrfErr) {
+      return res.status(400).json({
+        success: false,
+        message: ssrfErr.message,
+      });
     }
 
     const mockPayload = {
@@ -575,16 +594,17 @@ export const testWebhook = async (req, res) => {
       },
     };
 
+    const payloadString = JSON.stringify(mockPayload);
     const crypto = await import("crypto");
     const signature = crypto.default
       .createHmac("sha256", webhook.secret)
-      .update(JSON.stringify(mockPayload))
+      .update(payloadString)
       .digest("hex");
 
     const axios = (await import("axios")).default;
 
     try {
-      const response = await axios.post(webhook.url, mockPayload, {
+      const response = await axios.post(webhook.url, payloadString, {
         headers: {
           "Content-Type": "application/json",
           "X-AuthSphere-Signature": signature,
@@ -592,6 +612,9 @@ export const testWebhook = async (req, res) => {
           "X-AuthSphere-Delivery": "test",
         },
         timeout: 5000,
+        maxRedirects: 0,
+        httpAgent: pinnedAgents.httpAgent,
+        httpsAgent: pinnedAgents.httpsAgent,
       });
 
       return res.status(200).json({

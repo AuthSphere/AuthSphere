@@ -30,3 +30,33 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
   validate: { trustProxy: false },
 });
+
+/**
+ * Dedicated limiter for developer session refresh tokens
+ */
+export const refreshLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 60,
+  message: "Too many token refresh requests, please try again shortly",
+  handler: (req, res, next, options) => {
+    next(new AppError(options.message, 429));
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: false },
+});
+
+/**
+ * Stricter limiter for sensitive developer actions (key rotation, test emails/webhooks)
+ */
+export const strictActionLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 10,
+  message: "Too many sensitive requests, please try again after 15 minutes",
+  handler: (req, res, next, options) => {
+    next(new AppError(options.message, 429));
+  },
+  standardHeaders: true,
+  legacyHeaders: false,
+  validate: { trustProxy: false },
+});

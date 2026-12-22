@@ -17,6 +17,7 @@ import {
   testWebhook,
 } from "../controllers/project.controller.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
+import { strictActionLimiter } from "../middlewares/rateLimiter.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
   createProjectSchema,
@@ -49,6 +50,7 @@ router.patch("/:projectId", validate(updateProjectSchema), updateProject);
 // Rotate project keys
 router.post(
   "/:projectId/rotate-keys",
+  strictActionLimiter,
   validate(projectIdParamSchema),
   rotateKeys,
 );
@@ -91,6 +93,7 @@ router.get(
 // Send test email
 router.post(
   "/:projectId/send-test-email",
+  strictActionLimiter,
   validate(sendTestEmailSchema),
   sendTestEmail,
 );
@@ -104,6 +107,7 @@ router.delete(
 );
 router.post(
   "/:projectId/webhooks/:webhookId/test",
+  strictActionLimiter,
   validate(testWebhookSchema),
   testWebhook,
 );

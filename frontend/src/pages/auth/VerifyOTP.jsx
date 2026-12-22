@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
 import { toast } from "sonner";
+import { isSafeRedirectUrl } from "@/lib/sanitize";
 import { useVerifyOTP, useResendOTP } from "@/hooks/useAuthQuery";
 import { useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -68,7 +69,12 @@ const VerifyOTP = () => {
         onSuccess: (res) => {
           toast.success("Identity verified successfully!");
           if (res?.redirect_uri) {
-            window.location.href = res.redirect_uri;
+            if (isSafeRedirectUrl(res.redirect_uri)) {
+              window.location.href = res.redirect_uri;
+            } else {
+              toast.error("Invalid redirect URL blocked for security.");
+              navigate("/login");
+            }
           } else {
             navigate("/login");
           }

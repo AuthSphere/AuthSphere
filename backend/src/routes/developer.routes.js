@@ -12,7 +12,7 @@ import {
   updateDeveloperOrganization,
   getDeveloperSettings,
 } from "../controllers/developer.controller.js";
-import { authLimiter } from "../middlewares/rateLimiter.js";
+import { authLimiter, refreshLimiter } from "../middlewares/rateLimiter.js";
 import { verifyJWT } from "../middlewares/auth.middleware.js";
 import { validate } from "../middlewares/validate.middleware.js";
 import {
@@ -31,7 +31,7 @@ router
 router
   .route("/login")
   .post(authLimiter, validate(developerLoginSchema), loginDeveloper);
-router.route("/refresh-token").post(refreshAccessToken);
+router.route("/refresh-token").post(refreshLimiter, refreshAccessToken);
 
 router.route("/logout").post(verifyJWT, logoutDeveloper);
 router.route("/me").get(verifyJWT, getCurrentDeveloper);

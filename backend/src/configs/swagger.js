@@ -38,6 +38,12 @@ const options = {
 const specs = swaggerJsdoc(options);
 
 export const swaggerDocs = (app) => {
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.ENABLE_SWAGGER !== "true"
+  ) {
+    return;
+  }
   app.use("/api-docs", swaggerUi.serve, swaggerUi.setup(specs));
   logger.info(`Swagger Docs available at ${conf.baseUrl}/api-docs`);
 };

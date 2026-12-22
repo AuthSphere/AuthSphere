@@ -1,6 +1,7 @@
 import { useEffect, useState, useRef } from "react";
 import { io } from "socket.io-client";
 import { format } from "date-fns";
+import { refreshDeveloperSession } from "@/api/axios";
 
 const LiveEventsStream = ({ projectId }) => {
   const [events, setEvents] = useState([]);
@@ -21,12 +22,55 @@ const LiveEventsStream = ({ projectId }) => {
       import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
     const socket = io(backendUrl, {
       query: { projectId },
+      withCredentials: true,
       reconnectionAttempts: 5,
     });
 
     socketRef.current = socket;
+    let disposed = false;
+    let refreshAttempted = false;
+    let refreshing = false;
+
+    socket.on("connect_error", async (err) => {
+      setConnected(false);
+      const msg = err?.message || "unauthorized";
+      addEvent({
+        type: "SYS",
+        level: "ERR",
+        message: `connection rejected: ${msg}`,
+        color: "#ff5555",
+      });
+
+      const isAuthFailure = /auth|unauthoriz|jwt|token/i.test(msg);
+      if (isAuthFailure && !refreshAttempted && !refreshing && !disposed) {
+        refreshAttempted = true;
+        refreshing = true;
+        try {
+          await refreshDeveloperSession();
+          if (!disposed) {
+            addEvent({
+              type: "SYS",
+              level: "INFO",
+              message: "session refreshed - reconnecting websocket",
+              color: "#00aaff",
+            });
+            socket.connect();
+          }
+        } catch {
+          addEvent({
+            type: "SYS",
+            level: "ERR",
+            message: "session refresh failed - please log in again",
+            color: "#ff5555",
+          });
+        } finally {
+          refreshing = false;
+        }
+      }
+    });
 
     socket.on("connect", () => {
+      refreshAttempted = false;
       setConnected(true);
       addEvent({
         type: "SYS",
@@ -52,7 +96,7 @@ const LiveEventsStream = ({ projectId }) => {
         type: "AUTH",
         level: "INFO",
         message: `auth_request provider=${data.provider} ip=${data.ip}`,
-        details: `req_id=${data.requestId.slice(0, 12)}`,
+        details: `req_id=${String(data.requestId || "").slice(0, 12)}`,
         color: "#00aaff",
         timestamp: data.timestamp,
       });
@@ -95,6 +139,7 @@ const LiveEventsStream = ({ projectId }) => {
     });
 
     return () => {
+      disposed = true;
       if (socketRef.current) {
         socketRef.current.disconnect();
       }
@@ -137,7 +182,7 @@ const LiveEventsStream = ({ projectId }) => {
                 [WAITING FOR EVENTS...]
               </div>
               <div className="text-[#00ff00]/20 text-[10px]">
-                listening on project {projectId.slice(0, 8)}...
+                listening on project {String(projectId || "").slice(0, 8)}...
               </div>
             </div>
           </div>

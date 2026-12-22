@@ -1,6 +1,13 @@
 import nodemailer from "nodemailer";
 import { conf } from "../../configs/env.js";
 import logger from "../../utils/logger.js";
+import {
+  escapeHtml,
+  sanitizeEmailHtml,
+  sanitizeHeaderText,
+  sanitizeHexColor,
+  sanitizeHttpUrl,
+} from "../../utils/security.js";
 
 if (!conf.smtpHost || !conf.smtpUser || !conf.smtpPass) {
   logger.warn("SMTP credentials missing. Email sending disabled.");
@@ -53,19 +60,38 @@ export const sendVerificationOTP = async (
     _projectId = "N/A",
   } = metadata;
 
-  const timestamp = new Date().toUTCString();
+  const safeProjectName = escapeHtml(projectName);
+  const safeLogoUrl = sanitizeHttpUrl(logoUrl);
+  const safePrimaryColor = sanitizeHexColor(primaryColor, "#4f46e5");
+  const safeSubject =
+    sanitizeHeaderText(subjectLine) || "Your Verification Code";
+  const safeSubjectHtml = escapeHtml(safeSubject);
+  const safeFooterText = escapeHtml(footerText);
+  const safeCompanyAddress = escapeHtml(companyAddress);
+  const safeSupportUrl = sanitizeHttpUrl(supportUrl);
+  const safePrivacyUrl = sanitizeHttpUrl(privacyUrl);
+  const safeSecurityUrl = sanitizeHttpUrl(securityUrl);
+  const safeCustomBody = sanitizeEmailHtml(customBody);
+  const safeOtp = escapeHtml(otp);
+  const safeIp = escapeHtml(ip);
+  const safeUserAgent = escapeHtml(userAgent);
+  const safeLocation = escapeHtml(location);
+  const safeRequestId = escapeHtml(requestId);
+  const safeFromName = sanitizeHeaderText(projectName) || "AuthSphere";
+
+  const timestamp = escapeHtml(new Date().toUTCString());
 
   const mailOptions = {
-    from: `"${projectName}" <${conf.smtpUser}>`,
+    from: `"${safeFromName}" <${conf.smtpUser}>`,
     to: email,
-    subject: subjectLine,
+    subject: safeSubject,
     html: `
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>${subjectLine}</title>
+<title>${safeSubjectHtml}</title>
 
 <style>
 /* ----------------------------------------------------
@@ -73,7 +99,7 @@ export const sendVerificationOTP = async (
 ---------------------------------------------------- */
 body { margin: 0; padding: 0; background-color: #f8fafc; font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color: #1e293b; }
 img { max-width: 100%; display: block; }
-a { color: ${primaryColor}; text-decoration: none; }
+a { color: ${safePrimaryColor}; text-decoration: none; }
 
 /* ----------------------------------------------------
    Wrapper & Container
@@ -101,7 +127,7 @@ a { color: ${primaryColor}; text-decoration: none; }
    OTP Section
 ---------------------------------------------------- */
 .otp-section { margin: 40px 0; padding: 32px; background-color: #f8fafc; border: 1px dashed #cbd5e1; border-radius: 12px; text-align: center; }
-.otp { font-family: "JetBrains Mono", monospace; font-size: 42px; font-weight: 800; letter-spacing: 6px; color: ${primaryColor}; }
+.otp { font-family: "JetBrains Mono", monospace; font-size: 42px; font-weight: 800; letter-spacing: 6px; color: ${safePrimaryColor}; }
 .otp-label { margin-top: 12px; font-size: 11px; font-weight: 600; letter-spacing: 0.04em; color: #94a3b8; text-transform: uppercase; }
 .otp-info { margin-top: 16px; font-size: 13px; color: #64748b; line-height: 1.5; }
 
@@ -144,8 +170,8 @@ a { color: ${primaryColor}; text-decoration: none; }
 <!-- Header -->
 <div class="header">
     <div class="header-left">
-        ${logoUrl ? `<img src="${logoUrl}" class="logo" alt="${projectName}" />` : ``}
-        <span class="project-name">${projectName}</span>
+        ${safeLogoUrl ? `<img src="${escapeHtml(safeLogoUrl)}" class="logo" alt="${safeProjectName}" />` : ``}
+        <span class="project-name">${safeProjectName}</span>
     </div>
     <div class="security-badge">Secure Auth</div>
 </div>
@@ -156,12 +182,12 @@ a { color: ${primaryColor}; text-decoration: none; }
 <h1 class="h1">Verify your identity</h1>
 
 <p class="text">
-${customBody}
+${safeCustomBody}
 </p>
 
 <!-- OTP -->
 <div class="otp-section">
-    <div class="otp">${otp}</div>
+    <div class="otp">${safeOtp}</div>
     <div class="otp-label">Verification Code</div>
     <div class="otp-info">
         Valid for 10 minutes.<br>
@@ -175,10 +201,10 @@ ${
     ? `
 <div class="info-grid">
     <div class="info-row"><span class="info-label">Time</span> <span class="info-val">${timestamp}</span></div>
-    <div class="info-row"><span class="info-label">Device</span> <span class="info-val">${userAgent}</span></div>
-    <div class="info-row"><span class="info-label">IP Address</span> <span class="info-val">${ip}</span></div>
-    <div class="info-row"><span class="info-label">Location</span> <span class="info-val">${location}</span></div>
-    <div class="info-row"><span class="info-label">Ref ID</span> <span class="info-val">${requestId}</span></div>
+    <div class="info-row"><span class="info-label">Device</span> <span class="info-val">${safeUserAgent}</span></div>
+    <div class="info-row"><span class="info-label">IP Address</span> <span class="info-val">${safeIp}</span></div>
+    <div class="info-row"><span class="info-label">Location</span> <span class="info-val">${safeLocation}</span></div>
+    <div class="info-row"><span class="info-label">Ref ID</span> <span class="info-val">${safeRequestId}</span></div>
 </div>
 `
     : ``
@@ -196,18 +222,18 @@ ${
 <div class="footer">
 
 <div class="footer-links">
-    ${supportUrl ? `<a href="${supportUrl}">Support</a>` : ""}
-    ${privacyUrl ? `<a href="${privacyUrl}">Privacy</a>` : ""}
-    ${securityUrl ? `<a href="${securityUrl}">Security</a>` : ""}
+    ${safeSupportUrl ? `<a href="${escapeHtml(safeSupportUrl)}">Support</a>` : ""}
+    ${safePrivacyUrl ? `<a href="${escapeHtml(safePrivacyUrl)}">Privacy</a>` : ""}
+    ${safeSecurityUrl ? `<a href="${escapeHtml(safeSecurityUrl)}">Security</a>` : ""}
 </div>
 
 <p class="legal-text">
-© ${new Date().getFullYear()} ${projectName}. All rights reserved.<br />
-${companyAddress}
+© ${new Date().getFullYear()} ${safeProjectName}. All rights reserved.<br />
+${safeCompanyAddress}
 </p>
 
 <p class="legal-text">
-${footerText}
+${safeFooterText}
 </p>
 
 <div class="powered">Powered by AuthSphere</div>

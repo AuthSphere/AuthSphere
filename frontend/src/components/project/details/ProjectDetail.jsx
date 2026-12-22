@@ -37,6 +37,10 @@ const ProjectDetail = () => {
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [newlyCreatedWebhook, setNewlyCreatedWebhook] = useState(null);
+
+  const activeNewWebhook =
+    newlyCreatedWebhook?.projectId === projectId ? newlyCreatedWebhook : null;
 
   const loadProject = React.useCallback(async () => {
     try {
@@ -61,7 +65,7 @@ const ProjectDetail = () => {
     if (projectId) loadProject();
   }, [projectId, loadProject]);
 
-  if (loading) {
+  if (loading && !project) {
     return (
       <div className="min-h-120 flex flex-col items-center justify-center gap-3">
         <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
@@ -218,7 +222,15 @@ const ProjectDetail = () => {
             </TabsContent>
 
             <TabsContent value="webhooks" className="mt-0">
-              <ProjectWebhooksCard project={project} onUpdated={loadProject} />
+              <ProjectWebhooksCard
+                project={project}
+                onUpdated={loadProject}
+                newlyCreatedWebhook={activeNewWebhook}
+                onWebhookCreated={(wh) =>
+                  setNewlyCreatedWebhook(wh ? { ...wh, projectId } : null)
+                }
+                onDismissWebhookSecret={() => setNewlyCreatedWebhook(null)}
+              />
             </TabsContent>
           </Tabs>
         </TabsContent>

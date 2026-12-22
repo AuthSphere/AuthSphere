@@ -6,11 +6,13 @@ import logger from "../../utils/logger.js";
 /**
  * Returns LinkedIn OAuth 2.0 authorization URL
  */
-export function getLinkedinAuthURL(context = { type: "dev" }) {
-  let state = "dev";
-  if (context.type === "sdk" && context.sdk_request)
-    state = `sdk:${context.sdk_request}`;
-  if (context.type === "cli") state = "cli";
+export function getLinkedinAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request)
+      state = `sdk:${context.sdk_request}`;
+    if (context.type === "cli") state = "cli";
+  }
 
   const params = new URLSearchParams({
     client_id: conf.LINKEDIN_CLIENT_ID,
@@ -71,6 +73,7 @@ export async function getLinkedinUser(code) {
   return {
     sub: userRes.data.sub,
     email: userRes.data.email,
+    emailVerified: userRes.data.email_verified,
     name: userRes.data.name,
     picture: userRes.data.picture,
     username: userRes.data.given_name || userRes.data.name?.split(" ")[0],

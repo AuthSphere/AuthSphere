@@ -6,11 +6,13 @@ import logger from "../../utils/logger.js";
 /**
  * Returns Bitbucket OAuth 2.0 authorization URL
  */
-export function getBitbucketAuthURL(context = { type: "dev" }) {
-  let state = "dev";
-  if (context.type === "sdk" && context.sdk_request)
-    state = `sdk:${context.sdk_request}`;
-  if (context.type === "cli") state = "cli";
+export function getBitbucketAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request)
+      state = `sdk:${context.sdk_request}`;
+    if (context.type === "cli") state = "cli";
+  }
 
   const params = new URLSearchParams({
     client_id: conf.BITBUCKET_CLIENT_ID,
@@ -75,6 +77,7 @@ export async function getBitbucketUser(code) {
   }
 
   let primaryEmail;
+  let emailVerified = false;
   try {
     const emailRes = await axios.get(
       "https://api.bitbucket.org/2.0/user/emails",
@@ -82,9 +85,10 @@ export async function getBitbucketUser(code) {
         headers: { Authorization: `Bearer ${access_token}` },
       },
     );
-    primaryEmail =
-      emailRes.data.values.find((e) => e.is_primary)?.email ||
-      emailRes.data.values[0]?.email;
+    const primary =
+      emailRes.data.values.find((e) => e.is_primary) || emailRes.data.values[0];
+    primaryEmail = primary?.email;
+    emailVerified = Boolean(primary?.is_confirmed);
   } catch (err) {
     logger.warn(
       "[Bitbucket OAuth] Email fetch failed, continuing without email:",
@@ -95,6 +99,7 @@ export async function getBitbucketUser(code) {
   return {
     sub: userRes.data.uuid,
     email: primaryEmail,
+    emailVerified,
     name: userRes.data.display_name,
     picture: userRes.data.links?.avatar?.href,
     username: userRes.data.username,
