@@ -1,13 +1,13 @@
 import Project from "../../models/project.model.js";
 import EndUser from "../../models/endUsers.models.js";
 import Session from "../../models/session.model.js";
+import EphemeralState from "../../models/ephemeralState.model.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { sendVerificationOTP } from "./email.service.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
-import redisService from "../core/redis.service.js";
 import { isPasswordPwned } from "../../utils/pwnedPassword.js";
 import {
   getSdkAccessTokenSecret,
@@ -63,7 +63,7 @@ class SDKService {
     return project;
   }
 
-  createAuthRequest(params, projectId) {
+  async createAuthRequest(params, projectId) {
     const requestId = crypto.randomBytes(16).toString("hex");
     const data = {
       ...params,
@@ -76,33 +76,22 @@ class SDKService {
       createdAt: Date.now(),
     };
 
-    redisService.client
-      ?.set(
-        `sdk:authRequest:${requestId}`,
-        JSON.stringify(data),
-        "EX",
-        this.AUTH_REQUEST_TTL,
-      )
-      .catch((e) =>
-        console.warn("[SDK] Cache authRequest set failed:", e.message),
-      );
+    await EphemeralState.create({
+      key: `sdk:authRequest:${hashToken(requestId)}`,
+      value: data,
+      expiresAt: new Date(Date.now() + this.AUTH_REQUEST_TTL * 1000),
+    });
 
     return requestId;
   }
 
   async getAuthRequest(requestId) {
-    try {
-      const raw = await redisService.client?.get(
-        `sdk:authRequest:${requestId}`,
-      );
-      if (raw) {
-        return JSON.parse(raw);
-      }
-    } catch (e) {
-      console.warn("[SDK] Cache authRequest get failed:", e.message);
-    }
-
-    return undefined;
+    if (!requestId) return undefined;
+    const record = await EphemeralState.findOne({
+      key: `sdk:authRequest:${hashToken(requestId)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    return record?.value;
   }
 
   async handleEmailVerification(endUser, project, sdk_request, reqInfo) {
@@ -130,51 +119,53 @@ class SDKService {
     return false;
   }
 
-  issueAuthCode(authRequest, endUser) {
+  async issueAuthCode(authRequest, endUser) {
     const code = crypto.randomBytes(32).toString("hex");
-    const data = { ...authRequest, endUser, createdAt: Date.now() };
+    const data = {
+      ...authRequest,
+      endUser: endUser?.toObject ? endUser.toObject() : endUser,
+      createdAt: Date.now(),
+    };
 
-    redisService.client
-      ?.set(
-        `sdk:authCode:${code}`,
-        JSON.stringify(data),
-        "EX",
-        this.AUTH_CODE_TTL,
-      )
-      .catch((e) =>
-        console.warn("[SDK] Cache authCode set failed:", e.message),
-      );
+    await EphemeralState.create({
+      key: `sdk:authCode:${hashToken(code)}`,
+      value: data,
+      expiresAt: new Date(Date.now() + this.AUTH_CODE_TTL * 1000),
+    });
 
     return code;
   }
 
   async getAuthCode(code) {
-    try {
-      const raw = await redisService.client?.get(`sdk:authCode:${code}`);
-      if (raw) {
-        return JSON.parse(raw);
-      }
-    } catch (e) {
-      console.warn("[SDK] Cache authCode get failed:", e.message);
-    }
-
-    return undefined;
+    if (!code) return undefined;
+    const record = await EphemeralState.findOne({
+      key: `sdk:authCode:${hashToken(code)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    return record?.value;
   }
 
-  deleteAuthCode(code) {
-    redisService.client
-      ?.del(`sdk:authCode:${code}`)
-      .catch((e) =>
-        console.warn("[SDK] Cache authCode del failed:", e.message),
-      );
+  async consumeAuthCode(code) {
+    if (!code) return undefined;
+    const record = await EphemeralState.findOneAndDelete({
+      key: `sdk:authCode:${hashToken(code)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    return record?.value;
   }
 
-  deleteAuthRequest(requestId) {
-    redisService.client
-      ?.del(`sdk:authRequest:${requestId}`)
-      .catch((e) =>
-        console.warn("[SDK] Cache authRequest del failed:", e.message),
-      );
+  async deleteAuthCode(code) {
+    if (!code) return;
+    await EphemeralState.deleteOne({
+      key: `sdk:authCode:${hashToken(code)}`,
+    });
+  }
+
+  async deleteAuthRequest(requestId) {
+    if (!requestId) return;
+    await EphemeralState.deleteOne({
+      key: `sdk:authRequest:${hashToken(requestId)}`,
+    });
   }
 
   async verifyPKCE(authData, code_verifier) {
