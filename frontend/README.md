@@ -19,7 +19,7 @@ The frontend serves as the primary visual interface for platform engineers to ma
 
 - **Project Management**: Provision and manage multiple identity environments from a single authenticated session.
 - **Email Editor**: Real-time email template designer with side-by-side desktop and mobile previews.
-- **Security Vault**: Generate and rotate RSA key pairs and manage social provider credentials securely.
+- **API Credentials**: Rotate per-project public/private API keys and manage social provider credentials.
 - **Live Telemetry**: WebSockets stream authentication events and diagnostics directly to the dashboard.
 - **User Management**: Interface for suspending users, overriding verification status, and monitoring session geolocation.
 
@@ -35,7 +35,9 @@ The frontend serves as the primary visual interface for platform engineers to ma
 npm install
 
 # 2. Configure the environment
-# Create a .env file and set VITE_API_BASE_URL (e.g., http://localhost:8000)
+# Create a .env file and set:
+# VITE_API_URL=http://localhost:8000/api/v1
+# VITE_BACKEND_URL=http://localhost:8000
 
 # 3. Start the development server
 npm run dev

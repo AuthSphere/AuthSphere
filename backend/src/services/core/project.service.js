@@ -173,7 +173,9 @@ class ProjectService {
    */
   async getProjectUsers(projectId) {
     return await EndUser.find({ projectId })
-      .select("-password")
+      .select(
+        "-password -verificationOTP -verificationOTPExpiry -verificationOTPAttempts",
+      )
       .sort({ createdAt: -1 })
       .lean();
   }
@@ -272,7 +274,7 @@ class ProjectService {
     const { url, events } = webhookData;
     const secret = crypto.randomBytes(32).toString("hex");
 
-    return await Project.findOneAndUpdate(
+    const project = await Project.findOneAndUpdate(
       { _id: projectId, developer: developerId },
       {
         $push: {
@@ -281,6 +283,12 @@ class ProjectService {
       },
       { new: true, runValidators: true },
     );
+
+    if (!project) return null;
+    const created = project.webhooks[project.webhooks.length - 1];
+    const obj = created.toObject ? created.toObject() : { ...created };
+    obj.secret = secret;
+    return { project, webhook: obj };
   }
 
   async deleteWebhook(projectId, developerId, webhookId) {

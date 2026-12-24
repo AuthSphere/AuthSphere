@@ -1,23 +1,64 @@
 import axios from "axios";
 
-const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+const rawBaseUrl =
+  import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+const cleanBaseUrl = rawBaseUrl.replace(/\/+$/, "");
+
+export const api = axios.create({
+  baseURL: cleanBaseUrl,
   withCredentials: true,
 });
 
-let isRefreshing = false;
-let failedQueue = [];
+// Single-flight refresh promise shared by the Axios interceptor and WebSocket recovery
+let refreshPromise = null;
 
-const processQueue = (error) => {
-  failedQueue.forEach((prom) => {
-    if (error) {
-      prom.reject(error);
-    } else {
-      prom.resolve(api(prom.request));
-    }
-  });
+// Endpoints that should NEVER trigger a token refresh attempt on 401
+const NO_REFRESH_URLS = [
+  "/developers/refresh-token",
+  "/developers/login",
+  "/developers/register",
+  "/developers/forgot-password",
+  "/developers/reset-password",
+  "/auth/",
+];
 
-  failedQueue = [];
+// Injected callbacks to avoid circular dependencies between Axios and state stores
+let authCallbacks = {
+  onTokenRefreshed: null,
+  onAuthFailure: null,
+};
+
+export const setAxiosAuthCallbacks = ({ onTokenRefreshed, onAuthFailure }) => {
+  if (onTokenRefreshed) authCallbacks.onTokenRefreshed = onTokenRefreshed;
+  if (onAuthFailure) authCallbacks.onAuthFailure = onAuthFailure;
+};
+
+/**
+ * Shared single-flight refresh helper so concurrent HTTP 401s and WebSocket
+ * reconnects never race and invalidate a rotating refresh token.
+ */
+export const refreshDeveloperSession = () => {
+  if (!refreshPromise) {
+    refreshPromise = api
+      .post("/developers/refresh-token", {}, { _skipRefresh: true })
+      .then(async (res) => {
+        if (authCallbacks.onTokenRefreshed) {
+          await authCallbacks.onTokenRefreshed();
+        }
+        return res;
+      })
+      .catch((refreshError) => {
+        const status = refreshError?.response?.status;
+        if ((status === 401 || status === 403) && authCallbacks.onAuthFailure) {
+          authCallbacks.onAuthFailure();
+        }
+        throw refreshError;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+  return refreshPromise;
 };
 
 api.interceptors.response.use(
@@ -25,41 +66,17 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (error.response?.status === 401 && !originalRequest._retry) {
+    // Check if this request should skip the refresh token flow
+    const isExcluded =
+      !originalRequest ||
+      originalRequest._skipRefresh ||
+      originalRequest._retry ||
+      NO_REFRESH_URLS.some((url) => originalRequest.url?.includes(url));
+
+    if (error.response?.status === 401 && !isExcluded) {
       originalRequest._retry = true;
-
-      if (isRefreshing) {
-        // queue the request until refresh is done
-        return new Promise((resolve, reject) => {
-          failedQueue.push({ resolve, reject, request: originalRequest });
-        });
-      }
-
-      isRefreshing = true;
-
-      try {
-        await api.post("/developers/refresh-token");
-
-        // ✅ DISPATCH EVENT TO UPDATE AUTH CONTEXT
-        window.dispatchEvent(new Event("token-refreshed"));
-
-        processQueue(null);
-        return api(originalRequest);
-      } catch (refreshError) {
-        processQueue(refreshError, null);
-
-        // ✅ CLEAR SESSION AND REDIRECT TO LOGIN
-        window.dispatchEvent(new Event("auth-failed"));
-
-        // Prevent infinite reload loop if already on login page
-        if (window.location.pathname !== "/login") {
-          window.location.href = "/login";
-        }
-
-        return Promise.reject(refreshError);
-      } finally {
-        isRefreshing = false;
-      }
+      await refreshDeveloperSession();
+      return api(originalRequest);
     }
 
     return Promise.reject(error);

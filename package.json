@@ -1,0 +1,40 @@
+{
+  "name": "authsphere",
+  "version": "1.0.0",
+  "description": "Root project for AuthSphere",
+  "type": "module",
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "predev": "node scripts/verify-env.js",
+    "dev": "concurrently \"npm run dev --workspace=backend\" \"npm run dev --workspace=frontend\"",
+    "dev:backend": "npm run dev --workspace=backend",
+    "dev:frontend": "npm run dev --workspace=frontend",
+    "build": "npm run build --workspaces --if-present",
+    "test": "npm run test --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "prepare": "node -e \"if (!process.env.CI && process.env.NODE_ENV !== 'production') import('husky').then(m => (m.default || m)()).catch(() => {})\""
+  },
+  "allowScripts": {
+    "@scarf/scarf": false,
+    "esbuild": true
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "eslint": "^10.12.0",
+    "husky": "^9.1.7",
+    "lint-staged": "^16.4.0",
+    "prettier": "^3.9.9"
+  },
+  "lint-staged": {
+    "**/*.{js,jsx,ts,tsx}": [
+      "prettier --write",
+      "eslint --fix --no-warn-ignored"
+    ],
+    "**/*.{json,css,md,html}": [
+      "prettier --write"
+    ]
+  }
+}

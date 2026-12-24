@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   Clock,
   Mail,
+  ExternalLink,
 } from "lucide-react";
 import {
   Card,
@@ -43,9 +44,11 @@ import {
 import { updateProject, deleteProject } from "@/api/ProjectAPI";
 import { toast } from "sonner";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
 import { Link, useNavigate } from "react-router-dom";
 import { allProvidersList } from "@/lib/providers";
 import ProvidersPage from "@/pages/project/ProvidersPage";
+import TechSeparator from "@/components/common/TechSeparator";
 
 const ProjectSettings = ({ project, onUpdated }) => {
   const navigate = useNavigate();
@@ -266,16 +269,10 @@ const ProjectSettings = ({ project, onUpdated }) => {
   };
 
   return (
-    <div className="flex flex-col lg:flex-row gap-12 items-start mt-4">
-      {/* Sidebar Navigation */}
-      <aside className="w-full lg:w-64 shrink-0 lg:sticky lg:top-24">
-        <div className="hidden lg:block mb-8 px-4">
-          <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-[0.2em] mb-4">
-            Project Settings
-          </p>
-        </div>
-
-        <div className="flex lg:flex-col gap-1 overflow-x-auto lg:overflow-x-visible pb-4 lg:pb-0 no-scrollbar lg:border-r lg:pr-8">
+    <div className="flex flex-col lg:flex-row gap-8 items-start mt-2">
+      {/* ─── SIDEBAR NAVIGATION ─── */}
+      <aside className="w-full lg:w-68 shrink-0 lg:sticky lg:top-24 space-y-3">
+        <div className="flex lg:flex-col gap-1.5 overflow-x-auto lg:overflow-x-visible pb-2 lg:pb-0 no-scrollbar border-b lg:border-b-0 lg:border-r border-border lg:pr-6">
           {sections.map((section) => {
             const Icon = section.icon;
             const isActive = activeSection === section.id;
@@ -283,18 +280,18 @@ const ProjectSettings = ({ project, onUpdated }) => {
               <button
                 key={section.id}
                 onClick={() => setActiveSection(section.id)}
-                className={`flex items-center gap-3 px-4 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 whitespace-nowrap lg:w-full group ${
+                className={`flex items-center justify-between px-3.5 py-2.5 rounded-lg text-xs font-mono transition-all duration-150 whitespace-nowrap lg:w-full cursor-pointer ${
                   isActive
-                    ? "bg-primary/10 text-primary shadow-[inset_0_0_0_1px_rgba(var(--primary),0.1)]"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                     : section.id === "danger"
-                      ? "text-red-500 hover:bg-red-500/5 hover:text-red-600"
-                      : "text-muted-foreground hover:bg-muted/50 hover:text-foreground"
+                      ? "text-destructive hover:bg-destructive/10"
+                      : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
-                <Icon
-                  className={`h-4 w-4 shrink-0 transition-transform duration-200 ${isActive ? "scale-110" : "group-hover:scale-110"}`}
-                />
-                <span>{section.label}</span>
+                <div className="flex items-center gap-2.5">
+                  <Icon className="h-3.5 w-3.5 shrink-0" />
+                  <span>{section.label}</span>
+                </div>
               </button>
             );
           })}
@@ -304,19 +301,14 @@ const ProjectSettings = ({ project, onUpdated }) => {
       {/* Content Area */}
       <div className="flex-1 space-y-8 min-w-0 pb-24">
         {activeSection === "general" && (
-          <Card className="border-none shadow-sm bg-card/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Settings className="h-5 w-5 text-primary" />
-                General Settings
-              </CardTitle>
-              <CardDescription className="text-sm leading-relaxed mt-2">
-                Configure the basic identity and branding for your
-                authentication project. These settings control how your project
-                appears to developers and end users.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-6">
+          <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+              <span className="font-semibold text-foreground flex items-center gap-2">
+                <Settings className="h-4 w-4 text-muted-foreground" />
+                <span>GENERAL SPECIFICATION &amp; BRANDING</span>
+              </span>
+            </div>
+            <div className="p-6 space-y-6">
               <div className="grid gap-6 md:grid-cols-2">
                 <div className="space-y-3">
                   <Label htmlFor="name" className="text-sm font-semibold">
@@ -412,25 +404,19 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   </p>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {activeSection === "auth" && (
-          <Card className="border-none shadow-sm bg-card/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Globe className="h-5 w-5 text-primary" />
-                Authentication Flow Configuration
-              </CardTitle>
-              <CardDescription className="text-sm leading-relaxed mt-2">
-                Define where users can be redirected after authentication and
-                which domains can make API requests to your project. These
-                settings are critical for security and proper OAuth 2.0 flow
-                implementation.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-8">
+          <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+              <span className="font-semibold text-foreground flex items-center gap-2">
+                <Globe className="h-4 w-4 text-muted-foreground" />
+                <span>AUTHENTICATION FLOW &amp; REDIRECT MATRIX</span>
+              </span>
+            </div>
+            <div className="p-6 space-y-8">
               {/* Redirect URIs */}
               <div className="space-y-4">
                 <div className="flex items-start gap-3">
@@ -623,24 +609,19 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   </Button>
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {activeSection === "security" && (
-          <Card className="border-none shadow-sm bg-card/50">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl">
-                <Lock className="h-5 w-5 text-primary" />
-                Security Policies & Session Management
-              </CardTitle>
-              <CardDescription className="text-sm leading-relaxed mt-2">
-                Configure authentication security measures, session token
-                lifetimes, and protection mechanisms. These settings directly
-                impact your application's security posture and user experience.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-8">
+          <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+              <span className="font-semibold text-foreground flex items-center gap-2">
+                <Lock className="h-4 w-4 text-muted-foreground" />
+                <span>SECURITY POLICIES &amp; ENCLAVE PROTECTION</span>
+              </span>
+            </div>
+            <div className="p-6 space-y-8">
               {/* Authentication Requirements */}
               <div className="space-y-4">
                 <h3 className="text-sm font-bold uppercase tracking-wider text-muted-foreground">
@@ -955,79 +936,152 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   </div>
                 )}
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
 
         {activeSection === "providers" && (
-          <div className="space-y-6">
-            <div className="flex flex-col gap-2">
-              <h2 className="text-2xl font-black tracking-tight flex items-center gap-3">
-                <ShieldCheck className="h-6 w-6 text-primary" />
-                Active Providers
-              </h2>
-              <p className="text-muted-foreground text-sm max-w-2xl">
-                The following methods are currently enabled for your project. To
-                add more or configure settings, visit the main{" "}
-                <Link
-                  to="#"
-                  onClick={(e) => {
-                    e.preventDefault();
-                    // This is a bit hacky since we are inside a component that doesn't know about the parent's tabs
-                    // but usually in this context, the user just clicks the 'Catalog' tab above.
-                    // We'll just provide a textual hint.
-                  }}
-                  className="text-primary hover:underline font-semibold"
-                >
-                  Identity Catalog
-                </Link>{" "}
-                tab.
-              </p>
+          <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+              <span className="font-semibold text-foreground flex items-center gap-2">
+                <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                <span>ENROLLED IDENTITY PROVIDERS</span>
+              </span>
+              <Badge
+                variant="outline"
+                className="font-mono text-[10px] font-medium bg-background/50 border-border gap-1.5 py-0.5"
+              >
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                <span>
+                  {activeProvidersList.length}{" "}
+                  {activeProvidersList.length === 1
+                    ? "METHOD ACTIVE"
+                    : "METHODS ACTIVE"}
+                </span>
+              </Badge>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-              {activeProvidersList.map((p) => (
-                <div
-                  key={p.id}
-                  className="flex flex-col items-center justify-center p-4 border rounded-xl bg-background/50"
-                >
-                  <div className="h-10 w-10 mb-2 rounded-lg bg-white border flex items-center justify-center p-2 shadow-sm">
-                    <img
-                      src={p.logo}
-                      alt={p.name}
-                      className="h-full w-full object-contain"
-                    />
-                  </div>
-                  <span className="text-[11px] font-semibold text-center">
-                    {p.name}
-                  </span>
-                  <span className="text-[9px] text-primary font-bold uppercase mt-1">
-                    Active
-                  </span>
+            <div className="p-6 space-y-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl border border-border/80 bg-muted/30">
+                <div className="space-y-1">
+                  <p className="text-sm font-medium text-foreground">
+                    Active Authentication Methods
+                  </p>
+                  <p className="text-xs text-muted-foreground leading-relaxed max-w-2xl">
+                    These identity providers are currently provisioned for your
+                    project authentication flows. To configure credentials,
+                    adjust scopes, or connect new providers, visit the catalog.
+                  </p>
                 </div>
-              ))}
+                <Button
+                  variant="outline"
+                  size="sm"
+                  asChild
+                  className="gap-2 shrink-0 self-start sm:self-auto font-mono text-xs bg-background/50 hover:bg-background"
+                >
+                  <Link to={`/projects/${project._id}/providers`}>
+                    <ExternalLink className="h-3.5 w-3.5" />
+                    <span>Catalog</span>
+                  </Link>
+                </Button>
+              </div>
+
+              {activeProvidersList.length === 0 ? (
+                <div className="flex flex-col items-center justify-center py-10 px-4 text-center rounded-xl border border-dashed border-border bg-muted/20">
+                  <div className="h-10 w-10 rounded-full bg-muted border border-border flex items-center justify-center mb-3 text-muted-foreground">
+                    <ShieldCheck className="h-5 w-5" />
+                  </div>
+                  <h4 className="text-sm font-semibold text-foreground">
+                    No Providers Configured
+                  </h4>
+                  <p className="text-xs text-muted-foreground max-w-sm mt-1 mb-4 leading-relaxed">
+                    You haven't enabled any identity providers for this project
+                    yet. Head over to the catalog to configure authentication
+                    methods.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    asChild
+                    className="gap-2 font-mono text-xs"
+                  >
+                    <Link to={`/projects/${project._id}/providers`}>
+                      <ExternalLink className="h-3.5 w-3.5" />
+                      <span>Open Identity Catalog</span>
+                    </Link>
+                  </Button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3.5">
+                  {activeProvidersList.map((p) => (
+                    <div
+                      key={p.id}
+                      className="group relative flex flex-col items-center justify-between p-4 rounded-xl border border-border bg-background/50 hover:bg-muted/40 hover:border-border/80 transition-all duration-200 shadow-2xs text-center"
+                    >
+                      <div className="w-full flex items-center justify-between text-[10px] font-mono text-muted-foreground mb-3">
+                        <span className="truncate uppercase text-[9px] font-medium tracking-wider">
+                          {p.type?.split(" ")[0] || "AUTH"}
+                        </span>
+                        <span className="inline-flex items-center gap-1 text-[9px] font-semibold text-emerald-600 dark:text-emerald-400">
+                          <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                          <span>ACTIVE</span>
+                        </span>
+                      </div>
+
+                      <div className="h-12 w-12 rounded-xl bg-card border border-border/80 flex items-center justify-center p-2.5 shadow-xs mb-3 group-hover:scale-105 transition-transform duration-200">
+                        {p.logo ? (
+                          <img
+                            src={p.logo}
+                            alt={p.name}
+                            className="h-full w-full object-contain"
+                            loading="lazy"
+                          />
+                        ) : (
+                          <ShieldCheck className="h-6 w-6 text-muted-foreground" />
+                        )}
+                      </div>
+
+                      <div className="w-full space-y-0.5">
+                        <p
+                          className="text-xs font-semibold text-foreground truncate"
+                          title={p.name}
+                        >
+                          {p.name}
+                        </p>
+                        <p className="text-[10px] font-mono text-muted-foreground truncate">
+                          {p.id}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
         )}
 
         {activeSection === "danger" && (
-          <Card className="border-red-500/20 bg-red-500/5 shadow-inner">
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2 text-xl text-red-600">
-                <AlertTriangle className="h-5 w-5" />
-                Danger Zone
-              </CardTitle>
-              <CardDescription className="text-red-900/60">
-                Critical actions that cannot be undone. Be careful.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border border-red-200 rounded-xl bg-background/50 gap-4">
+          <div className="border border-destructive/30 bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
+            <div className="px-6 py-4 border-b border-destructive/20 flex items-center justify-between text-xs font-mono bg-destructive/10">
+              <span className="font-semibold text-destructive flex items-center gap-2">
+                <AlertTriangle className="h-4 w-4" />
+                <span>
+                  IRREVERSIBLE OPERATIONS
+                  <TechSeparator />
+                  DANGER ZONE
+                </span>
+              </span>
+            </div>
+            <div className="p-6 space-y-4">
+              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border border-destructive/20 rounded-xl bg-destructive/5 gap-4 font-mono text-xs">
                 <div>
-                  <h4 className="font-semibold text-red-950">Delete Project</h4>
-                  <p className="text-sm text-muted-foreground">
-                    Permanently delete this project and all its data including
-                    users and settings.
+                  <h4 className="font-bold text-destructive">
+                    Purge Project Namespace
+                  </h4>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">
+                    Permanently delete this project namespace and purge all
+                    associated cryptographic keys, registered users, and
+                    configuration policies.
                   </p>
                 </div>
 
@@ -1038,29 +1092,29 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   <DialogTrigger asChild>
                     <Button
                       variant="destructive"
-                      className="gap-2 shadow-lg shadow-red-500/20"
+                      className="gap-2 font-mono text-xs cursor-pointer shrink-0"
                     >
-                      <Trash2 className="h-4 w-4" />
+                      <Trash2 className="h-3.5 w-3.5" />
                       Delete Project
                     </Button>
                   </DialogTrigger>
-                  <DialogContent className="sm:max-w-[450px]">
+                  <DialogContent className="sm:max-w-112.5 border border-border bg-card text-card-foreground font-mono text-xs">
                     <DialogHeader>
-                      <div className="h-12 w-12 bg-destructive/10 rounded-xl flex items-center justify-center mx-auto mb-4">
-                        <AlertTriangle className="h-6 w-6 text-destructive" />
+                      <div className="h-12 w-12 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-2">
+                        <AlertTriangle className="h-6 w-6" />
                       </div>
-                      <DialogTitle className="text-center text-xl">
-                        Delete Project?
+                      <DialogTitle className="text-center text-lg font-bold text-foreground">
+                        Purge Project Namespace?
                       </DialogTitle>
-                      <DialogDescription className="text-center">
+                      <DialogDescription className="text-center text-muted-foreground leading-relaxed text-xs">
                         This action <strong>cannot be undone</strong>. All user
-                        data, credentials, and settings will be purged
-                        immediately. Type <strong>{project.name}</strong> below
-                        to confirm.
+                        data, cryptographic credentials, and sessions will be
+                        permanently purged. Type <strong>{project.name}</strong>{" "}
+                        below to confirm.
                       </DialogDescription>
                     </DialogHeader>
 
-                    <div className="py-4">
+                    <div className="py-3">
                       <Label htmlFor="confirm" className="sr-only">
                         Project name
                       </Label>
@@ -1069,7 +1123,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                         placeholder={project.name}
                         value={confirmName}
                         onChange={(e) => setConfirmName(e.target.value)}
-                        className="text-center h-12 text-lg font-semibold"
+                        className="text-center h-10 font-mono text-sm font-semibold border-input bg-background"
                       />
                     </div>
 
@@ -1078,16 +1132,16 @@ const ProjectSettings = ({ project, onUpdated }) => {
                         variant="destructive"
                         disabled={confirmName !== project.name || deleting}
                         onClick={handleDeleteProject}
-                        className="w-full h-11"
+                        className="w-full h-10 font-mono text-xs cursor-pointer"
                       >
                         {deleting
-                          ? "Deleting..."
-                          : "I understand the consequences, delete this project"}
+                          ? "Purging Project..."
+                          : "Confirm Irreversible Deletion"}
                       </Button>
                       <Button
                         variant="ghost"
                         onClick={() => setDeleteDialogOpen(false)}
-                        className="w-full"
+                        className="w-full font-mono text-xs cursor-pointer"
                       >
                         Cancel
                       </Button>
@@ -1095,27 +1149,34 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   </DialogContent>
                 </Dialog>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
         )}
       </div>
 
       {/* Floating Action Bar */}
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-12 lg:translate-x-0 z-30">
         <div
-          className={`flex items-center gap-4 p-2 pl-6 rounded-2xl border bg-background/80 backdrop-blur-md shadow-2xl transition-all duration-500 mt-10 ${hasChanges ? "scale-100 opacity-100 translate-y-0" : "scale-95 opacity-0 translate-y-12 pointer-events-none"}`}
+          className={`flex items-center gap-4 p-2.5 pl-5 rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-2xl transition-all duration-300 font-mono ${
+            hasChanges
+              ? "scale-100 opacity-100 translate-y-0"
+              : "scale-95 opacity-0 translate-y-12 pointer-events-none"
+          }`}
         >
           <div className="flex flex-col">
-            <span className="text-sm font-semibold">Unsaved Changes</span>
-            <span className="text-[10px] text-muted-foreground uppercase tracking-widest">
-              You have pending modifications
+            <span className="text-xs font-semibold text-foreground flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-500 animate-pulse" />
+              Unsaved Changes
+            </span>
+            <span className="text-[10px] text-muted-foreground uppercase tracking-wider">
+              Pending modifications detected
             </span>
           </div>
           <Button
             onClick={handleSave}
             disabled={saving}
-            size="lg"
-            className="rounded-xl px-8 shadow-lg shadow-primary/20 h-12"
+            size="sm"
+            className="rounded-lg px-6 h-9 font-mono text-xs font-semibold cursor-pointer shadow-sm"
           >
             {saving ? "Saving..." : "Save Changes"}
           </Button>

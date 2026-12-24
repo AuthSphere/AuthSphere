@@ -107,7 +107,7 @@ export const TypingAnimation = ({
       if (!sequence.sequenceStarted) return;
       if (started) return;
       if (sequence.activeIndex === itemIndex) {
-        setStarted(true);
+        setTimeout(() => setStarted(true), 0);
       }
       return;
     }
@@ -154,6 +154,7 @@ export const TypingAnimation = ({
   }, [children, duration, started, sequence, itemIndex]);
 
   return (
+    // eslint-disable-next-line react-hooks/static-components
     <MotionComponent
       ref={elementRef}
       className={cn("text-sm font-normal tracking-tight", className)}

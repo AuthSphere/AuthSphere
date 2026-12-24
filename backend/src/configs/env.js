@@ -21,19 +21,22 @@ const _conf = {
     return String(getEnv("BASE_URL") || "http://localhost:8000");
   },
   get mongodbUri() {
-    return String(getEnv("MONGODB_URI"));
+    const v = getEnv("MONGODB_URI");
+    return v ? String(v).trim() : "";
   },
   get corsOrigin() {
     return String(getEnv("CORS_ORIGIN") || "*").trim();
   },
   get accessTokenSecret() {
-    return String(getEnv("ACCESS_TOKEN_SECRET")).trim();
+    const v = getEnv("ACCESS_TOKEN_SECRET");
+    return v ? String(v).trim() : "";
   },
   get accessTokenExpiry() {
     return String(getEnv("ACCESS_TOKEN_EXPIRY") || "1d").trim();
   },
   get refreshTokenSecret() {
-    return String(getEnv("REFRESH_TOKEN_SECRET")).trim();
+    const v = getEnv("REFRESH_TOKEN_SECRET");
+    return v ? String(v).trim() : "";
   },
   get refreshTokenExpiry() {
     return String(getEnv("REFRESH_TOKEN_EXPIRY") || "10d").trim();
@@ -166,17 +169,14 @@ export const checkRequiredEnvVars = () => {
     "MONGODB_URI",
     "ACCESS_TOKEN_SECRET",
     "REFRESH_TOKEN_SECRET",
-    "JWT_SECRET",
-    "FRONTEND_URL",
-    "CLI_URL",
-    "CORS_ORIGIN",
-    // Add any other mandatory vars here
   ];
   const missingVars = requiredEnvVars.filter((key) => !getEnv(key));
   if (missingVars.length > 0) {
     console.error(
       `❌ Missing required environment variables: ${missingVars.join(", ")}`,
     );
-    process.exit(1);
+    if (typeof caches === "undefined" && typeof WebSocketPair === "undefined") {
+      process.exit(1);
+    }
   }
 };

@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import { format } from "date-fns";
+import { refreshDeveloperSession } from "@/api/axios";
 
 const buildWsUrl = (backendUrl, projectId) => {
   const url = new URL("/ws", backendUrl);
@@ -13,13 +14,14 @@ const LiveEventsStream = ({ projectId }) => {
   const [connected, setConnected] = useState(false);
   const scrollRef = useRef(null);
   const socketRef = useRef(null);
-  const reconnectAttemptsRef = useRef(0);
-  const reconnectTimerRef = useRef(null);
 
   const addEvent = (event) => {
     setEvents((prev) => [
       ...prev.slice(-99),
-      { ...event, id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` },
+      {
+        ...event,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      },
     ]);
   };
 
@@ -28,19 +30,33 @@ const LiveEventsStream = ({ projectId }) => {
 
     const backendUrl =
       import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
-    let unmounted = false;
+
+    let disposed = false;
+    let openedOnce = false;
+    let refreshAttempted = false;
+    let refreshing = false;
+    let retryCount = 0;
+    let retryTimer = null;
+    const MAX_TRANSIENT_RETRIES = 5;
 
     const connect = () => {
-      if (unmounted) return;
+      if (disposed) return;
+
       const ws = new WebSocket(buildWsUrl(backendUrl, projectId));
       socketRef.current = ws;
 
       ws.onopen = () => {
-        if (unmounted) {
+        if (disposed) {
           ws.close();
           return;
         }
-        reconnectAttemptsRef.current = 0;
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        openedOnce = true;
+        refreshAttempted = false;
+        retryCount = 0;
         setConnected(true);
         addEvent({
           type: "SYS",
@@ -59,7 +75,7 @@ const LiveEventsStream = ({ projectId }) => {
                 type: "AUTH",
                 level: "INFO",
                 message: `auth_request provider=${data.provider} ip=${data.ip}`,
-                details: `req_id=${(data.requestId || "").slice(0, 12)}`,
+                details: `req_id=${String(data.requestId || "").slice(0, 12)}`,
                 color: "#00aaff",
                 timestamp: data.timestamp,
               });
@@ -98,32 +114,74 @@ const LiveEventsStream = ({ projectId }) => {
               break;
           }
         } catch {
-          // Ignore malformed messages
+          // Ignore malformed payloads
         }
       };
 
-      ws.onclose = () => {
-        if (unmounted) return;
+      ws.onclose = async () => {
+        if (disposed) return;
         setConnected(false);
-        const attempt = reconnectAttemptsRef.current;
-        if (attempt < 5) {
-          reconnectAttemptsRef.current = attempt + 1;
+
+        // If the connection failed before opening, attempt a session refresh
+        // once (in case the access token cookie expired) with backoff for
+        // transient network/server errors.
+        if (!openedOnce && !refreshAttempted && !refreshing) {
+          refreshAttempted = true;
+          refreshing = true;
+          try {
+            await refreshDeveloperSession();
+            if (!disposed) {
+              retryCount = 0;
+              addEvent({
+                type: "SYS",
+                level: "INFO",
+                message: "session refreshed - reconnecting websocket",
+                color: "#00aaff",
+              });
+              connect();
+            }
+            return;
+          } catch (refreshErr) {
+            if (disposed) return;
+            const status = refreshErr?.response?.status;
+            const isHardAuthError = status === 401 || status === 403;
+
+            if (isHardAuthError) {
+              addEvent({
+                type: "SYS",
+                level: "ERR",
+                message: "session refresh failed - please log in again",
+                color: "#ff5555",
+              });
+              return;
+            }
+          } finally {
+            refreshing = false;
+          }
+        }
+
+        if (retryCount < MAX_TRANSIENT_RETRIES) {
+          retryCount += 1;
+          const delayMs = Math.min(1000 * 2 ** (retryCount - 1), 30000);
           addEvent({
             type: "SYS",
             level: "WARN",
-            message: "connection lost - attempting reconnect",
+            message: `connection lost - retrying in ${Math.round(delayMs / 1000)}s (${retryCount}/${MAX_TRANSIENT_RETRIES})`,
             color: "#ffaa00",
           });
-          reconnectTimerRef.current = setTimeout(
-            connect,
-            Math.min(1000 * 2 ** attempt, 10000),
-          );
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            if (!disposed) {
+              refreshAttempted = false;
+              connect();
+            }
+          }, delayMs);
         } else {
           addEvent({
             type: "SYS",
-            level: "WARN",
-            message: "connection closed - max reconnect attempts reached",
-            color: "#ffaa00",
+            level: "ERR",
+            message: "unable to connect after multiple retries",
+            color: "#ff5555",
           });
         }
       };
@@ -132,9 +190,10 @@ const LiveEventsStream = ({ projectId }) => {
     connect();
 
     return () => {
-      unmounted = true;
-      if (reconnectTimerRef.current) {
-        clearTimeout(reconnectTimerRef.current);
+      disposed = true;
+      if (retryTimer) {
+        clearTimeout(retryTimer);
+        retryTimer = null;
       }
       if (socketRef.current) {
         socketRef.current.close();
@@ -149,7 +208,7 @@ const LiveEventsStream = ({ projectId }) => {
   }, [events]);
 
   return (
-    <div className="flex flex-col h-[600px] bg-black border border-[#00ff00]/20 font-mono text-sm overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.15)]">
+    <div className="flex flex-col h-150 bg-black border border-[#00ff00]/20 font-mono text-sm overflow-hidden shadow-[0_0_30px_rgba(0,255,0,0.15)]">
       {/* Terminal Header */}
       <div className="flex items-center justify-between px-3 py-2 bg-[#0a0a0a] border-b border-[#00ff00]/20">
         <div className="flex items-center gap-3">
@@ -178,7 +237,7 @@ const LiveEventsStream = ({ projectId }) => {
                 [WAITING FOR EVENTS...]
               </div>
               <div className="text-[#00ff00]/20 text-[10px]">
-                listening on project {projectId.slice(0, 8)}...
+                listening on project {String(projectId || "").slice(0, 8)}...
               </div>
             </div>
           </div>
@@ -196,20 +255,20 @@ const LiveEventsStream = ({ projectId }) => {
               >
                 <div className="flex items-start gap-2 text-xs">
                   {/* Timestamp */}
-                  <span className="text-[#00ff00]/40 shrink-0 w-[85px]">
+                  <span className="text-[#00ff00]/40 shrink-0 w-21.25">
                     [{timestamp}]
                   </span>
 
                   {/* Level */}
                   <span
-                    className="shrink-0 w-[45px] font-bold"
+                    className="shrink-0 w-11.25 font-bold"
                     style={{ color: event.color }}
                   >
                     {event.level}
                   </span>
 
                   {/* Type */}
-                  <span className="text-[#00ff00]/60 shrink-0 w-[50px]">
+                  <span className="text-[#00ff00]/60 shrink-0 w-12.5">
                     [{event.type}]
                   </span>
 
@@ -219,7 +278,7 @@ const LiveEventsStream = ({ projectId }) => {
 
                 {/* Details line */}
                 {event.details && (
-                  <div className="flex items-start gap-2 text-xs ml-[180px] mt-0.5">
+                  <div className="flex items-start gap-2 text-xs ml-45 mt-0.5">
                     <span className="text-[#00ff00]/50">└─</span>
                     <span className="text-[#00ff00]/60">{event.details}</span>
                   </div>

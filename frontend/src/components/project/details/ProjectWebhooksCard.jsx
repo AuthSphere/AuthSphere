@@ -81,11 +81,24 @@ const AVAILABLE_EVENTS = [
   },
 ];
 
-const ProjectWebhooksCard = ({ project, onUpdated }) => {
+const ProjectWebhooksCard = ({
+  project,
+  onUpdated,
+  newlyCreatedWebhook: controlledWebhook,
+  onWebhookCreated,
+  onDismissWebhookSecret,
+}) => {
   const [isAdding, setIsAdding] = useState(false);
   const [loading, setLoading] = useState(false);
   const [url, setUrl] = useState("");
   const [selectedEvents, setSelectedEvents] = useState(["user.registered"]);
+  const [localWebhook, setLocalWebhook] = useState(null);
+
+  const newlyCreatedWebhook =
+    controlledWebhook !== undefined ? controlledWebhook : localWebhook;
+  const setNewlyCreatedWebhook = onWebhookCreated || setLocalWebhook;
+  const dismissWebhookSecret =
+    onDismissWebhookSecret || (() => setLocalWebhook(null));
 
   // Test State
   const [testWebhookId, setTestWebhookId] = useState(null);
@@ -101,7 +114,18 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
 
     try {
       setLoading(true);
-      await addWebhook(project._id, { url, events: selectedEvents });
+      const res = await addWebhook(project._id, {
+        url,
+        events: selectedEvents,
+      });
+      const created = res?.data;
+      if (created?.secret) {
+        setNewlyCreatedWebhook({
+          _id: created._id,
+          url: created.url,
+          secret: created.secret,
+        });
+      }
       toast.success("Webhook registered successfully");
       setUrl("");
       setSelectedEvents(["user.registered"]);
@@ -260,37 +284,36 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
         </DialogContent>
       </Dialog>
 
-      {/* Header Section */}
-      <Card className="bg-card/30 border-border/50">
-        <CardHeader>
-          <div className="flex items-start justify-between">
-            <div className="flex items-start gap-4">
-              <div className="p-3 rounded-xl bg-primary/10 border border-primary/20">
-                <Webhook className="h-6 w-6 text-primary" />
-              </div>
-              <div className="space-y-2">
-                <CardTitle className="text-2xl">Webhook Endpoints</CardTitle>
-                <CardDescription className="text-sm leading-relaxed max-w-2xl">
-                  Configure HTTP endpoints to receive real-time event
-                  notifications from AuthSphere. Webhooks enable your
-                  application to react instantly to authentication events
-                  without polling.
-                </CardDescription>
-              </div>
-            </div>
-            {!isAdding && (
-              <Button
-                onClick={() => setIsAdding(true)}
-                size="sm"
-                className="gap-2"
-              >
-                <Plus className="h-4 w-4" />
-                New Endpoint
-              </Button>
-            )}
+      {/* ─── HEADER SECTION ─── */}
+      <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+          <span className="font-semibold text-foreground flex items-center gap-2">
+            <Webhook className="h-4 w-4 text-emerald-500" />
+            <span>EVENT DISPATCH &amp; WEBHOOK MATRIX</span>
+          </span>
+        </div>
+        <div className="p-6 flex flex-col sm:flex-row items-start justify-between gap-4">
+          <div className="space-y-1">
+            <h2 className="text-xl font-bold tracking-tight text-foreground">
+              Webhook Dispatch Endpoints
+            </h2>
+            <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
+              Register HTTP destination endpoints to receive signed real-time
+              event payloads from AuthSphere Core without polling.
+            </p>
           </div>
-        </CardHeader>
-      </Card>
+          {!isAdding && (
+            <Button
+              onClick={() => setIsAdding(true)}
+              size="sm"
+              className="font-mono text-xs gap-1.5 h-9 px-4 cursor-pointer shadow-sm shrink-0"
+            >
+              <Plus className="h-3.5 w-3.5" />
+              <span>New Endpoint</span>
+            </Button>
+          )}
+        </div>
+      </div>
 
       {/* What Are Webhooks - Educational Section */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -496,6 +519,51 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
         </Card>
       )}
 
+      {/* One-time Signing Secret Banner */}
+      {newlyCreatedWebhook && (
+        <Card className="border-amber-500/40 bg-amber-500/5">
+          <CardHeader className="pb-3">
+            <div className="flex items-start justify-between gap-4">
+              <div className="space-y-1">
+                <CardTitle className="text-sm flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                  <Lock className="h-4 w-4" />
+                  Save your webhook signing secret
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  This secret for{" "}
+                  <code className="font-mono">{newlyCreatedWebhook.url}</code>{" "}
+                  is shown only once. Copy it now before leaving this page.
+                </CardDescription>
+              </div>
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={dismissWebhookSecret}
+                className="text-xs"
+              >
+                Dismiss
+              </Button>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-0">
+            <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-background border">
+              <code className="text-xs font-mono break-all text-foreground">
+                {newlyCreatedWebhook.secret}
+              </code>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => copySecret(newlyCreatedWebhook.secret)}
+                className="gap-2 text-xs shrink-0"
+              >
+                <Copy className="h-3 w-3" />
+                Copy
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Active Webhooks List */}
       <Card className="bg-card/30 border-border/50">
         <CardHeader className="border-b">
@@ -589,22 +657,23 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
                             Signing Secret
                           </p>
                           <code className="text-xs font-mono text-foreground">
-                            {webhook.secret.substring(0, 12)}...
-                            {webhook.secret.substring(
-                              webhook.secret.length - 4,
-                            )}
+                            {webhook.secret
+                              ? `${webhook.secret.substring(0, 12)}...${webhook.secret.substring(webhook.secret.length - 4)}`
+                              : "•••••••••••• (hidden)"}
                           </code>
                         </div>
                       </div>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => copySecret(webhook.secret)}
-                        className="gap-2 text-xs"
-                      >
-                        <Copy className="h-3 w-3" />
-                        Copy
-                      </Button>
+                      {webhook.secret && (
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => copySecret(webhook.secret)}
+                          className="gap-2 text-xs"
+                        >
+                          <Copy className="h-3 w-3" />
+                          Copy
+                        </Button>
+                      )}
                     </div>
 
                     <div className="p-2 bg-amber-500/5 rounded border border-amber-500/20">
@@ -774,31 +843,36 @@ const ProjectWebhooksCard = ({ project, onUpdated }) => {
               copyable
               codeToCopy={`const crypto = require("crypto");
 
-function verifyWebhookSignature(payload, signature, secret) {
-  const hmac = crypto.createHmac("sha256", secret);
-  const digest = hmac.update(JSON.stringify(payload)).digest("hex");
-  
-  return crypto.timingSafeEqual(
-    Buffer.from(signature),
-    Buffer.from(digest)
-  );
+function verifyWebhookSignature(rawBody, signature, secret) {
+  if (!signature || typeof signature !== "string") return false;
+  const expected = crypto
+    .createHmac("sha256", secret)
+    .update(rawBody)
+    .digest("hex");
+
+  const sigBuf = Buffer.from(signature, "utf8");
+  const expBuf = Buffer.from(expected, "utf8");
+  if (sigBuf.length !== expBuf.length) return false;
+  return crypto.timingSafeEqual(sigBuf, expBuf);
 }
 
-// Usage in your endpoint
-app.post("/webhooks/authsphere", (req, res) => {
-  const signature = req.headers["x-authsphere-signature"];
-  const payload = req.body;
-  const secret = process.env.WEBHOOK_SECRET;
-  
-  if (!verifyWebhookSignature(payload, signature, secret)) {
-    return res.status(401).send("Invalid signature");
+// Mount express.raw({ type: "application/json" }) on this route
+app.post(
+  "/webhooks/authsphere",
+  express.raw({ type: "application/json" }),
+  (req, res) => {
+    const signature = req.headers["x-authsphere-signature"];
+    const secret = process.env.WEBHOOK_SECRET;
+
+    if (!verifyWebhookSignature(req.body, signature, secret)) {
+      return res.status(401).send("Invalid signature");
+    }
+
+    const payload = JSON.parse(req.body.toString("utf8"));
+    console.log("Event received:", payload.event);
+    res.status(200).send("OK");
   }
-  
-  // Process the webhook event
-  console.log("Event received:", payload.event);
-  
-  res.status(200).send("OK");
-});`}
+);`}
               className="max-w-none bg-black/90 backdrop-blur-xl border-white/10 shadow-2xl"
               startOnView={false}
             >

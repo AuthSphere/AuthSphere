@@ -1,6 +1,13 @@
 import crypto from "crypto";
 import Project from "../models/project.model.js";
 import logger from "./logger.js";
+import {
+  isObviouslyUnsafeWebhookUrl,
+  assertSafeWebhookUrl,
+} from "./security.js";
+
+const isCloudflareWorker =
+  typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
 
 /**
  * Sends a webhook notification to the registered URL
@@ -10,7 +17,8 @@ import logger from "./logger.js";
  */
 export const triggerWebhook = async (projectId, event, data) => {
   try {
-    const project = await Project.findById(projectId);
+    const project =
+      await Project.findById(projectId).select("+webhooks.secret");
     if (!project || !project.webhooks || project.webhooks.length === 0) return;
 
     const payload = {
@@ -26,6 +34,16 @@ export const triggerWebhook = async (projectId, event, data) => {
       .filter((webhook) => webhook.isActive && webhook.events.includes(event))
       .map(async (webhook) => {
         try {
+          if (isCloudflareWorker) {
+            if (isObviouslyUnsafeWebhookUrl(webhook.url)) {
+              throw new Error(
+                "Webhook URL targets a disallowed host or protocol",
+              );
+            }
+          } else {
+            await assertSafeWebhookUrl(webhook.url);
+          }
+
           // Generate signature
           const signature = crypto
             .createHmac("sha256", webhook.secret)

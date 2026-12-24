@@ -5,12 +5,20 @@ import { fileURLToPath } from "url";
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const targetPath = path.join(
-  __dirname,
-  "../node_modules/unenv/dist/runtime/npm/whatwg-url/index.mjs",
-);
+const candidates = [
+  path.join(
+    __dirname,
+    "../node_modules/unenv/dist/runtime/npm/whatwg-url/index.mjs",
+  ),
+  path.join(
+    __dirname,
+    "../../node_modules/unenv/dist/runtime/npm/whatwg-url/index.mjs",
+  ),
+];
 
-if (fs.existsSync(targetPath)) {
+const targetPath = candidates.find((p) => fs.existsSync(p));
+
+if (targetPath) {
   let content = fs.readFileSync(targetPath, "utf8");
   if (!content.includes("export default")) {
     content += `
@@ -31,7 +39,7 @@ export default {
 };
 `;
     fs.writeFileSync(targetPath, content);
-    console.log("Fixed unenv whatwg-url polyfill.");
+    console.log(`Fixed unenv whatwg-url polyfill at ${targetPath}`);
   } else {
     console.log("unenv whatwg-url polyfill already fixed.");
   }

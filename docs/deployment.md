@@ -2,64 +2,60 @@
 
 Guidelines for deploying AuthSphere to production environments.
 
-- Environment Variables
-- Database Setup (MongoDB)
-- Docker Swarm / Kubernetes
-- Reverse Proxy Configuration (Nginx/Traefik)
-
 ## Environment Variables
 
-Before deploying, ensure the following environment variables are configured in your `.env` file for the API Engine:
+Configure these environment variables for the backend (`backend/.env` or platform secrets):
 
 ```env
 PORT=8000
-MONGODB_URI=mongodb://user:pass@host:27017/authsphere
-JWT_PRIVATE_KEY="-----BEGIN RSA PRIVATE KEY-----\n..."
-JWT_PUBLIC_KEY="-----BEGIN PUBLIC KEY-----\n..."
-ENCRYPTION_KEY=32-byte-hex-string-for-aes-256-gcm
-ADMIN_API_KEY=your-secure-admin-key
+BASE_URL=https://your-api.example.com
+MONGODB_URI=mongodb+srv://user:pass@cluster.mongodb.net/authsphere
+CORS_ORIGIN=https://your-dashboard.example.com
+FRONTEND_URL=https://your-dashboard.example.com
+CLI_URL=http://localhost:5001
+
+ACCESS_TOKEN_SECRET=replace-with-64-byte-hex-secret
+ACCESS_TOKEN_EXPIRY=1d
+REFRESH_TOKEN_SECRET=replace-with-64-byte-hex-secret
+REFRESH_TOKEN_EXPIRY=10d
+# Optional: distinct secret for SDK end-user access tokens
+# (auto-derived via HMAC from ACCESS_TOKEN_SECRET if unset)
+SDK_ACCESS_TOKEN_SECRET=
+ENABLE_SWAGGER=false
+```
+
+See [`.env.example`](../.env.example) for OAuth provider and SMTP variables.
+
+For the frontend (`frontend/.env` or Docker build args):
+
+```env
+VITE_API_URL=https://your-api.example.com/api/v1
+VITE_BACKEND_URL=https://your-api.example.com
 ```
 
 ## Database Setup (MongoDB)
 
-AuthSphere requires a MongoDB instance (v5.0+ recommended). For production:
-- Ensure the database is secured with authentication.
-- Enable TLS/SSL for database connections.
-- It is highly recommended to use MongoDB Atlas for managed backups and scaling.
+AuthSphere requires MongoDB (v6/v7+ recommended):
 
-## Docker Swarm / Kubernetes
+- Enable authentication and TLS.
+- MongoDB Atlas is recommended for managed backups and scaling.
+- Before deploying the hashed-token changes over an existing database with active sessions/OTPs, run:
+  ```bash
+  node backend/scripts/migrate-hash-tokens.js --dry-run
+  node backend/scripts/migrate-hash-tokens.js
+  ```
 
-The provided `docker-compose.yml` is intended for local development. For production:
-- **Docker Swarm**: Use `docker stack deploy` with a `docker-compose.prod.yml` that includes resource limits and replicas.
-- **Kubernetes**: Create Deployments for the `backend` and `frontend`, and expose them via Services and an Ingress controller. Use Kubernetes Secrets to manage the environment variables.
+## Docker Compose
 
-## Reverse Proxy Configuration (Nginx/Traefik)
+The included `docker-compose.yml` runs MongoDB, the backend, and the Nginx-served frontend (which proxies `/api/` and `/socket.io/` to the backend):
 
-Place AuthSphere behind a reverse proxy to handle SSL termination.
-
-**Example Nginx Snippet for API Engine:**
-```nginx
-server {
-    listen 443 ssl;
-    server_name api.authsphere.example.com;
-
-    ssl_certificate /etc/letsencrypt/live/authsphere/fullchain.pem;
-    ssl_certificate_key /etc/letsencrypt/live/authsphere/privkey.pem;
-
-    location / {
-        proxy_pass http://localhost:8000;
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-    }
-
-    # WebSocket support for telemetry
-    location /socket.io/ {
-        proxy_pass http://localhost:8000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection "upgrade";
-    }
-}
+```bash
+docker-compose up --build
 ```
+
+- Dashboard: `http://localhost:3000`
+- Backend API: `http://localhost:8000`
+
+## Reverse Proxy (Nginx)
+
+When running behind Nginx/Traefik with TLS termination, forward `/api/`, `/auth/`, `/sdk/`, and WebSocket upgrades on `/socket.io/` to the backend service on port `8000`. Note that Socket.IO requires a persistent Node server rather than a serverless function runtime.

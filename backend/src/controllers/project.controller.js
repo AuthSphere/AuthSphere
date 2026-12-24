@@ -362,6 +362,10 @@ export const getConfiguredProviders = async (req, res) => {
         process.env.GITLAB_CLIENT_ID,
         process.env.GITLAB_CLIENT_SECRET,
       ),
+      bitbucket: getProviderStatus(
+        process.env.BITBUCKET_CLIENT_ID,
+        process.env.BITBUCKET_CLIENT_SECRET,
+      ),
       twitch: getProviderStatus(
         process.env.TWITCH_CLIENT_ID,
         process.env.TWITCH_CLIENT_SECRET,
@@ -370,45 +374,9 @@ export const getConfiguredProviders = async (req, res) => {
         process.env.MICROSOFT_CLIENT_ID,
         process.env.MICROSOFT_CLIENT_SECRET,
       ),
-      facebook: getProviderStatus(
-        process.env.FACEBOOK_CLIENT_ID,
-        process.env.FACEBOOK_CLIENT_SECRET,
-      ),
-      twitter: getProviderStatus(
-        process.env.TWITTER_CLIENT_ID,
-        process.env.TWITTER_CLIENT_SECRET,
-      ),
-      slack: getProviderStatus(
-        process.env.SLACK_CLIENT_ID,
-        process.env.SLACK_CLIENT_SECRET,
-      ),
-      apple: getProviderStatus(
-        process.env.APPLE_CLIENT_ID,
-        process.env.APPLE_CLIENT_SECRET,
-      ),
-      spotify: getProviderStatus(
-        process.env.SPOTIFY_CLIENT_ID,
-        process.env.SPOTIFY_CLIENT_SECRET,
-      ),
-      reddit: getProviderStatus(
-        process.env.REDDIT_CLIENT_ID,
-        process.env.REDDIT_CLIENT_SECRET,
-      ),
       linkedin: getProviderStatus(
         process.env.LINKEDIN_CLIENT_ID,
         process.env.LINKEDIN_CLIENT_SECRET,
-      ),
-      hubspot: getProviderStatus(
-        process.env.HUBSPOT_CLIENT_ID,
-        process.env.HUBSPOT_CLIENT_SECRET,
-      ),
-      instagram: getProviderStatus(
-        process.env.INSTAGRAM_CLIENT_ID,
-        process.env.INSTAGRAM_CLIENT_SECRET,
-      ),
-      pinterest: getProviderStatus(
-        process.env.PINTEREST_CLIENT_ID,
-        process.env.PINTEREST_CLIENT_SECRET,
       ),
     };
 
@@ -486,13 +454,13 @@ export const addWebhook = async (req, res) => {
         .json({ success: false, message: "URL and events are required" });
     }
 
-    const project = await projectService.addWebhook(
+    const result = await projectService.addWebhook(
       projectId,
       developerId,
       req.body,
     );
 
-    if (!project) {
+    if (!result) {
       return res
         .status(404)
         .json({ success: false, message: "Project not found" });
@@ -501,7 +469,7 @@ export const addWebhook = async (req, res) => {
     return res.status(201).json({
       success: true,
       message: "Webhook added successfully",
-      data: project.webhooks[project.webhooks.length - 1],
+      data: result.webhook,
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: error.message });
@@ -545,7 +513,13 @@ export const testWebhook = async (req, res) => {
         .json({ success: false, message: "Event required" });
     }
 
-    const project = await projectService.getProject(projectId, developerId);
+    const Project = (await import("../models/project.model.js")).default;
+    const project = await Project.findOne({
+      _id: projectId,
+      developer: developerId,
+    })
+      .select("+webhooks.secret")
+      .lean();
 
     if (!project) {
       return res
@@ -553,13 +527,32 @@ export const testWebhook = async (req, res) => {
         .json({ success: false, message: "Project not found" });
     }
 
-    // Find webhook
-    // Project model likely has webhooks array.
-    const webhook = project.webhooks.id(webhookId);
+    const webhook = (project.webhooks || []).find(
+      (w) => String(w._id) === String(webhookId),
+    );
     if (!webhook) {
       return res
         .status(404)
         .json({ success: false, message: "Webhook not found" });
+    }
+
+    const isCloudflareWorker =
+      typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
+    const { isObviouslyUnsafeWebhookUrl, assertSafeWebhookUrl } =
+      await import("../utils/security.js");
+    try {
+      if (isCloudflareWorker) {
+        if (isObviouslyUnsafeWebhookUrl(webhook.url)) {
+          throw new Error("Webhook URL targets a disallowed host or protocol");
+        }
+      } else {
+        await assertSafeWebhookUrl(webhook.url);
+      }
+    } catch (ssrfErr) {
+      return res.status(400).json({
+        success: false,
+        message: ssrfErr.message,
+      });
     }
 
     const mockPayload = {

@@ -1,18 +1,20 @@
 import express from "express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import compression from "compression";
 import crypto from "crypto";
 import hpp from "hpp";
 import morgan from "morgan";
+import mongoSanitize from "express-mongo-sanitize";
 
 import logger, { stream } from "./utils/logger.js";
 import { handleError } from "./utils/AppError.js";
 import { globalLimiter } from "./middlewares/rateLimiter.js";
-import { conf } from "./configs/env.js";
 import { swaggerDocs } from "./configs/swagger.js";
-import routes from "./routes/index.js";
-import homeHandler from "./home.js";
+import { buildAllowedOrigins } from "./utils/security.js";
 import { acquireDB } from "./database/connectDB.js";
+import routes from "./routes/index.js"; // centralized routes
+import homeHandler from "./home.js";
 
 const app = express();
 
@@ -55,6 +57,10 @@ app.use(async (req, res, next) => {
 });
 // ─────────────────────────────────────────────────────────────────────────────
 
+// --- Performance & Traceability ---
+if (!isCloudflareWorker) {
+  app.use(compression());
+}
 app.use((req, res, next) => {
   try {
     req.id = crypto.randomUUID?.() || Date.now().toString();
@@ -78,14 +84,12 @@ app.use((req, res, next) => {
   }
 });
 
-// Use Morgan with Winston stream in Node.js environments only
-// Morgan uses `new Function()` which is forbidden in Cloudflare Workers
+// Use Morgan with Winston stream in Node.js only (Morgan uses `new Function()`)
 if (!isCloudflareWorker) {
   const morganFormat =
     process.env.NODE_ENV === "production" ? "combined" : "dev";
   app.use(morgan(morganFormat, { stream }));
 } else {
-  // Simple logger for Cloudflare Workers
   app.use((req, res, next) => {
     const start = Date.now();
     res.on("finish", () => {
@@ -104,30 +108,27 @@ if (!isCloudflareWorker) {
 // by the sdkCors middleware mounted on the /sdk router itself.
 // All other routes use the server allowlist below.
 
-const buildAllowedOrigins = () => {
-  const raw = [
-    ...(conf.corsOrigin ? conf.corsOrigin.split(",") : []),
-    conf.frontendUrl,
-    conf.cliUrl,
-  ]
-    .map((o) => (o || "").trim())
-    .filter(Boolean);
-  return [...new Set(raw)];
-};
-
-// SDK_CORS_BYPASS_RE matches /sdk and any sub-path e.g. /sdk/token
 const SDK_PATH_RE = /^\/sdk(\/|$)/;
 
 app.use((req, res, next) => {
   const origin = req.headers.origin;
 
-  // ── SDK routes: skip server allowlist, sdkCors handles it in the router ──
+  // ── SDK routes: let sdkCors enforce per-project allowedOrigins, while still
+  // setting safe baseline CORS headers so errors raised before sdkCors
+  // (e.g. authLimiter 429 or JSON parse 400) remain readable by browsers. ──
   if (SDK_PATH_RE.test(req.path)) {
-    // Still need to set a permissive CORS header for pre-flight so the browser
-    // doesn't drop the request before it reaches the /sdk router.
     if (origin) {
-      res.setHeader("Access-Control-Allow-Origin", origin);
-      res.setHeader("Access-Control-Allow-Credentials", "true");
+      const allowedOrigins = buildAllowedOrigins();
+      const isLocalDevOrigin =
+        process.env.NODE_ENV !== "production" &&
+        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+      if (allowedOrigins.includes(origin) || isLocalDevOrigin) {
+        res.setHeader("Access-Control-Allow-Origin", origin);
+        res.setHeader("Access-Control-Allow-Credentials", "true");
+        res.setHeader("Vary", "Origin");
+      } else {
+        res.setHeader("Access-Control-Allow-Origin", "*");
+      }
       res.setHeader(
         "Access-Control-Allow-Methods",
         "GET,POST,PUT,DELETE,PATCH,OPTIONS",
@@ -136,35 +137,19 @@ app.use((req, res, next) => {
         "Access-Control-Allow-Headers",
         "Content-Type, Authorization, X-Requested-With, X-Public-Key",
       );
-      res.setHeader("Vary", "Origin");
     }
-    // Don't short-circuit OPTIONS here — let sdkCors do the project check
     return next();
   }
 
   // ── All other routes: enforce the server allowlist ──
   if (!origin) return next(); // server-to-server / curl
 
-  if (conf.corsOrigin === "*" || process.env.NODE_ENV !== "production") {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Credentials", "true");
-    res.setHeader("Vary", "Origin");
-    if (req.method === "OPTIONS") {
-      res.setHeader(
-        "Access-Control-Allow-Methods",
-        "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-      );
-      res.setHeader(
-        "Access-Control-Allow-Headers",
-        "Content-Type, Authorization, X-Requested-With",
-      );
-      return res.sendStatus(204);
-    }
-    return next();
-  }
-
   const allowedOrigins = buildAllowedOrigins();
-  if (allowedOrigins.includes(origin)) {
+  const isLocalDevOrigin =
+    process.env.NODE_ENV !== "production" &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+
+  if (allowedOrigins.includes(origin) || isLocalDevOrigin) {
     res.setHeader("Access-Control-Allow-Origin", origin);
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Vary", "Origin");
@@ -202,16 +187,32 @@ app.use(
     contentSecurityPolicy: {
       directives: {
         defaultSrc: ["'self'"],
-        scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com"],
+        scriptSrc: ["'self'", "https://cdn.tailwindcss.com"],
         styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"],
         imgSrc: ["'self'", "data:", "https:"],
         fontSrc: ["'self'", "https://fonts.gstatic.com"],
         connectSrc: ["'self'", "https:"],
+        objectSrc: ["'none'"],
+        baseUri: ["'self'"],
+        frameAncestors: ["'none'"],
       },
     },
   }),
 );
-// app.use(mongoSanitize()); // Now after body parsers
+// Express 5 compatibility: req.query is a getter-only property on the prototype.
+// Redefining it on the request instance makes it writable so express-mongo-sanitize can modify it.
+app.use((req, res, next) => {
+  if (req.query) {
+    Object.defineProperty(req, "query", {
+      value: { ...req.query },
+      writable: true,
+      enumerable: true,
+      configurable: true,
+    });
+  }
+  next();
+});
+app.use(mongoSanitize());
 app.use(hpp());
 
 // --- Global Rate Limiting ---

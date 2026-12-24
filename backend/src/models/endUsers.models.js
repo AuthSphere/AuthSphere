@@ -26,8 +26,9 @@ const endUserSchema = new mongoose.Schema(
       default: "user",
     },
     isVerified: { type: Boolean, default: false },
-    verificationOTP: { type: String },
-    verificationOTPExpiry: { type: Date },
+    verificationOTP: { type: String, select: false },
+    verificationOTPExpiry: { type: Date, select: false },
+    verificationOTPAttempts: { type: Number, default: 0, select: false },
     projectId: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Project",

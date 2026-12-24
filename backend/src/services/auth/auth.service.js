@@ -7,8 +7,10 @@ import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { parseUserAgent } from "../../utils/userAgentParser.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
-import bcrypt from "bcryptjs";
-
+import { hashToken, parseExpiryToMs } from "../../utils/security.js";
+import { conf } from "../../configs/env.js";
+import { AppError } from "../../utils/AppError.js";
+import crypto from "crypto";
 
 class AuthService {
   /**
@@ -16,7 +18,23 @@ class AuthService {
    */
   async handleSocialAuth(req, userData, context = {}) {
     const { sdkRequest, cli } = context;
-    console.log("[Social Auth] 1. Started — provider:", userData.provider, "| email:", userData.email, "| sdkRequest:", !!sdkRequest);
+
+    if (!userData?.email || typeof userData.email !== "string") {
+      throw new AppError(
+        "Email address is required from identity provider",
+        400,
+      );
+    }
+
+    if (userData.emailVerified === false) {
+      throw new AppError(
+        "Email address must be verified with the identity provider",
+        403,
+      );
+    }
+
+    const normalizedEmail = userData.email.toLowerCase().trim();
+    userData = { ...userData, email: normalizedEmail };
 
     // ---------- SDK FLOW ----------
     if (sdkRequest) {
@@ -24,23 +42,16 @@ class AuthService {
     }
 
     // ---------- REGULAR DEVELOPER LOGIN ----------
-    console.log("[Social Auth] 2. Looking up developer by email...");
-    console.log("[Social Auth] 2A. Before database query");
     let developer = await Developer.findOne({ email: userData.email });
-    console.log("[Social Auth] 2B. Database query completed", !!developer);
-    console.log("[Social Auth] 3. Developer lookup done — found:", !!developer);
 
     if (!developer) {
       let baseUsername = userData.username || userData.email.split("@")[0];
       let username = baseUsername;
 
-      console.log("[Social Auth] 4. Checking username uniqueness...");
       while (await Developer.findOne({ username })) {
         username = baseUsername + Math.floor(Math.random() * 10000);
       }
-      console.log("[Social Auth] 5. Username resolved:", username);
 
-      console.log("[Social Auth] 6. Creating new developer...");
       developer = await Developer.create({
         email: userData.email,
         username,
@@ -48,11 +59,8 @@ class AuthService {
         provider: userData.provider,
         providerId: userData.providerId,
       });
-      console.log("[Social Auth] 7. Developer created:", developer._id.toString());
 
-      // 🔥 Fire-and-forget — audit log must NOT block the auth response
-      console.log("[Social Auth] 8. Firing ACCOUNT_CREATED log (non-blocking)...");
-      logEvent({
+      await logEvent({
         developerId: developer._id,
         action: "ACCOUNT_CREATED",
         description: `New developer account created via ${userData.provider}. Welcome to AuthSphere!`,
@@ -61,94 +69,68 @@ class AuthService {
           ip: req.ip,
           userAgent: req.headers["user-agent"],
         },
-      }).catch((err) =>
-        console.error("[Social Auth] ACCOUNT_CREATED logEvent failed:", err.message),
-      );
+      });
     } else {
       developer.picture = userData.picture || developer.picture;
       developer.username = userData.username || developer.username;
-      console.log("[Social Auth] 4. Saving updated developer picture/username...");
       await developer.save();
-      console.log("[Social Auth] 5. Developer updated.");
     }
 
-    // ── CRITICAL PATH: generate tokens and persist refreshToken ──────────────
-    console.log("[Social Auth] 10. Generating tokens...");
     const accessToken = generateAccessToken(developer._id);
     const refreshToken = generateRefreshToken(developer._id);
-    console.log("[Social Auth] 11. Tokens generated.");
+    const hashedRefresh = hashToken(refreshToken);
 
-    developer.refreshToken = refreshToken;
-    console.log("[Social Auth] 12. Saving refreshToken to developer...");
+    developer.refreshToken = hashedRefresh;
     await developer.save({ validateBeforeSave: false });
-    console.log("[Social Auth] 13. refreshToken saved — critical path done.");
-    // ─────────────────────────────────────────────────────────────────────────
 
-    // ---------- SESSION & AUDIT (non-blocking, best-effort) ----------
+    // ---------- CREATE SESSION RECORD ----------
     const userAgent = req.headers["user-agent"] || "";
     const ipAddress =
-      req.ip || req.headers["x-forwarded-for"] || req.socket?.remoteAddress;
-    console.log("[Social Auth] 14. Firing session + audit log (non-blocking)...");
+      req.ip || req.headers["x-forwarded-for"] || req.socket.remoteAddress;
 
-    // Resolve geo location then create session & log — all fire-and-forget
-    Promise.resolve()
-      .then(async () => {
-        let location = { city: "Unknown", country: "Unknown", countryCode: "???" };
+    let location = { city: "Unknown", country: "Unknown", countryCode: "???" };
+    try {
+      const geoRes = await fetch(
+        `https://ipapi.co/${encodeURIComponent(ipAddress)}/json/`,
+        { signal: AbortSignal.timeout(4000) },
+      ).catch(() => null);
+      const geoData = geoRes?.ok ? await geoRes.json().catch(() => null) : null;
+      if (geoData && !geoData.error) {
+        location = {
+          city: geoData.city,
+          country: geoData.country_name,
+          countryCode: geoData.country_code,
+        };
+      }
+    } catch (geoError) {
+      console.error("Geo lookup failed in social auth:", geoError.message);
+    }
 
-        const isPrivateIP =
-          !ipAddress ||
-          ipAddress === "::1" ||
-          ipAddress === "127.0.0.1" ||
-          ipAddress === "localhost" ||
-          ipAddress.startsWith("192.168.") ||
-          ipAddress.startsWith("10.") ||
-          ipAddress.startsWith("172.");
+    await DeveloperSession.create({
+      developer: developer._id,
+      refreshToken: hashedRefresh,
+      ipAddress: ipAddress,
+      userAgent: userAgent,
+      deviceInfo: parseUserAgent(userAgent),
+      location: location,
+      expiresAt: new Date(
+        Date.now() +
+          parseExpiryToMs(conf.refreshTokenExpiry, 10 * 24 * 60 * 60 * 1000),
+      ),
+    });
 
-        if (!isPrivateIP) {
-          try {
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 3000);
-            const geoResponse = await fetch(
-              `https://ipapi.co/${ipAddress}/json/`,
-              { signal: controller.signal },
-            )
-              .then((res) => res.json())
-              .catch(() => null)
-              .finally(() => clearTimeout(timeoutId));
+    await logEvent({
+      developerId: developer._id,
+      action: "DEVELOPER_LOGIN",
+      description: `Successful login via ${userData.provider || "Social Auth"} from ${location?.city || "unknown location"}.`,
+      category: "security",
+      metadata: {
+        ip: ipAddress,
+        userAgent: userAgent,
+        details: { location },
+      },
+    });
 
-            if (geoResponse && !geoResponse.error) {
-              location = {
-                city: geoResponse.city,
-                country: geoResponse.country_name,
-                countryCode: geoResponse.country_code,
-              };
-            }
-          } catch (_) { /* geo failure is non-fatal */ }
-        }
-
-        await DeveloperSession.create({
-          developer: developer._id,
-          refreshToken,
-          ipAddress,
-          userAgent,
-          deviceInfo: parseUserAgent(userAgent),
-          location,
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        });
-
-        await logEvent({
-          developerId: developer._id,
-          action: "DEVELOPER_LOGIN",
-          description: `Successful login via ${userData.provider || "Social Auth"} from ${location?.city || "unknown location"}.`,
-          category: "security",
-          metadata: { ip: ipAddress, userAgent, details: { location } },
-        });
-      })
-      .catch((err) =>
-        console.error("[Social Auth] Background session/log failed:", err.message),
-      );
-
-    console.log("[Social Auth] 22. Done — returning tokens.");
     return { developer, accessToken, refreshToken, cli };
   }
 
@@ -175,10 +157,8 @@ class AuthService {
     }
 
     if (!endUser) {
-      const randomPassword = await bcrypt.hash(
-        Math.random().toString(36) + Date.now(),
-        10,
-      );
+      // Pre-save hook hashes this random secret once
+      const randomPassword = crypto.randomBytes(32).toString("hex");
       let baseUsername = userData.username || userData.email.split("@")[0];
       let username = baseUsername;
 

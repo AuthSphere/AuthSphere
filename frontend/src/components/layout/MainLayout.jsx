@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
+import { Outlet } from "react-router-dom";
 import Navbar from "@/components/layout/Navbar";
 import Footer from "@/components/layout/Footer";
-import { FlickeringGrid } from "@/components/ui/flickering-grid";
 import { WifiOff } from "lucide-react";
 
 const MainLayout = ({ children, showNavAndFooter = true }) => {
@@ -23,31 +23,19 @@ const MainLayout = ({ children, showNavAndFooter = true }) => {
   return (
     <div className="min-h-screen flex flex-col relative z-0 overflow-hidden bg-background font-sans">
       {isOffline && (
-        <div className="fixed top-0 left-0 right-0 z-100 bg-destructive text-destructive-foreground py-1 text-center text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2">
+        <div className="fixed top-0 left-0 right-0 z-50 bg-destructive text-destructive-foreground py-1 text-center text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2">
           <WifiOff className="h-3 w-3" />
           Offline Mode - Using Cached Data
         </div>
       )}
-      {/* Background Flickering Grid */}
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-20 dark:opacity-40 mask-[radial-gradient(ellipse_at_center,black,transparent_80%)]">
-        <FlickeringGrid
-          className="w-full h-full"
-          squareSize={4}
-          gridGap={6}
-          color="#6366f1"
-          maxOpacity={0.5}
-          flickerChance={0.1}
-        />
-      </div>
+
+      {/* High-performance static grid background (0 CPU/GPU animation overhead) */}
+      <div className="fixed inset-0 z-0 pointer-events-none opacity-25 dark:opacity-35 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.15)_1px,transparent_1px)] bg-size-[24px_24px] mask-[radial-gradient(ellipse_at_center,black_40%,transparent_85%)]" />
 
       <div className="relative z-10 flex flex-col min-h-screen bg-transparent">
         {showNavAndFooter && <Navbar />}
-        <main className="flex-1 pb-20 md:pb-0">{children}</main>
-        {showNavAndFooter && (
-          <>
-            <Footer />
-          </>
-        )}
+        <main className="flex-1 pb-20 md:pb-0">{children || <Outlet />}</main>
+        {showNavAndFooter && <Footer />}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@
 
 /**
  * @swagger
- * /developer/register:
+ * /api/v1/developers/register:
  *   post:
  *     summary: Register a new developer
  *     tags: [Developer]
@@ -39,7 +39,7 @@
 
 /**
  * @swagger
- * /developer/login:
+ * /api/v1/developers/login:
  *   post:
  *     summary: Login for developers
  *     tags: [Developer]
@@ -73,7 +73,7 @@
 
 /**
  * @swagger
- * /developer/me:
+ * /api/v1/developers/me:
  *   get:
  *     summary: Get current developer profile
  *     tags: [Developer]
@@ -88,7 +88,7 @@
 
 /**
  * @swagger
- * /developer/logout:
+ * /api/v1/developers/logout:
  *   post:
  *     summary: Logout developer
  *     tags: [Developer]

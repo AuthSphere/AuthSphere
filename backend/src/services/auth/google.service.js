@@ -1,21 +1,22 @@
 import { conf } from "../../configs/env.js";
-// import redisService from "../core/redis.service.js";
+import { AppError } from "../../utils/AppError.js";
+import redisService from "../core/redis.service.js";
+import logger from "../../utils/logger.js";
 
 /**
  * Returns Google OAuth 2.0 authorization URL
- * @param {object} context
- * @param {"dev" | "sdk" | "cli"} context.type
- * @param {string} [context.sdk_request]
  */
-export function getGoogleAuthURL(context = { type: "dev" }) {
-  let state = "dev";
+export function getGoogleAuthURL(context = { type: "dev" }, customState) {
+  let state = customState || "dev";
 
-  if (context.type === "sdk" && context.sdk_request) {
-    state = `sdk:${context.sdk_request}`;
-  }
+  if (!customState) {
+    if (context.type === "sdk" && context.sdk_request) {
+      state = `sdk:${context.sdk_request}`;
+    }
 
-  if (context.type === "cli") {
-    state = "cli";
+    if (context.type === "cli") {
+      state = "cli";
+    }
   }
 
   const params = new URLSearchParams({
@@ -25,7 +26,7 @@ export function getGoogleAuthURL(context = { type: "dev" }) {
     scope: "openid email profile",
     access_type: "offline",
     prompt: "consent",
-    state, // 🔥 REQUIRED
+    state,
   });
 
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
@@ -33,51 +34,29 @@ export function getGoogleAuthURL(context = { type: "dev" }) {
 
 /**
  * Exchanges authorization code for access token and fetches user info
- * @param {string} code - Authorization code from Google
- * @returns {Promise<object>} - Google user info (sub, email, name, picture)
  */
 export async function getGoogleUser(code) {
-  console.log("[Google OAuth] Step 1: getGoogleUser called, code present:", !!code);
-  if (!code) throw new Error("No code provided from Google callback");
+  if (!code) throw new AppError("No code provided from Google callback", 400);
 
-  // ── Atomic Deduplication Guard (NX = set-if-not-exists) ──────────────────
-  // Google authorization codes are single-use. On Vercel (serverless),
-  // the edge network can deliver the callback URL twice nearly simultaneously
-  // (duplicate HTTP requests). We do an atomic SET NX to claim the code;
-  // if it returns null, another instance already claimed it → abort.
-  // const codeKey = `oauth:google:code:${code.substring(0, 32)}`;
-  // try {
-  //   const client = redisService.client;
-  //   if (client) {
-  //     const claimed = await client.set(codeKey, "1", "EX", 120, "NX");
-  //     if (claimed === null) {
-  //       console.warn(
-  //         "[Google OAuth] Duplicate callback detected — code already claimed.",
-  //       );
-  //       throw new Error("DUPLICATE_CALLBACK");
-  //     }
-  //   }
-  // } catch (guardErr) {
-  //   if (guardErr.message === "DUPLICATE_CALLBACK") throw guardErr;
-  //   // Redis unavailable: log and proceed (auth unblocked, but no dedup protection)
-  //   console.warn(
-  //     "[Google OAuth] Dedup guard skipped (Redis unavailable):",
-  //     guardErr.message,
-  //   );
-  // }
-  // ─────────────────────────────────────────────────────────────────────────
-
-  // Only log credential debug info in non-production environments
-  if (process.env.NODE_ENV !== "production") {
-    console.log("[Google OAuth] Exchanging code:", {
-      client_id: conf.GOOGLE_CLIENT_ID,
-      redirect_uri: conf.GOOGLE_REDIRECT_URI,
-      code_received: !!code,
-    });
+  // Atomic Deduplication Guard
+  const codeKey = `oauth:google:code:${code.substring(0, 32)}`;
+  try {
+    const client = redisService.client;
+    if (client) {
+      const claimed = await client.set(codeKey, "1", "EX", 120, "NX");
+      if (claimed === null) {
+        throw new AppError("DUPLICATE_CALLBACK", 409);
+      }
+    }
+  } catch (guardErr) {
+    if (guardErr.message === "DUPLICATE_CALLBACK") throw guardErr;
+    logger.warn(
+      "[Google OAuth] Dedup guard skipped (Redis unavailable):",
+      guardErr.message,
+    );
   }
 
   // Exchange authorization code for access token
-  console.log("[Google OAuth] Step 2: Starting token exchange with Google...");
   const params = new URLSearchParams({
     client_id: conf.GOOGLE_CLIENT_ID,
     client_secret: conf.GOOGLE_CLIENT_SECRET,
@@ -88,83 +67,58 @@ export async function getGoogleUser(code) {
 
   let tokenData;
   try {
-    const tokenController = new AbortController();
-    const tokenTimeout = setTimeout(() => tokenController.abort(), 10_000);
-
-    console.log("[Google OAuth] Step 3: Sending POST to oauth2.googleapis.com/token...");
     const tokenRes = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
       headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: params.toString(),
-      cache: "no-store",
-      signal: tokenController.signal,
-    }).finally(() => clearTimeout(tokenTimeout));
-
-    console.log("[Google OAuth] Step 4: Token response received, status:", tokenRes.status);
-    const data = await tokenRes.json();
+      signal: AbortSignal.timeout(10_000),
+    });
+    const data = await tokenRes.json().catch(() => ({}));
     if (!tokenRes.ok) {
-      throw { response: { data } };
+      logger.error("[Google OAuth] Token exchange failed:", data);
+      throw new AppError(
+        data?.error === "invalid_grant"
+          ? "INVALID_GRANT"
+          : "TOKEN_EXCHANGE_FAILED",
+        502,
+      );
     }
     tokenData = data;
-    console.log("[Google OAuth] Step 5: Token exchange successful, access_token present:", !!tokenData.access_token);
   } catch (err) {
-    const googleError = err.response?.data?.error;
-    console.error(
-      "[Google OAuth] Token exchange failed:",
-      err.response?.data || err.message,
-    );
-    throw new Error(
-      googleError === "invalid_grant"
-        ? "INVALID_GRANT"
-        : "TOKEN_EXCHANGE_FAILED",
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Google OAuth] Token exchange failed:", err.message);
+    throw new AppError("TOKEN_EXCHANGE_FAILED", 502);
   }
 
   if (!tokenData.access_token) {
-    console.error("[Google OAuth] No access_token in response:", tokenData);
-    throw new Error("TOKEN_EXCHANGE_FAILED");
+    throw new AppError("TOKEN_EXCHANGE_FAILED", 502);
   }
 
   // Fetch user profile via OIDC userinfo endpoint
-  console.log("[Google OAuth] Step 6: Starting userinfo fetch...");
   let userData;
   try {
-    const userController = new AbortController();
-    const userTimeout = setTimeout(() => userController.abort(), 10_000);
-
-    console.log("[Google OAuth] Step 7: Sending GET to googleapis.com/oauth2/v3/userinfo...");
     const userRes = await fetch(
       "https://www.googleapis.com/oauth2/v3/userinfo",
       {
         headers: { Authorization: `Bearer ${tokenData.access_token}` },
-        cache: "no-store",
-        signal: userController.signal,
+        signal: AbortSignal.timeout(10_000),
       },
-    ).finally(() => clearTimeout(userTimeout));
-
-    console.log("[Google OAuth] Step 8: Userinfo response received, status:", userRes.status);
-    const data = await userRes.json();
+    );
+    const data = await userRes.json().catch(() => ({}));
     if (!userRes.ok) {
-      throw { response: { data } };
+      logger.error("[Google OAuth] Userinfo fetch failed:", data);
+      throw new AppError("USERINFO_FETCH_FAILED", 502);
     }
     userData = data;
-    console.log("[Google OAuth] Step 9: Userinfo fetched, email:", userData?.email);
   } catch (err) {
-    console.error(
-      "[Google OAuth] Userinfo fetch failed:",
-      err.response?.data || err.message,
-    );
-    throw new Error("USERINFO_FETCH_FAILED");
+    if (err instanceof AppError) throw err;
+    logger.error("[Google OAuth] Userinfo fetch failed:", err.message);
+    throw new AppError("USERINFO_FETCH_FAILED", 502);
   }
 
   if (!userData?.sub || !userData?.email) {
-    console.error(
-      "[Google OAuth] Invalid user data (missing sub/email):",
-      userData,
-    );
-    throw new Error("USERINFO_INVALID");
+    throw new AppError("USERINFO_INVALID", 502);
   }
 
-  console.log("[Google OAuth] Step 10: All done, returning user:", { sub: userData.sub, email: userData.email });
-  return userData; // { sub, email, name, picture, ... }
+  return userData;
 }

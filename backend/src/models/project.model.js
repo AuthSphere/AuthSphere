@@ -4,7 +4,13 @@ const projectSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     publicKey: { type: String, required: true, unique: true, trim: true },
-    privateKey: { type: String, required: true, unique: true, trim: true },
+    privateKey: {
+      type: String,
+      required: true,
+      unique: true,
+      trim: true,
+      select: false,
+    },
     developer: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Developer",
@@ -75,7 +81,7 @@ const projectSchema = new mongoose.Schema(
             ],
           },
         ],
-        secret: { type: String, required: true },
+        secret: { type: String, required: true, select: false },
         isActive: { type: Boolean, default: true },
         createdAt: { type: Date, default: Date.now },
       },
@@ -88,6 +94,14 @@ const projectSchema = new mongoose.Schema(
 projectSchema.methods.toJSON = function () {
   const obj = this.toObject();
   delete obj.privateKey;
+  if (Array.isArray(obj.webhooks)) {
+    obj.webhooks = obj.webhooks.map((w) => {
+      if (!w || typeof w !== "object") return w;
+      const copy = { ...w };
+      delete copy.secret;
+      return copy;
+    });
+  }
   return obj;
 };
 

@@ -17,7 +17,7 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "module",
   "dependencies": {
     "axios": "^1.13.2",
@@ -51,5 +51,8 @@
     "nodemon": "3",
     "prettier": "^3.9.6",
     "wrangler": "^4.129.0"
+  },
+  "allowScripts": {
+    "@scarf/scarf": false
   }
 }

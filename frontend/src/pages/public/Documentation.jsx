@@ -1,5 +1,5 @@
-import React, { useState, useEffect } from "react";
-import { Link } from "react-router-dom";
+import React, { useState } from "react";
+import { Link, useLocation, useNavigate } from "react-router-dom";
 import {
   BookOpen,
   Zap,
@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 
 import useAuthStore from "@/store/authStore";
-import { getProjects } from "@/api/ProjectAPI";
+import { useProjects } from "@/hooks/useProjects";
 
 // Documentation Components
 import DocsHeader from "@/components/documentation/DocsHeader";
@@ -38,27 +38,15 @@ import ErrorHandling from "@/components/documentation/sections/ErrorHandling";
 
 const Documentation = () => {
   const { user } = useAuthStore();
-  const [activeSection, setActiveSection] = useState("introduction");
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
-  const [projects, setProjects] = useState([]);
-  const [selectedProject, setSelectedProject] = useState(null);
+  const location = useLocation();
+  const navigate = useNavigate();
 
-  useEffect(() => {
-    if (user) {
-      const fetchProjects = async () => {
-        try {
-          const res = await getProjects();
-          if (res.success && res.data.length > 0) {
-            setProjects(res.data);
-            setSelectedProject(res.data[0]);
-          }
-        } catch (error) {
-          console.error("Failed to fetch projects for docs", error);
-        }
-      };
-      fetchProjects();
-    }
-  }, [user]);
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const { data: projects = [] } = useProjects({ enabled: Boolean(user) });
+  const [selectedProjectId, setSelectedProjectId] = useState(null);
+
+  const selectedProject =
+    projects.find((p) => p._id === selectedProjectId) || projects[0] || null;
 
   const sections = [
     {
@@ -124,8 +112,14 @@ const Documentation = () => {
     },
   ];
 
+  const currentHash = location.hash ? location.hash.replace("#", "") : "";
+  const validSectionIds = sections.map((s) => s.id);
+  const activeSection = validSectionIds.includes(currentHash)
+    ? currentHash
+    : "introduction";
+
   const navigateTo = (id) => {
-    setActiveSection(id);
+    navigate(`/docs#${id}`);
     setIsSidebarOpen(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
@@ -141,7 +135,12 @@ const Documentation = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
+      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
+        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
+        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/40 dark:to-black/60" />
+      </div>
+
       <DocsHeader
         sections={sections}
         activeSection={activeSection}
@@ -149,7 +148,7 @@ const Documentation = () => {
         setIsSidebarOpen={setIsSidebarOpen}
       />
 
-      <div className="w-[90vw] mx-auto flex">
+      <div className="max-w-7xl mx-auto flex items-start">
         <DocsSidebar
           sections={sections}
           activeSection={activeSection}
@@ -157,31 +156,33 @@ const Documentation = () => {
           isOpen={isSidebarOpen}
         />
 
-        <main className="flex-1 px-6 md:px-12 py-12 min-w-0">
+        <main className="flex-1 px-4 sm:px-8 lg:px-12 py-8 min-w-0">
           <DocsProjectSelector
             user={user}
             projects={projects}
             selectedProject={selectedProject}
-            onSelectProject={(val) =>
-              setSelectedProject(projects.find((p) => p._id === val))
-            }
+            onSelectProject={(val) => setSelectedProjectId(val)}
           />
 
-          {/* Render Active Section */}
-          <ActiveComponent {...projectProps} />
+          {/* Render Active Section Content */}
+          <div className="rounded-xl border border-border bg-card p-6 sm:p-8 shadow-xs">
+            <ActiveComponent {...projectProps} />
+          </div>
 
-          {/* Navigation Buttons */}
-          <div className="mt-20 pt-10 border-t grid grid-cols-1 sm:grid-cols-2 gap-4">
+          {/* Navigation Controls */}
+          <div className="mt-8 pt-6 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
             {prevSection ? (
               <button
                 onClick={() => navigateTo(prevSection.id)}
-                className="flex flex-col items-start p-6 rounded-2xl border bg-card hover:border-primary/50 hover:shadow-md transition-all text-left group"
+                className="flex flex-col items-start p-4 rounded-xl border border-border bg-card hover:border-foreground/40 transition-all text-left group cursor-pointer shadow-xs"
               >
-                <span className="text-xs font-bold text-muted-foreground uppercase mb-2 flex items-center gap-1.5">
-                  <ArrowLeft className="h-3.5 w-3.5 group-hover:-translate-x-1 transition-transform" />{" "}
-                  Previous
+                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1.5">
+                  <ArrowLeft className="h-3 w-3 group-hover:-translate-x-1 transition-transform" />
+                  PREVIOUS SECTION
                 </span>
-                <span className="font-bold text-lg">{prevSection.title}</span>
+                <span className="font-mono text-xs font-bold text-foreground">
+                  {prevSection.title}
+                </span>
               </button>
             ) : (
               <div />
@@ -190,13 +191,15 @@ const Documentation = () => {
             {nextSection && (
               <button
                 onClick={() => navigateTo(nextSection.id)}
-                className="flex flex-col items-end p-6 rounded-2xl border bg-card hover:border-primary/50 hover:shadow-md transition-all text-right group"
+                className="flex flex-col items-end p-4 rounded-xl border border-border bg-card hover:border-foreground/40 transition-all text-right group cursor-pointer shadow-xs"
               >
-                <span className="text-xs font-bold text-muted-foreground uppercase mb-2 flex items-center gap-1.5">
-                  Next{" "}
-                  <ArrowLeft className="h-3.5 w-3.5 rotate-180 group-hover:translate-x-1 transition-transform" />
+                <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1.5">
+                  NEXT SECTION
+                  <ArrowLeft className="h-3 w-3 rotate-180 group-hover:translate-x-1 transition-transform" />
                 </span>
-                <span className="font-bold text-lg">{nextSection.title}</span>
+                <span className="font-mono text-xs font-bold text-foreground">
+                  {nextSection.title}
+                </span>
               </button>
             )}
           </div>

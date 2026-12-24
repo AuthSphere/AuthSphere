@@ -11,6 +11,14 @@ import { conf } from "../../configs/env.js";
 import { isPasswordPwned } from "../../utils/pwnedPassword.js";
 import Notification from "../../models/notification.model.js";
 import { getDistanceFromLatLonInKm } from "../../utils/geoDistance.js";
+import { hashToken, parseExpiryToMs } from "../../utils/security.js";
+
+const DEFAULT_REFRESH_EXPIRY_MS = 10 * 24 * 60 * 60 * 1000;
+const getRefreshExpiryDate = () =>
+  new Date(
+    Date.now() +
+      parseExpiryToMs(conf.refreshTokenExpiry, DEFAULT_REFRESH_EXPIRY_MS),
+  );
 
 class DeveloperService {
   /**
@@ -52,7 +60,7 @@ class DeveloperService {
    * Login developer
    */
   async login(email, password, reqInfo) {
-    const developer = await Developer.findOne({ email });
+    const developer = await Developer.findOne({ email }).select("+password");
     if (!developer) {
       throw new Error("Developer does not exist");
     }
@@ -70,8 +78,9 @@ class DeveloperService {
 
     const accessToken = generateAccessToken(developer._id);
     const refreshToken = generateRefreshToken(developer._id);
+    const hashedRefresh = hashToken(refreshToken);
 
-    developer.refreshToken = refreshToken;
+    developer.refreshToken = hashedRefresh;
     await developer.save({ validateBeforeSave: false });
 
     // Create session record
@@ -79,9 +88,12 @@ class DeveloperService {
     let location = { city: "Unknown", country: "Unknown", countryCode: "???" };
 
     try {
-      const geoRes = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
-        signal: AbortSignal.timeout(4000),
-      }).catch(() => null);
+      const geoRes = await fetch(
+        `https://ipapi.co/${encodeURIComponent(ip)}/json/`,
+        {
+          signal: AbortSignal.timeout(4000),
+        },
+      ).catch(() => null);
       if (geoRes?.ok) {
         const geoData = await geoRes.json().catch(() => null);
         if (geoData && !geoData.error) {
@@ -150,12 +162,12 @@ class DeveloperService {
 
     await DeveloperSession.create({
       developer: developer._id,
-      refreshToken: refreshToken,
+      refreshToken: hashedRefresh,
       ipAddress: ip,
       userAgent: userAgent,
       deviceInfo: parseUserAgent(userAgent),
       location,
-      expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      expiresAt: getRefreshExpiryDate(),
     });
 
     return { developer, accessToken, refreshToken };
@@ -169,44 +181,55 @@ class DeveloperService {
       incomingRefreshToken,
       conf.refreshTokenSecret,
     );
-    const developer = await Developer.findById(decodedToken?._id);
+    const incomingHash = hashToken(incomingRefreshToken);
 
-    if (!developer || incomingRefreshToken !== developer.refreshToken) {
+    const activeSession = await DeveloperSession.findOne({
+      refreshToken: incomingHash,
+      developer: decodedToken?._id,
+      isValid: true,
+      expiresAt: { $gt: new Date() },
+    });
+
+    if (!activeSession) {
+      throw new Error("Refresh token is expired or invalid");
+    }
+
+    const developer = await Developer.findById(decodedToken?._id);
+    if (!developer) {
       throw new Error("Refresh token is expired or invalid");
     }
 
     const accessToken = generateAccessToken(developer._id);
     const newRefreshToken = generateRefreshToken(developer._id);
+    const newHash = hashToken(newRefreshToken);
 
-    developer.refreshToken = newRefreshToken;
-    await developer.save({ validateBeforeSave: false });
-
-    // Update existing session record with new refresh token
-    await DeveloperSession.findOneAndUpdate(
-      { refreshToken: incomingRefreshToken, developer: developer._id },
-      {
-        refreshToken: newRefreshToken,
-        lastActive: new Date(),
-        expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-      },
-    );
+    activeSession.refreshToken = newHash;
+    activeSession.lastActive = new Date();
+    activeSession.expiresAt = getRefreshExpiryDate();
+    await activeSession.save();
 
     return { accessToken, newRefreshToken };
   }
 
   /**
-   * Logout developer
+   * Logout developer (only revokes current device session)
    */
   async logout(developerId, refreshToken) {
-    await Developer.findByIdAndUpdate(developerId, {
-      $set: { refreshToken: null },
-    });
-
     if (refreshToken) {
       await DeveloperSession.findOneAndUpdate(
-        { refreshToken, developer: developerId },
+        { refreshToken: hashToken(refreshToken), developer: developerId },
         { isValid: false },
       );
+    } else {
+      // No refresh cookie/token provided (e.g. Bearer-only logout):
+      // revoke all active sessions so logout never falsely reports success.
+      await DeveloperSession.updateMany(
+        { developer: developerId, isValid: true },
+        { isValid: false },
+      );
+      await Developer.findByIdAndUpdate(developerId, {
+        $set: { refreshToken: null },
+      });
     }
   }
 
@@ -322,7 +345,7 @@ class DeveloperService {
       developerId,
       action: "PREFERENCES_UPDATED",
       description: "Developer notification and theme preferences updated.",
-      category: "account",
+      category: "security",
       metadata: reqInfo,
     });
 
@@ -343,7 +366,7 @@ class DeveloperService {
       developerId,
       action: "ORGANIZATION_INFO_UPDATED",
       description: "Developer organization information updated.",
-      category: "account",
+      category: "security",
       metadata: reqInfo,
     });
 

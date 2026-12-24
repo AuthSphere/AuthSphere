@@ -6,14 +6,17 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+lint*.json
 
 node_modules
+.agents
 dist
 dist-ssr
 *.local
 .env
 .env.*
 !.env.example
+.agents
 
 # Editor directories and files
 .vscode/*

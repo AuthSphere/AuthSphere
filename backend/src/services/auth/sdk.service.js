@@ -1,15 +1,22 @@
 import Project from "../../models/project.model.js";
 import EndUser from "../../models/endUsers.models.js";
 import Session from "../../models/session.model.js";
+import EphemeralState from "../../models/ephemeralState.model.js";
 import crypto from "crypto";
 import jwt from "jsonwebtoken";
-import { conf } from "../../configs/env.js";
 import bcrypt from "bcryptjs";
 import { sendVerificationOTP } from "./email.service.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
-import redisService from "../core/redis.service.js";
 import { isPasswordPwned } from "../../utils/pwnedPassword.js";
+import {
+  getSdkAccessTokenSecret,
+  hashToken,
+  safeEqual,
+} from "../../utils/security.js";
+
+const MAX_OTP_ATTEMPTS = 5;
+const generateOtp = () => crypto.randomInt(100000, 1000000).toString();
 
 class SDKService {
   constructor() {
@@ -56,7 +63,7 @@ class SDKService {
     return project;
   }
 
-  createAuthRequest(params, projectId) {
+  async createAuthRequest(params, projectId) {
     const requestId = crypto.randomBytes(16).toString("hex");
     const data = {
       ...params,
@@ -69,40 +76,30 @@ class SDKService {
       createdAt: Date.now(),
     };
 
-    redisService.client
-      ?.set(
-        `sdk:authRequest:${requestId}`,
-        JSON.stringify(data),
-        "EX",
-        this.AUTH_REQUEST_TTL,
-      )
-      .catch((e) =>
-        console.warn("[SDK] Cache authRequest set failed:", e.message),
-      );
+    await EphemeralState.create({
+      key: `sdk:authRequest:${hashToken(requestId)}`,
+      value: data,
+      expiresAt: new Date(Date.now() + this.AUTH_REQUEST_TTL * 1000),
+    });
 
     return requestId;
   }
 
   async getAuthRequest(requestId) {
-    try {
-      const raw = await redisService.client?.get(
-        `sdk:authRequest:${requestId}`,
-      );
-      if (raw) {
-        return JSON.parse(raw);
-      }
-    } catch (e) {
-      console.warn("[SDK] Cache authRequest get failed:", e.message);
-    }
-
-    return undefined;
+    if (!requestId) return undefined;
+    const record = await EphemeralState.findOne({
+      key: `sdk:authRequest:${hashToken(requestId)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    return record?.value;
   }
 
   async handleEmailVerification(endUser, project, sdk_request, reqInfo) {
     if (project?.settings?.requireEmailVerification && !endUser.isVerified) {
-      const otp = Math.floor(100000 + Math.random() * 900000).toString();
-      endUser.verificationOTP = otp;
+      const otp = generateOtp();
+      endUser.verificationOTP = hashToken(otp);
       endUser.verificationOTPExpiry = new Date(Date.now() + 10 * 60 * 1000);
+      endUser.verificationOTPAttempts = 0;
       await endUser.save();
 
       await sendVerificationOTP(
@@ -122,51 +119,53 @@ class SDKService {
     return false;
   }
 
-  issueAuthCode(authRequest, endUser) {
+  async issueAuthCode(authRequest, endUser) {
     const code = crypto.randomBytes(32).toString("hex");
-    const data = { ...authRequest, endUser, createdAt: Date.now() };
+    const data = {
+      ...authRequest,
+      endUser: endUser?.toObject ? endUser.toObject() : endUser,
+      createdAt: Date.now(),
+    };
 
-    redisService.client
-      ?.set(
-        `sdk:authCode:${code}`,
-        JSON.stringify(data),
-        "EX",
-        this.AUTH_CODE_TTL,
-      )
-      .catch((e) =>
-        console.warn("[SDK] Cache authCode set failed:", e.message),
-      );
+    await EphemeralState.create({
+      key: `sdk:authCode:${hashToken(code)}`,
+      value: data,
+      expiresAt: new Date(Date.now() + this.AUTH_CODE_TTL * 1000),
+    });
 
     return code;
   }
 
   async getAuthCode(code) {
-    try {
-      const raw = await redisService.client?.get(`sdk:authCode:${code}`);
-      if (raw) {
-        return JSON.parse(raw);
-      }
-    } catch (e) {
-      console.warn("[SDK] Cache authCode get failed:", e.message);
-    }
-
-    return undefined;
+    if (!code) return undefined;
+    const record = await EphemeralState.findOne({
+      key: `sdk:authCode:${hashToken(code)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    return record?.value;
   }
 
-  deleteAuthCode(code) {
-    redisService.client
-      ?.del(`sdk:authCode:${code}`)
-      .catch((e) =>
-        console.warn("[SDK] Cache authCode del failed:", e.message),
-      );
+  async consumeAuthCode(code) {
+    if (!code) return undefined;
+    const record = await EphemeralState.findOneAndDelete({
+      key: `sdk:authCode:${hashToken(code)}`,
+      expiresAt: { $gt: new Date() },
+    }).lean();
+    return record?.value;
   }
 
-  deleteAuthRequest(requestId) {
-    redisService.client
-      ?.del(`sdk:authRequest:${requestId}`)
-      .catch((e) =>
-        console.warn("[SDK] Cache authRequest del failed:", e.message),
-      );
+  async deleteAuthCode(code) {
+    if (!code) return;
+    await EphemeralState.deleteOne({
+      key: `sdk:authCode:${hashToken(code)}`,
+    });
+  }
+
+  async deleteAuthRequest(requestId) {
+    if (!requestId) return;
+    await EphemeralState.deleteOne({
+      key: `sdk:authRequest:${hashToken(requestId)}`,
+    });
   }
 
   async verifyPKCE(authData, code_verifier) {
@@ -193,7 +192,7 @@ class SDKService {
 
     const refreshToken = crypto.randomBytes(40).toString("hex");
     await Session.create({
-      token: refreshToken,
+      token: hashToken(refreshToken),
       expiresAt: new Date(Date.now() + refreshSeconds * 1000),
       endUserId: endUser._id,
       projectId: project._id,
@@ -208,8 +207,9 @@ class SDKService {
         projectId: project._id,
         email: endUser.email,
         username: endUser.username,
+        typ: "sdk",
       },
-      conf.accessTokenSecret,
+      getSdkAccessTokenSecret(),
       { expiresIn: accessSeconds },
     );
 
@@ -251,7 +251,7 @@ class SDKService {
       );
     }
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const otp = generateOtp();
     const user = await EndUser.create({
       email: normalizedEmail,
       password,
@@ -259,8 +259,9 @@ class SDKService {
       projectId: project._id,
       provider: "local",
       isVerified: false,
-      verificationOTP: otp,
+      verificationOTP: hashToken(otp),
       verificationOTPExpiry: new Date(Date.now() + 10 * 60 * 1000),
+      verificationOTPAttempts: 0,
     });
 
     await sendVerificationOTP(email, otp, project.name, project.emailTemplate, {
@@ -347,27 +348,104 @@ class SDKService {
     const user = await EndUser.findOne({
       email: email.toLowerCase().trim(),
       projectId: project._id,
-      verificationOTP: otp.toString().trim(),
-      verificationOTPExpiry: { $gt: new Date() },
-    });
+    }).select(
+      "+verificationOTP +verificationOTPExpiry +verificationOTPAttempts",
+    );
 
-    if (!user) throw new Error("Invalid or expired OTP");
+    if (
+      !user ||
+      !user.verificationOTP ||
+      !user.verificationOTPExpiry ||
+      user.verificationOTPExpiry <= new Date()
+    ) {
+      throw new Error("Invalid or expired OTP");
+    }
 
-    user.isVerified = true;
-    user.verificationOTP = undefined;
-    user.verificationOTPExpiry = undefined;
-    await user.save();
+    const currentOtpHash = user.verificationOTP;
+
+    if ((user.verificationOTPAttempts || 0) >= MAX_OTP_ATTEMPTS) {
+      await EndUser.updateOne(
+        {
+          _id: user._id,
+          verificationOTP: currentOtpHash,
+          verificationOTPAttempts: { $gte: MAX_OTP_ATTEMPTS },
+        },
+        {
+          $unset: { verificationOTP: 1, verificationOTPExpiry: 1 },
+          $set: { verificationOTPAttempts: 0 },
+        },
+      );
+      throw new Error("Too many invalid attempts. Please request a new OTP.");
+    }
+
+    const candidateHash = hashToken(String(otp).trim());
+    if (!safeEqual(candidateHash, currentOtpHash)) {
+      const incremented = await EndUser.findOneAndUpdate(
+        {
+          _id: user._id,
+          verificationOTP: currentOtpHash,
+          verificationOTPExpiry: { $gt: new Date() },
+        },
+        { $inc: { verificationOTPAttempts: 1 } },
+        { new: true },
+      ).select("+verificationOTPAttempts");
+
+      if (
+        incremented &&
+        incremented.verificationOTPAttempts >= MAX_OTP_ATTEMPTS
+      ) {
+        await EndUser.updateOne(
+          {
+            _id: user._id,
+            verificationOTP: currentOtpHash,
+            verificationOTPAttempts: { $gte: MAX_OTP_ATTEMPTS },
+          },
+          {
+            $unset: { verificationOTP: 1, verificationOTPExpiry: 1 },
+            $set: { verificationOTPAttempts: 0 },
+          },
+        );
+        throw new Error("Too many invalid attempts. Please request a new OTP.");
+      }
+
+      throw new Error("Invalid or expired OTP");
+    }
+
+    const verifiedUser = await EndUser.findOneAndUpdate(
+      {
+        _id: user._id,
+        verificationOTP: currentOtpHash,
+        verificationOTPExpiry: { $gt: new Date() },
+        $or: [
+          { verificationOTPAttempts: { $exists: false } },
+          { verificationOTPAttempts: { $lt: MAX_OTP_ATTEMPTS } },
+        ],
+      },
+      {
+        $set: { isVerified: true, verificationOTPAttempts: 0 },
+        $unset: { verificationOTP: 1, verificationOTPExpiry: 1 },
+      },
+      { new: true },
+    );
+
+    if (!verifiedUser) {
+      throw new Error("Invalid or expired OTP");
+    }
 
     await logEvent({
-      projectId: user.projectId,
+      projectId: verifiedUser.projectId,
       action: "USER_VERIFIED",
-      description: `User (${user.email}) successfully verified their email via OTP.`,
+      description: `User (${verifiedUser.email}) successfully verified their email via OTP.`,
       category: "user",
-      actor: { type: "user", id: user._id.toString(), name: user.email },
-      metadata: { resourceId: user._id },
+      actor: {
+        type: "user",
+        id: verifiedUser._id.toString(),
+        name: verifiedUser.email,
+      },
+      metadata: { resourceId: verifiedUser._id },
     });
 
-    return { user, project };
+    return { user: verifiedUser, project };
   }
 
   async resendOTP(email, actualPublicKey, sdk_request, reqInfo) {
@@ -383,9 +461,10 @@ class SDKService {
     });
     if (!user) throw new Error("User not found");
 
-    const otp = Math.floor(100000 + Math.random() * 900000).toString();
-    user.verificationOTP = otp;
+    const otp = generateOtp();
+    user.verificationOTP = hashToken(otp);
     user.verificationOTPExpiry = new Date(Date.now() + 10 * 60 * 1000);
+    user.verificationOTPAttempts = 0;
     await user.save();
 
     await sendVerificationOTP(email, otp, project.name, project.emailTemplate, {
