@@ -1,4 +1,3 @@
-import axios from "axios";
 import crypto from "crypto";
 import Project from "../models/project.model.js";
 import logger from "./logger.js";
@@ -33,14 +32,21 @@ export const triggerWebhook = async (projectId, event, data) => {
             .update(payloadString)
             .digest("hex");
 
-          await axios.post(webhook.url, payload, {
+          const res = await fetch(webhook.url, {
+            method: "POST",
             headers: {
               "Content-Type": "application/json",
               "X-AuthSphere-Signature": signature,
               "X-AuthSphere-Event": event,
             },
-            timeout: 5000, // 5 second timeout
+            body: payloadString,
+            redirect: "manual",
+            signal: AbortSignal.timeout(5000),
           });
+
+          if (!res.ok) {
+            throw new Error(`Webhook responded with HTTP ${res.status}`);
+          }
 
           logger.info(`Webhook sent successfully`, { url: webhook.url, event });
         } catch (error) {
@@ -49,7 +55,6 @@ export const triggerWebhook = async (projectId, event, data) => {
             event,
             error: error.message,
           });
-          // In a real production app, we would implement a retry queue here (e.g., BullMQ/Redis)
         }
       });
 

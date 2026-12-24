@@ -575,24 +575,35 @@ export const testWebhook = async (req, res) => {
       },
     };
 
+    const payloadString = JSON.stringify(mockPayload);
     const crypto = await import("crypto");
     const signature = crypto.default
       .createHmac("sha256", webhook.secret)
-      .update(JSON.stringify(mockPayload))
+      .update(payloadString)
       .digest("hex");
 
-    const axios = (await import("axios")).default;
-
     try {
-      const response = await axios.post(webhook.url, mockPayload, {
+      const response = await fetch(webhook.url, {
+        method: "POST",
         headers: {
           "Content-Type": "application/json",
           "X-AuthSphere-Signature": signature,
           "X-AuthSphere-Event": event,
           "X-AuthSphere-Delivery": "test",
         },
-        timeout: 5000,
+        body: payloadString,
+        redirect: "manual",
+        signal: AbortSignal.timeout(5000),
       });
+
+      if (!response.ok) {
+        const bodyText = await response.text().catch(() => "");
+        return res.status(502).json({
+          success: false,
+          message: `Delivery Failed: HTTP ${response.status} ${response.statusText}`,
+          details: bodyText || null,
+        });
+      }
 
       return res.status(200).json({
         success: true,
@@ -602,7 +613,7 @@ export const testWebhook = async (req, res) => {
       return res.status(502).json({
         success: false,
         message: `Delivery Failed: ${deliveryError.message}`,
-        details: deliveryError.response ? deliveryError.response.data : null,
+        details: null,
       });
     }
   } catch (error) {

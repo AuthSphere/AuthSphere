@@ -1,9 +1,5 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
-/**
- * Returns GitHub OAuth authorization URL
- */
 /**
  * Returns GitHub OAuth authorization URL
  * @param {object} context
@@ -33,51 +29,57 @@ export async function getGithubUser(code) {
   if (!code) throw new Error("No code provided from GitHub callback");
 
   try {
-    // Exchange code for access token
-    const tokenRes = await axios.post(
-      "https://github.com/login/oauth/access_token",
-      {
+    const tokenRes = await fetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
         client_id: conf.GITHUB_CLIENT_ID,
         client_secret: conf.GITHUB_CLIENT_SECRET,
         code,
         redirect_uri: conf.GITHUB_REDIRECT_URI,
-      },
-      {
-        headers: {
-          Accept: "application/json",
-        },
-      },
-    );
-
-    const { access_token } = tokenRes.data;
-    if (!access_token)
-      throw new Error("Failed to get access token from GitHub");
-
-    // Get user info
-    const userRes = await axios.get("https://api.github.com/user", {
-      headers: {
-        Authorization: `token ${access_token}`,
-      },
+      }),
     });
 
-    // Get primary email
-    const emailsRes = await axios.get("https://api.github.com/user/emails", {
-      headers: {
-        Authorization: `token ${access_token}`,
-      },
-    });
+    const tokenData = await tokenRes.json();
+    if (!tokenRes.ok || !tokenData.access_token) {
+      throw new Error(
+        tokenData.error_description || "Failed to get access token from GitHub",
+      );
+    }
 
-    const primaryEmail = emailsRes.data.find((e) => e.primary)?.email;
+    const { access_token } = tokenData;
+    const headers = {
+      Authorization: `token ${access_token}`,
+      "User-Agent": "AuthSphere",
+      Accept: "application/json",
+    };
+
+    const userRes = await fetch("https://api.github.com/user", { headers });
+    const userData = await userRes.json();
+    if (!userRes.ok) {
+      throw new Error(userData.message || "Failed to fetch GitHub user");
+    }
+
+    const emailsRes = await fetch("https://api.github.com/user/emails", {
+      headers,
+    });
+    const emailsData = await emailsRes.json();
+    const primaryEmail = Array.isArray(emailsData)
+      ? emailsData.find((e) => e.primary)?.email
+      : undefined;
 
     return {
-      id: userRes.data.id,
-      login: userRes.data.login,
-      name: userRes.data.name,
+      id: userData.id,
+      login: userData.login,
+      name: userData.name,
       email: primaryEmail,
-      avatar: userRes.data.avatar_url,
+      avatar: userData.avatar_url,
     };
   } catch (err) {
-    console.error("GitHub OAuth error:", err.response?.data || err);
+    console.error("GitHub OAuth error:", err.message || err);
     throw new Error("GitHub OAuth failed");
   }
 }

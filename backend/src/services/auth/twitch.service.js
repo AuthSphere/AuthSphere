@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
 /**
@@ -25,29 +24,37 @@ export function getTwitchAuthURL(context = { type: "dev" }) {
  * Exchanges authorization code for access token and fetches user info
  */
 export async function getTwitchUser(code) {
-  const tokenRes = await axios.post(
-    "https://id.twitch.tv/oauth2/token",
-    new URLSearchParams({
+  const tokenRes = await fetch("https://id.twitch.tv/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
       client_id: conf.TWITCH_CLIENT_ID,
       client_secret: conf.TWITCH_CLIENT_SECRET,
       code,
       grant_type: "authorization_code",
       redirect_uri: conf.TWITCH_REDIRECT_URI,
     }),
-    { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
-  );
+  });
 
-  const { access_token } = tokenRes.data;
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.message || "Failed to get access token from Twitch",
+    );
+  }
 
-  // Twitch userinfo requires Client-Id header too
-  const userRes = await axios.get("https://api.twitch.tv/helix/users", {
+  const userRes = await fetch("https://api.twitch.tv/helix/users", {
     headers: {
-      Authorization: `Bearer ${access_token}`,
+      Authorization: `Bearer ${tokenData.access_token}`,
       "Client-Id": conf.TWITCH_CLIENT_ID,
     },
   });
 
-  const userData = userRes.data.data[0];
+  const userPayload = await userRes.json();
+  const userData = userPayload?.data?.[0];
+  if (!userRes.ok || !userData) {
+    throw new Error("Failed to fetch Twitch user");
+  }
 
   return {
     sub: userData.id,

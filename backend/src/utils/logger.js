@@ -10,16 +10,21 @@ const isCloudflareWorker =
 let logger;
 
 if (isCloudflareWorker) {
-  // Minimalistic logger for Cloudflare Workers to avoid verbose stream logs
-  const formatMeta = (meta) =>
-    meta && Object.keys(meta).length > 0 ? JSON.stringify(meta) : "";
+  const writeLog = (level, msg, meta) => {
+    const entry = JSON.stringify({
+      level,
+      message: msg,
+      ...(meta && typeof meta === "object" ? meta : {}),
+    });
+    if (level === "error") console.error(entry);
+    else if (level === "warn") console.warn(entry);
+    else console.log(entry);
+  };
   logger = {
-    info: (msg, meta) => console.log(`ℹ️ [INFO] ${msg} ${formatMeta(meta)}`),
-    warn: (msg, meta) => console.warn(`⚠️ [WARN] ${msg} ${formatMeta(meta)}`),
-    error: (msg, meta) =>
-      console.error(`❌ [ERROR] ${msg} ${formatMeta(meta)}`),
-    debug: (msg, meta) =>
-      console.debug(`🐛 [DEBUG] ${msg} ${formatMeta(meta)}`),
+    info: (msg, meta) => writeLog("info", msg, meta),
+    warn: (msg, meta) => writeLog("warn", msg, meta),
+    error: (msg, meta) => writeLog("error", msg, meta),
+    debug: (msg, meta) => writeLog("debug", msg, meta),
   };
 } else {
   // Define the base format

@@ -12,21 +12,41 @@ import { conf } from "./configs/env.js";
 import { swaggerDocs } from "./configs/swagger.js";
 import routes from "./routes/index.js";
 import homeHandler from "./home.js";
-import connectDB from "./database/connectDB.js";
+import { acquireDB } from "./database/connectDB.js";
 
 const app = express();
 
 app.set("trust proxy", 1);
 
+const isCloudflareWorker =
+  typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
+
 // ── Ensure MongoDB is connected in THIS execution context ─────────────────────
-// In Cloudflare Workers, httpServerHandler runs Express in a Node-compat
-// thread that is SEPARATE from the Worker isolate where `fetch()` runs.
-// A connectDB() call in the Worker fetch handler does NOT share its socket
-// with Express/Mongoose queries. We must connect here — inside Express —
-// so the connection is alive in the same context as Developer.findOne() etc.
+// Skip DB connection for health/root/preflight requests so /health is instant.
+// On Cloudflare Workers, release the connection once the response completes
+// so subsequent requests don't reuse a dead socket from an earlier I/O context.
+const SKIP_DB_PATHS = new Set(["/", "/health", "/favicon.ico"]);
+
 app.use(async (req, res, next) => {
+  if (req.method === "OPTIONS" || SKIP_DB_PATHS.has(req.path)) {
+    return next();
+  }
+
   try {
-    await connectDB();
+    const release = await acquireDB();
+    const releaseOnce = () => {
+      const p = release().catch((err) => {
+        logger.warn("DB release failed:", { error: err.message });
+      });
+      if (
+        globalThis.workerCtx &&
+        typeof globalThis.workerCtx.waitUntil === "function"
+      ) {
+        globalThis.workerCtx.waitUntil(p);
+      }
+    };
+    res.once("finish", releaseOnce);
+    res.once("close", releaseOnce);
     next();
   } catch (err) {
     logger.error("DB connection failed on request:", { error: err.message });
@@ -60,9 +80,6 @@ app.use((req, res, next) => {
 
 // Use Morgan with Winston stream in Node.js environments only
 // Morgan uses `new Function()` which is forbidden in Cloudflare Workers
-const isCloudflareWorker =
-  typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
-
 if (!isCloudflareWorker) {
   const morganFormat =
     process.env.NODE_ENV === "production" ? "combined" : "dev";
@@ -175,7 +192,9 @@ app.use((req, res, next) => {
 app.use(express.json({ limit: "16kb" }));
 app.use(express.urlencoded({ extended: true, limit: "16kb" }));
 app.use(cookieParser());
-app.use(express.static("public"));
+if (!isCloudflareWorker) {
+  app.use(express.static("public"));
+}
 
 // --- Security Middleware ---
 app.use(

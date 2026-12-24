@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
 /**
@@ -27,30 +26,43 @@ export function getMicrosoftAuthURL(context = { type: "dev" }) {
  * Exchanges authorization code for access token and fetches user info
  */
 export async function getMicrosoftUser(code) {
-  const tokenRes = await axios.post(
+  const tokenRes = await fetch(
     "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-    new URLSearchParams({
-      client_id: conf.MICROSOFT_CLIENT_ID,
-      client_secret: conf.MICROSOFT_CLIENT_SECRET,
-      code,
-      grant_type: "authorization_code",
-      redirect_uri: conf.MICROSOFT_REDIRECT_URI,
-    }),
-    { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        client_id: conf.MICROSOFT_CLIENT_ID,
+        client_secret: conf.MICROSOFT_CLIENT_SECRET,
+        code,
+        grant_type: "authorization_code",
+        redirect_uri: conf.MICROSOFT_REDIRECT_URI,
+      }),
+    },
   );
 
-  const { access_token } = tokenRes.data;
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.error_description ||
+        "Failed to get access token from Microsoft",
+    );
+  }
 
-  // Fetch user data from Microsoft Graph
-  const userRes = await axios.get("https://graph.microsoft.com/v1.0/me", {
-    headers: { Authorization: `Bearer ${access_token}` },
+  const userRes = await fetch("https://graph.microsoft.com/v1.0/me", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
   });
 
+  const userData = await userRes.json();
+  if (!userRes.ok) {
+    throw new Error("Failed to fetch Microsoft user");
+  }
+
   return {
-    sub: userRes.data.id,
-    email: userRes.data.mail || userRes.data.userPrincipalName,
-    name: userRes.data.displayName,
+    sub: userData.id,
+    email: userData.mail || userData.userPrincipalName,
+    name: userData.displayName,
     picture: null, // Microsoft Graph profile pictures require a separate binary stream request
-    username: userRes.data.displayName.split(" ")[0].toLowerCase(),
+    username: (userData.displayName || "").split(" ")[0].toLowerCase(),
   };
 }

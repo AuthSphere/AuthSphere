@@ -4,7 +4,6 @@ import EndUser from "../../models/endUsers.models.js";
 import DeveloperSession from "../../models/developerSession.model.js";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
-import axios from "axios";
 import { parseUserAgent } from "../../utils/userAgentParser.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { generateAccessToken, generateRefreshToken } from "../../utils/jwt.js";
@@ -80,17 +79,20 @@ class DeveloperService {
     let location = { city: "Unknown", country: "Unknown", countryCode: "???" };
 
     try {
-      const geoResponse = await axios
-        .get(`https://ipapi.co/${ip}/json/`)
-        .catch(() => null);
-      if (geoResponse && geoResponse.data && !geoResponse.data.error) {
-        location = {
-          city: geoResponse.data.city,
-          country: geoResponse.data.country_name,
-          countryCode: geoResponse.data.country_code,
-          latitude: geoResponse.data.latitude,
-          longitude: geoResponse.data.longitude,
-        };
+      const geoRes = await fetch(`https://ipapi.co/${encodeURIComponent(ip)}/json/`, {
+        signal: AbortSignal.timeout(4000),
+      }).catch(() => null);
+      if (geoRes?.ok) {
+        const geoData = await geoRes.json().catch(() => null);
+        if (geoData && !geoData.error) {
+          location = {
+            city: geoData.city,
+            country: geoData.country_name,
+            countryCode: geoData.country_code,
+            latitude: geoData.latitude,
+            longitude: geoData.longitude,
+          };
+        }
       }
     } catch (geoError) {
       console.error("Geo lookup failed:", geoError.message);

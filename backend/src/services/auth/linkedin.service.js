@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
 /**
@@ -25,30 +24,42 @@ export function getLinkedinAuthURL(context = { type: "dev" }) {
  * Exchanges authorization code for access token and fetches user info
  */
 export async function getLinkedinUser(code) {
-  const tokenRes = await axios.post(
+  const tokenRes = await fetch(
     "https://www.linkedin.com/oauth/v2/accessToken",
-    new URLSearchParams({
-      grant_type: "authorization_code",
-      code,
-      client_id: conf.LINKEDIN_CLIENT_ID,
-      client_secret: conf.LINKEDIN_CLIENT_SECRET,
-      redirect_uri: conf.LINKEDIN_REDIRECT_URI,
-    }),
-    { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
+        grant_type: "authorization_code",
+        code,
+        client_id: conf.LINKEDIN_CLIENT_ID,
+        client_secret: conf.LINKEDIN_CLIENT_SECRET,
+        redirect_uri: conf.LINKEDIN_REDIRECT_URI,
+      }),
+    },
   );
 
-  const { access_token } = tokenRes.data;
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.error_description || "Failed to get access token from LinkedIn",
+    );
+  }
 
-  // Fetch standardized OIDC userinfo
-  const userRes = await axios.get("https://api.linkedin.com/v2/userinfo", {
-    headers: { Authorization: `Bearer ${access_token}` },
+  const userRes = await fetch("https://api.linkedin.com/v2/userinfo", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
   });
 
+  const userData = await userRes.json();
+  if (!userRes.ok) {
+    throw new Error("Failed to fetch LinkedIn user");
+  }
+
   return {
-    sub: userRes.data.sub,
-    email: userRes.data.email,
-    name: userRes.data.name,
-    picture: userRes.data.picture,
-    username: userRes.data.given_name || userRes.data.name.split(" ")[0],
+    sub: userData.sub,
+    email: userData.email,
+    name: userData.name,
+    picture: userData.picture,
+    username: userData.given_name || (userData.name || "").split(" ")[0],
   };
 }

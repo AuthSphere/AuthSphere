@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
 export function getDiscordAuthURL(context = { type: "dev" }) {
@@ -20,30 +19,40 @@ export function getDiscordAuthURL(context = { type: "dev" }) {
 }
 
 export async function getDiscordUser(code) {
-  const tokenRes = await axios.post(
-    "https://discord.com/api/oauth2/token",
-    new URLSearchParams({
+  const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
       client_id: conf.DISCORD_CLIENT_ID,
       client_secret: conf.DISCORD_CLIENT_SECRET,
       grant_type: "authorization_code",
       code,
       redirect_uri: conf.DISCORD_REDIRECT_URI,
     }),
-    { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
-  );
-
-  const { access_token } = tokenRes.data;
-
-  const userRes = await axios.get("https://discord.com/api/users/@me", {
-    headers: { Authorization: `Bearer ${access_token}` },
   });
 
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.error_description || "Failed to get access token from Discord",
+    );
+  }
+
+  const userRes = await fetch("https://discord.com/api/users/@me", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
+  });
+
+  const userData = await userRes.json();
+  if (!userRes.ok) {
+    throw new Error(userData.message || "Failed to fetch Discord user");
+  }
+
   return {
-    id: userRes.data.id,
-    username: userRes.data.username,
-    email: userRes.data.email,
-    avatar: userRes.data.avatar
-      ? `https://cdn.discordapp.com/avatars/${userRes.data.id}/${userRes.data.avatar}.png`
+    id: userData.id,
+    username: userData.username,
+    email: userData.email,
+    avatar: userData.avatar
+      ? `https://cdn.discordapp.com/avatars/${userData.id}/${userData.avatar}.png`
       : null,
   };
 }

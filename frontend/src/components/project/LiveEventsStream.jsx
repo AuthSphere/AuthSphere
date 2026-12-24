@@ -1,102 +1,143 @@
 import { useEffect, useState, useRef } from "react";
-import { io } from "socket.io-client";
 import { format } from "date-fns";
+
+const buildWsUrl = (backendUrl, projectId) => {
+  const url = new URL("/ws", backendUrl);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("projectId", projectId);
+  return url.toString();
+};
 
 const LiveEventsStream = ({ projectId }) => {
   const [events, setEvents] = useState([]);
   const [connected, setConnected] = useState(false);
   const scrollRef = useRef(null);
   const socketRef = useRef(null);
+  const reconnectAttemptsRef = useRef(0);
+  const reconnectTimerRef = useRef(null);
 
   const addEvent = (event) => {
     setEvents((prev) => [
       ...prev.slice(-99),
-      { ...event, id: Math.random().toString(36).substr(2, 9) },
+      { ...event, id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}` },
     ]);
   };
 
   useEffect(() => {
-    // Initialize socket connection
+    if (!projectId) return;
+
     const backendUrl =
       import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
-    const socket = io(backendUrl, {
-      query: { projectId },
-      reconnectionAttempts: 5,
-    });
+    let unmounted = false;
 
-    socketRef.current = socket;
+    const connect = () => {
+      if (unmounted) return;
+      const ws = new WebSocket(buildWsUrl(backendUrl, projectId));
+      socketRef.current = ws;
 
-    socket.on("connect", () => {
-      setConnected(true);
-      addEvent({
-        type: "SYS",
-        level: "INFO",
-        message: "websocket connection established",
-        color: "#00ff00",
-      });
-    });
+      ws.onopen = () => {
+        if (unmounted) {
+          ws.close();
+          return;
+        }
+        reconnectAttemptsRef.current = 0;
+        setConnected(true);
+        addEvent({
+          type: "SYS",
+          level: "INFO",
+          message: "websocket connection established",
+          color: "#00ff00",
+        });
+      };
 
-    socket.on("disconnect", () => {
-      setConnected(false);
-      addEvent({
-        type: "SYS",
-        level: "WARN",
-        message: "connection lost - attempting reconnect",
-        color: "#ffaa00",
-      });
-    });
+      ws.onmessage = (msg) => {
+        try {
+          const { event, data = {} } = JSON.parse(msg.data);
+          switch (event) {
+            case "AUTH_REQUEST":
+              addEvent({
+                type: "AUTH",
+                level: "INFO",
+                message: `auth_request provider=${data.provider} ip=${data.ip}`,
+                details: `req_id=${(data.requestId || "").slice(0, 12)}`,
+                color: "#00aaff",
+                timestamp: data.timestamp,
+              });
+              break;
+            case "AUTH_CODE_ISSUED":
+              addEvent({
+                type: "AUTH",
+                level: "OK",
+                message: `identity_verified user=${data.email} provider=${data.provider}`,
+                details: "authorization_code_issued",
+                color: "#00ff00",
+                timestamp: data.timestamp,
+              });
+              break;
+            case "TOKEN_EXCHANGED":
+              addEvent({
+                type: "TOKEN",
+                level: "OK",
+                message: `token_exchange_complete user=${data.email}`,
+                details: `ip=${data.ip} session_established`,
+                color: "#00ff00",
+                timestamp: data.timestamp,
+              });
+              break;
+            case "TOKEN_REFRESHED":
+              addEvent({
+                type: "TOKEN",
+                level: "INFO",
+                message: `token_refresh user=${data.email}`,
+                details: "new_jwt_issued session_extended",
+                color: "#aa00ff",
+                timestamp: data.timestamp,
+              });
+              break;
+            default:
+              break;
+          }
+        } catch {
+          // Ignore malformed messages
+        }
+      };
 
-    // Listen for Auth Request
-    socket.on("AUTH_REQUEST", (data) => {
-      addEvent({
-        type: "AUTH",
-        level: "INFO",
-        message: `auth_request provider=${data.provider} ip=${data.ip}`,
-        details: `req_id=${data.requestId.slice(0, 12)}`,
-        color: "#00aaff",
-        timestamp: data.timestamp,
-      });
-    });
+      ws.onclose = () => {
+        if (unmounted) return;
+        setConnected(false);
+        const attempt = reconnectAttemptsRef.current;
+        if (attempt < 5) {
+          reconnectAttemptsRef.current = attempt + 1;
+          addEvent({
+            type: "SYS",
+            level: "WARN",
+            message: "connection lost - attempting reconnect",
+            color: "#ffaa00",
+          });
+          reconnectTimerRef.current = setTimeout(
+            connect,
+            Math.min(1000 * 2 ** attempt, 10000),
+          );
+        } else {
+          addEvent({
+            type: "SYS",
+            level: "WARN",
+            message: "connection closed - max reconnect attempts reached",
+            color: "#ffaa00",
+          });
+        }
+      };
+    };
 
-    // Listen for Auth Code Issued
-    socket.on("AUTH_CODE_ISSUED", (data) => {
-      addEvent({
-        type: "AUTH",
-        level: "OK",
-        message: `identity_verified user=${data.email} provider=${data.provider}`,
-        details: "authorization_code_issued",
-        color: "#00ff00",
-        timestamp: data.timestamp,
-      });
-    });
-
-    // Listen for Token Exchanged
-    socket.on("TOKEN_EXCHANGED", (data) => {
-      addEvent({
-        type: "TOKEN",
-        level: "OK",
-        message: `token_exchange_complete user=${data.email}`,
-        details: `ip=${data.ip} session_established`,
-        color: "#00ff00",
-        timestamp: data.timestamp,
-      });
-    });
-
-    // Listen for Token Refreshed
-    socket.on("TOKEN_REFRESHED", (data) => {
-      addEvent({
-        type: "TOKEN",
-        level: "INFO",
-        message: `token_refresh user=${data.email}`,
-        details: "new_jwt_issued session_extended",
-        color: "#aa00ff",
-        timestamp: data.timestamp,
-      });
-    });
+    connect();
 
     return () => {
+      unmounted = true;
+      if (reconnectTimerRef.current) {
+        clearTimeout(reconnectTimerRef.current);
+      }
       if (socketRef.current) {
-        socketRef.current.disconnect();
+        socketRef.current.close();
       }
     };
   }, [projectId]);

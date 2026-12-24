@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
 /**
@@ -25,25 +24,39 @@ export function getGitlabAuthURL(context = { type: "dev" }) {
  * Exchanges authorization code for access token and fetches user info
  */
 export async function getGitlabUser(code) {
-  const tokenRes = await axios.post("https://gitlab.com/oauth/token", {
-    client_id: conf.GITLAB_CLIENT_ID,
-    client_secret: conf.GITLAB_CLIENT_SECRET,
-    code,
-    grant_type: "authorization_code",
-    redirect_uri: conf.GITLAB_REDIRECT_URI,
+  const tokenRes = await fetch("https://gitlab.com/oauth/token", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      client_id: conf.GITLAB_CLIENT_ID,
+      client_secret: conf.GITLAB_CLIENT_SECRET,
+      code,
+      grant_type: "authorization_code",
+      redirect_uri: conf.GITLAB_REDIRECT_URI,
+    }),
   });
 
-  const { access_token } = tokenRes.data;
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.error_description || "Failed to get access token from GitLab",
+    );
+  }
 
-  const userRes = await axios.get("https://gitlab.com/api/v4/user", {
-    headers: { Authorization: `Bearer ${access_token}` },
+  const userRes = await fetch("https://gitlab.com/api/v4/user", {
+    headers: { Authorization: `Bearer ${tokenData.access_token}` },
   });
+
+  const userData = await userRes.json();
+  if (!userRes.ok) {
+    throw new Error("Failed to fetch GitLab user");
+  }
 
   return {
-    sub: String(userRes.data.id),
-    email: userRes.data.email,
-    name: userRes.data.name || userRes.data.username,
-    picture: userRes.data.avatar_url,
-    username: userRes.data.username,
+    sub: String(userData.id),
+    email: userData.email,
+    name: userData.name || userData.username,
+    picture: userData.avatar_url,
+    username: userData.username,
   };
 }

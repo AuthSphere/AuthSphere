@@ -7,7 +7,34 @@ export const initSocket = (_server) => {
   return null;
 };
 
-export const emitEvent = async (env, projectId, event, data) => {
+/**
+ * Broadcast an event to all WebSocket clients connected to a project's DO.
+ * Accepts either (projectId, event, data) — reading globalThis.workerEnv —
+ * or (env, projectId, event, data).
+ */
+export const emitEvent = async (arg1, arg2, arg3, arg4) => {
+  let env;
+  let projectId;
+  let event;
+  let data;
+
+  if (arg1 && typeof arg1 === "object" && "WEBSOCKET_DO" in arg1) {
+    env = arg1;
+    projectId = arg2;
+    event = arg3;
+    data = arg4;
+  } else {
+    env = globalThis.workerEnv;
+    projectId = arg1;
+    event = arg2;
+    data = arg3;
+  }
+
+  if (!projectId) {
+    logger.warn(`emitEvent skipped: missing projectId for event ${event}`);
+    return;
+  }
+
   const payload = {
     event,
     data: {

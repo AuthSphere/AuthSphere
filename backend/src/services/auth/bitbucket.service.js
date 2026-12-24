@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 
 /**
@@ -28,44 +27,46 @@ export async function getBitbucketUser(code) {
     `${conf.BITBUCKET_CLIENT_ID}:${conf.BITBUCKET_CLIENT_SECRET}`,
   ).toString("base64");
 
-  const tokenRes = await axios.post(
-    "https://bitbucket.org/site/oauth2/access_token",
-    new URLSearchParams({
+  const tokenRes = await fetch("https://bitbucket.org/site/oauth2/access_token", {
+    method: "POST",
+    headers: {
+      Authorization: `Basic ${auth}`,
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
       grant_type: "authorization_code",
       code,
     }),
-    {
-      headers: {
-        Authorization: `Basic ${auth}`,
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-    },
-  );
-
-  const { access_token } = tokenRes.data;
-
-  // Fetch basic user profile
-  const userRes = await axios.get("https://api.bitbucket.org/2.0/user", {
-    headers: { Authorization: `Bearer ${access_token}` },
   });
 
-  // Fetch email separately (Bitbucket doesn't return it in /user by default)
-  const emailRes = await axios.get(
-    "https://api.bitbucket.org/2.0/user/emails",
-    {
-      headers: { Authorization: `Bearer ${access_token}` },
-    },
-  );
+  const tokenData = await tokenRes.json();
+  if (!tokenRes.ok || !tokenData.access_token) {
+    throw new Error(
+      tokenData.error_description || "Failed to get access token from Bitbucket",
+    );
+  }
 
+  const headers = { Authorization: `Bearer ${tokenData.access_token}` };
+
+  const userRes = await fetch("https://api.bitbucket.org/2.0/user", { headers });
+  const userData = await userRes.json();
+  if (!userRes.ok) {
+    throw new Error("Failed to fetch Bitbucket user");
+  }
+
+  const emailRes = await fetch("https://api.bitbucket.org/2.0/user/emails", {
+    headers,
+  });
+  const emailData = await emailRes.json();
+  const values = Array.isArray(emailData?.values) ? emailData.values : [];
   const primaryEmail =
-    emailRes.data.values.find((e) => e.is_primary)?.email ||
-    emailRes.data.values[0]?.email;
+    values.find((e) => e.is_primary)?.email || values[0]?.email;
 
   return {
-    sub: userRes.data.uuid,
+    sub: userData.uuid,
     email: primaryEmail,
-    name: userRes.data.display_name,
-    picture: userRes.data.links?.avatar?.href,
-    username: userRes.data.username,
+    name: userData.display_name,
+    picture: userData.links?.avatar?.href,
+    username: userData.username,
   };
 }
