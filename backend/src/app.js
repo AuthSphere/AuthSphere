@@ -12,7 +12,11 @@ import { handleError } from "./utils/AppError.js";
 import { globalLimiter } from "./middlewares/rateLimiter.js";
 import { swaggerDocs } from "./configs/swagger.js";
 import { conf, validateEnv } from "./configs/env.js";
-import { buildAllowedOrigins } from "./utils/security.js";
+import {
+  buildAllowedOrigins,
+  resolveCorsHeaders,
+  SDK_PATH_RE,
+} from "./utils/security.js";
 import { acquireDB } from "./database/connectDB.js";
 import {
   consumeWorkerRequestContext,
@@ -40,11 +44,36 @@ if (isCloudflareWorker) {
   });
 }
 
+// ── CORS Configuration (runs BEFORE DB acquisition so 503/500 errors keep CORS) ──
+app.use((req, res, next) => {
+  const origin = req.headers.origin;
+  if (!origin) return next();
+
+  const corsHeaders = resolveCorsHeaders(origin, req.path);
+  if (corsHeaders === null) {
+    logger.warn(
+      `CORS blocked origin: "${origin}". Allowed: [${buildAllowedOrigins().join(", ")}]`,
+    );
+    return res
+      .status(403)
+      .json({ success: false, error: "Not allowed by CORS" });
+  }
+
+  for (const [header, value] of Object.entries(corsHeaders)) {
+    res.setHeader(header, value);
+  }
+
+  if (req.method === "OPTIONS" && !SDK_PATH_RE.test(req.path)) {
+    return res.sendStatus(204);
+  }
+
+  return next();
+});
+
 // ── Ensure MongoDB is connected in THIS execution context ─────────────────────
 // Skip DB connection for health/root/non-SDK preflight requests so /health is instant.
 // SDK preflight OPTIONS still needs DB for dynamic per-project allowedOrigins lookup.
 const SKIP_DB_PATHS = new Set(["/", "/health", "/favicon.ico"]);
-const SDK_PATH_RE = /^\/sdk(\/|$)/;
 
 app.use(async (req, res, next) => {
   const isNonSdkPreflight =
@@ -132,75 +161,6 @@ if (!isCloudflareWorker) {
     next();
   });
 }
-
-// --- CORS Configuration ---
-// SDK routes (/sdk/*) intentionally bypass the server-level allowlist.
-// Each project defines its own allowedOrigins in the DB, which is enforced
-// by the sdkCors middleware mounted on the /sdk router itself.
-// All other routes use the server allowlist below.
-
-app.use((req, res, next) => {
-  const origin = req.headers.origin;
-
-  // ── SDK routes: let sdkCors enforce per-project allowedOrigins, while still
-  // setting safe baseline CORS headers so errors raised before sdkCors
-  // (e.g. authLimiter 429 or JSON parse 400) remain readable by browsers. ──
-  if (SDK_PATH_RE.test(req.path)) {
-    if (origin) {
-      const allowedOrigins = buildAllowedOrigins();
-      const isLocalDevOrigin =
-        !conf.isProduction &&
-        /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-      if (allowedOrigins.includes(origin) || isLocalDevOrigin) {
-        res.setHeader("Access-Control-Allow-Origin", origin);
-        res.setHeader("Access-Control-Allow-Credentials", "true");
-        res.setHeader("Vary", "Origin");
-      } else {
-        res.setHeader("Access-Control-Allow-Origin", "*");
-      }
-      res.setHeader(
-        "Access-Control-Allow-Methods",
-        "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-      );
-      res.setHeader(
-        "Access-Control-Allow-Headers",
-        "Content-Type, Authorization, X-Requested-With, X-Public-Key",
-      );
-    }
-    return next();
-  }
-
-  // ── All other routes: enforce the server allowlist ──
-  if (!origin) return next(); // server-to-server / curl
-
-  const allowedOrigins = buildAllowedOrigins();
-  const isLocalDevOrigin =
-    !conf.isProduction &&
-    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
-
-  if (allowedOrigins.includes(origin) || isLocalDevOrigin) {
-    res.setHeader("Access-Control-Allow-Origin", origin);
-    res.setHeader("Access-Control-Allow-Credentials", "true");
-    res.setHeader("Vary", "Origin");
-    if (req.method === "OPTIONS") {
-      res.setHeader(
-        "Access-Control-Allow-Methods",
-        "GET,POST,PUT,DELETE,PATCH,OPTIONS",
-      );
-      res.setHeader(
-        "Access-Control-Allow-Headers",
-        "Content-Type, Authorization, X-Requested-With",
-      );
-      return res.sendStatus(204);
-    }
-    return next();
-  }
-
-  logger.warn(
-    `CORS blocked origin: "${origin}". Allowed: [${allowedOrigins.join(", ")}]`,
-  );
-  return res.status(403).json({ success: false, error: "Not allowed by CORS" });
-});
 
 // --- Standard Middleware (Parser) ---
 app.use(express.json({ limit: "16kb" }));
