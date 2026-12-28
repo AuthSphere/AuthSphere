@@ -466,6 +466,28 @@ export const resendVerification = async (req, res) => {
   }
 };
 
+const assertProjectCorsOrigin = (req, res, project) => {
+  const origin = req.headers?.origin;
+  if (!origin || !project) return;
+  const allowed = (project.allowedOrigins || [])
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (allowed.length > 0 && !allowed.includes(origin)) {
+    res.removeHeader?.("Access-Control-Allow-Origin");
+    res.removeHeader?.("Access-Control-Allow-Credentials");
+    res.setHeader?.("Vary", "Origin");
+    throw new AppError(
+      `Origin "${origin}" is not allowed for this project.`,
+      403,
+    );
+  }
+  if (allowed.includes(origin)) {
+    res.setHeader?.("Access-Control-Allow-Origin", origin);
+    res.setHeader?.("Access-Control-Allow-Credentials", "true");
+    res.setHeader?.("Vary", "Origin");
+  }
+};
+
 // ---------------------------
 // SDK USERINFO (Authenticated via SDK Bearer JWT)
 // ---------------------------
@@ -491,11 +513,13 @@ export const userinfo = catchAsync(async (req, res) => {
     _id: decoded.projectId,
     status: "active",
   })
-    .select("_id publicKey")
+    .select("_id publicKey allowedOrigins")
     .lean();
   if (!project) {
     throw new AppError("Project not found or inactive", 404);
   }
+
+  assertProjectCorsOrigin(req, res, project);
 
   const requestedPublicKey =
     req.query?.public_key || req.headers?.["x-public-key"] || null;
@@ -534,10 +558,26 @@ export const userinfo = catchAsync(async (req, res) => {
 export const logout = catchAsync(async (req, res) => {
   const { refreshToken } = req.body || {};
   const now = new Date();
+  const hasOrigin = Boolean(req.headers?.origin);
 
   if (refreshToken) {
+    const hashed = hashToken(refreshToken);
+    if (hasOrigin) {
+      const existing = await Session.findOne({ token: hashed })
+        .select("projectId")
+        .lean();
+      if (existing?.projectId) {
+        const project = await Project.findOne({
+          _id: existing.projectId,
+          status: "active",
+        })
+          .select("allowedOrigins")
+          .lean();
+        assertProjectCorsOrigin(req, res, project);
+      }
+    }
     await Session.updateOne(
-      { token: hashToken(refreshToken) },
+      { token: hashed },
       { $set: { isValid: false, revokedAt: now } },
     );
   } else if (req.headers.authorization?.startsWith("Bearer ")) {
@@ -549,6 +589,15 @@ export const logout = catchAsync(async (req, res) => {
       // Best-effort token revocation on logout; ignore invalid or expired access tokens
     }
     if (decoded?.typ === "sdk" && decoded?.sub && decoded?.projectId) {
+      if (hasOrigin) {
+        const project = await Project.findOne({
+          _id: decoded.projectId,
+          status: "active",
+        })
+          .select("allowedOrigins")
+          .lean();
+        assertProjectCorsOrigin(req, res, project);
+      }
       await Session.updateMany(
         {
           endUserId: decoded.sub,

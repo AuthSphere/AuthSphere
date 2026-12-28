@@ -200,6 +200,27 @@ describe("sdk controller, service & validators", () => {
           assert.equal(out.statusCode, 200);
           assert.equal(out.body.data.email, "alice@example.com");
           assert.equal(out.body.data.isVerified, true);
+
+          Project.findOne = () => ({
+            select: () => ({
+              lean: async () => ({
+                _id: "507f1f77bcf86cd799439011",
+                publicKey: "pk_test",
+                allowedOrigins: ["http://localhost:5173"],
+              }),
+            }),
+          });
+          await assert.rejects(
+            () =>
+              callUserinfo({
+                headers: {
+                  authorization: `Bearer ${sdkJwt}`,
+                  origin: "https://evil.example",
+                },
+                query: {},
+              }),
+            (err) => err?.statusCode === 403,
+          );
         },
       );
     } finally {
@@ -208,34 +229,67 @@ describe("sdk controller, service & validators", () => {
     }
   });
 
-  it("revokes hashed refresh token session on POST /sdk/logout", async () => {
+  it("revokes hashed refresh token session on POST /sdk/logout and enforces allowedOrigins", async () => {
     const origUpdateOne = Session.updateOne;
+    const origFindOneSession = Session.findOne;
+    const origFindOneProject = Project.findOne;
     const calls = [];
     Session.updateOne = async (filter, update) => {
       calls.push({ filter, update });
       return { acknowledged: true, modifiedCount: 1 };
     };
 
-    const { res, out } = createMockRes();
+    const callLogout = (req) =>
+      new Promise((resolve, reject) => {
+        let statusCode = 0;
+        const res = {
+          status(code) {
+            statusCode = code;
+            return this;
+          },
+          json(body) {
+            resolve({ statusCode, body });
+            return this;
+          },
+        };
+        logout(req, res, (err) => reject(err));
+      });
+
     try {
-      await logout(
-        {
-          headers: {},
-          body: { refreshToken: "raw-refresh-token" },
-        },
-        res,
-        (err) => {
-          throw err;
-        },
-      );
+      const out = await callLogout({
+        headers: {},
+        body: { refreshToken: "raw-refresh-token" },
+      });
       assert.equal(out.statusCode, 200);
       assert.equal(out.body.success, true);
       assert.equal(calls.length, 1);
       assert.equal(calls[0].filter.token, hashToken("raw-refresh-token"));
       assert.equal(calls[0].update.$set.isValid, false);
       assert.ok(calls[0].update.$set.revokedAt instanceof Date);
+
+      Session.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ projectId: "507f1f77bcf86cd799439011" }),
+        }),
+      });
+      Project.findOne = () => ({
+        select: () => ({
+          lean: async () => ({ allowedOrigins: ["http://localhost:5173"] }),
+        }),
+      });
+      await assert.rejects(
+        () =>
+          callLogout({
+            headers: { origin: "https://evil.example" },
+            body: { refreshToken: "raw-refresh-token" },
+          }),
+        (err) => err?.statusCode === 403,
+      );
+      assert.equal(calls.length, 1);
     } finally {
       Session.updateOne = origUpdateOne;
+      Session.findOne = origFindOneSession;
+      Project.findOne = origFindOneProject;
     }
   });
 
