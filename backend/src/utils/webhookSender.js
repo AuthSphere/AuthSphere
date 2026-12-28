@@ -10,6 +10,127 @@ import { isCloudflareWorkerRuntime, runInBackground } from "./workerContext.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 const MAX_RESPONSE_BODY = 4096;
+const MAX_SOCKET_BUFFER_BYTES = MAX_RESPONSE_BODY + 8192;
+
+const CF_IPV4_RAW = [
+  "173.245.48.0/20",
+  "103.21.244.0/22",
+  "103.22.200.0/22",
+  "103.31.4.0/22",
+  "141.101.64.0/18",
+  "108.162.192.0/18",
+  "190.93.240.0/20",
+  "188.114.96.0/20",
+  "197.234.240.0/22",
+  "198.41.128.0/17",
+  "162.158.0.0/15",
+  "104.16.0.0/13",
+  "104.24.0.0/14",
+  "172.64.0.0/13",
+  "131.0.72.0/22",
+];
+
+const CF_IPV6_RAW = [
+  "2400:cb00::/32",
+  "2606:4700::/32",
+  "2803:f800::/32",
+  "2405:b500::/32",
+  "2405:8100::/32",
+  "2a06:98c0::/29",
+  "2c0f:f248::/32",
+];
+
+const parseIpv4ToUint32 = (ip) => {
+  const parts = String(ip || "").split(".");
+  if (parts.length !== 4) return null;
+  let val = 0;
+  for (const part of parts) {
+    if (!/^\d+$/.test(part)) return null;
+    const n = Number(part);
+    if (n < 0 || n > 255) return null;
+    val = ((val << 8) | n) >>> 0;
+  }
+  return val;
+};
+
+const parseIpv6ToBigInt = (ip) => {
+  const clean = String(ip || "")
+    .split("%")[0]
+    .toLowerCase();
+  const [leftRaw, rightRaw, ...extra] = clean.split("::");
+  if (extra.length > 0) return null;
+
+  const expandHalf = (half) => {
+    if (!half) return [];
+    const tokens = half.split(":");
+    const last = tokens[tokens.length - 1];
+    if (last && last.includes(".")) {
+      const v4 = parseIpv4ToUint32(last);
+      if (v4 === null) return null;
+      tokens.pop();
+      tokens.push(((v4 >>> 16) & 0xffff).toString(16));
+      tokens.push((v4 & 0xffff).toString(16));
+    }
+    return tokens;
+  };
+
+  const left = expandHalf(leftRaw);
+  const right = rightRaw !== undefined ? expandHalf(rightRaw) : [];
+  if (!left || !right) return null;
+
+  const missing = rightRaw !== undefined ? 8 - (left.length + right.length) : 0;
+  if (missing < 0 || (rightRaw === undefined && left.length !== 8)) {
+    return null;
+  }
+  const groups = [
+    ...left,
+    ...Array.from({ length: missing }, () => "0"),
+    ...right,
+  ];
+  if (groups.length !== 8) return null;
+
+  let out = 0n;
+  for (const g of groups) {
+    if (!/^[0-9a-f]{1,4}$/.test(g)) return null;
+    out = (out << 16n) | BigInt(parseInt(g, 16));
+  }
+  return out;
+};
+
+const CF_IPV4_CIDRS = CF_IPV4_RAW.map((cidr) => {
+  const [baseStr, prefixStr] = cidr.split("/");
+  const prefix = Number(prefixStr);
+  const mask = prefix === 0 ? 0 : (~0 << (32 - prefix)) >>> 0;
+  return { base: (parseIpv4ToUint32(baseStr) & mask) >>> 0, mask };
+});
+
+const CF_IPV6_CIDRS = CF_IPV6_RAW.map((cidr) => {
+  const [baseStr, prefixStr] = cidr.split("/");
+  const shift = 128n - BigInt(prefixStr);
+  return { baseShifted: parseIpv6ToBigInt(baseStr) >> shift, shift };
+});
+
+export const isCloudflareProxyIp = (ip) => {
+  const v4 = parseIpv4ToUint32(ip);
+  if (v4 !== null) {
+    return CF_IPV4_CIDRS.some(({ base, mask }) => (v4 & mask) >>> 0 === base);
+  }
+  const v6 = parseIpv6ToBigInt(ip);
+  if (v6 !== null) {
+    if (v6 >= 0xffff00000000n && v6 <= 0xffffffffffffn) {
+      const mappedV4 = Number(v6 & 0xffffffffn);
+      if (
+        CF_IPV4_CIDRS.some(({ base, mask }) => (mappedV4 & mask) >>> 0 === base)
+      ) {
+        return true;
+      }
+    }
+    return CF_IPV6_CIDRS.some(
+      ({ baseShifted, shift }) => v6 >> shift === baseShifted,
+    );
+  }
+  return false;
+};
 
 const decodeChunkedBody = (raw) => {
   let out = "";
@@ -27,17 +148,48 @@ const decodeChunkedBody = (raw) => {
   return out;
 };
 
-/**
- * Sends a single HTTP/HTTPS POST directly to a validated IP address using
- * node:net / node:tls (no secondary DNS resolution; TLS verifies parsedUrl.hostname).
- */
-const sendPinnedSocketPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
-  new Promise((resolve, reject) => {
-    const chosen = Array.isArray(addresses) ? addresses[0] : null;
-    if (!chosen?.address) {
-      return reject(new Error("No validated IP address for webhook target"));
+export const parseRawHttpResponse = (raw) => {
+  let offset = 0;
+  while (offset < raw.length) {
+    const sepIdx = raw.indexOf("\r\n\r\n", offset);
+    if (sepIdx === -1) {
+      throw new Error("Malformed HTTP response from webhook target");
+    }
+    const head = raw.slice(offset, sepIdx);
+    const lines = head.split("\r\n");
+    const statusLine = lines[0] || "";
+    const statusMatch = statusLine.match(/^HTTP\/\d\.\d\s+(\d{3})\s*(.*)$/i);
+    if (!statusMatch) {
+      throw new Error("Invalid HTTP status line from webhook target");
+    }
+    const status = Number(statusMatch[1]);
+    const statusText = (statusMatch[2] || "").trim();
+
+    if (status >= 100 && status < 200) {
+      offset = sepIdx + 4;
+      continue;
     }
 
+    let resBody = raw.slice(sepIdx + 4);
+    if (/transfer-encoding:\s*chunked/i.test(head)) {
+      resBody = decodeChunkedBody(resBody);
+    }
+    return {
+      ok: status >= 200 && status < 300,
+      status,
+      statusText,
+      body: resBody.slice(0, MAX_RESPONSE_BODY),
+    };
+  }
+  throw new Error("Incomplete HTTP response after interim status");
+};
+
+/**
+ * Sends a single HTTP/HTTPS POST directly to one validated IP address using
+ * node:net / node:tls (no secondary DNS resolution; TLS verifies parsedUrl.hostname).
+ */
+const sendPinnedSocketAttempt = (parsedUrl, chosen, headers, body, timeoutMs) =>
+  new Promise((resolve, reject) => {
     const isHttps = parsedUrl.protocol === "https:";
     const port = parsedUrl.port ? Number(parsedUrl.port) : isHttps ? 443 : 80;
     const pathTarget = `${parsedUrl.pathname || "/"}${parsedUrl.search || ""}`;
@@ -80,7 +232,7 @@ const sendPinnedSocketPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
     let totalBytes = 0;
 
     socket.on("data", (chunk) => {
-      if (totalBytes < MAX_RESPONSE_BODY + 2048) {
+      if (totalBytes < MAX_SOCKET_BUFFER_BYTES) {
         chunks.push(chunk);
         totalBytes += chunk.length;
       }
@@ -91,33 +243,7 @@ const sendPinnedSocketPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
     socket.on("end", () => {
       try {
         const raw = Buffer.concat(chunks).toString("utf8");
-        const sepIdx = raw.indexOf("\r\n\r\n");
-        if (sepIdx === -1) {
-          return done(new Error("Malformed HTTP response from webhook target"));
-        }
-        const head = raw.slice(0, sepIdx);
-        let resBody = raw.slice(sepIdx + 4);
-        const lines = head.split("\r\n");
-        const statusLine = lines[0] || "";
-        const statusMatch = statusLine.match(
-          /^HTTP\/\d\.\d\s+(\d{3})\s*(.*)$/i,
-        );
-        if (!statusMatch) {
-          return done(
-            new Error("Invalid HTTP status line from webhook target"),
-          );
-        }
-        const status = Number(statusMatch[1]);
-        const statusText = (statusMatch[2] || "").trim();
-        if (/transfer-encoding:\s*chunked/i.test(head)) {
-          resBody = decodeChunkedBody(resBody);
-        }
-        done(null, {
-          ok: status >= 200 && status < 300,
-          status,
-          statusText,
-          body: resBody.slice(0, MAX_RESPONSE_BODY),
-        });
+        done(null, parseRawHttpResponse(raw));
       } catch (parseErr) {
         done(parseErr);
       }
@@ -136,6 +262,109 @@ const sendPinnedSocketPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
       socket.write(headerLines + body);
     });
   });
+
+export const sendPinnedSocketPost = async (
+  parsedUrl,
+  addresses,
+  headers,
+  body,
+  timeoutMs,
+) => {
+  if (!Array.isArray(addresses) || addresses.length === 0) {
+    throw new Error("No validated IP address for webhook target");
+  }
+  let lastError;
+  for (const addr of addresses) {
+    if (!addr?.address) continue;
+    try {
+      return await sendPinnedSocketAttempt(
+        parsedUrl,
+        addr,
+        headers,
+        body,
+        timeoutMs,
+      );
+    } catch (err) {
+      lastError = err;
+    }
+  }
+  throw lastError || new Error("All validated webhook IP addresses failed");
+};
+
+const sendWorkerFetchPost = async (parsedUrl, headers, body, timeoutMs) => {
+  const res = await fetch(parsedUrl.toString(), {
+    method: "POST",
+    headers,
+    body,
+    redirect: "manual",
+    signal: AbortSignal.timeout(timeoutMs),
+  });
+  let text = "";
+  if (res.body?.getReader) {
+    const reader = res.body.getReader();
+    const decoder = new TextDecoder();
+    let bytes = 0;
+    try {
+      while (bytes < MAX_RESPONSE_BODY) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        const remaining = MAX_RESPONSE_BODY - bytes;
+        const chunk =
+          value.byteLength > remaining ? value.subarray(0, remaining) : value;
+        text += decoder.decode(chunk, { stream: true });
+        bytes += chunk.byteLength;
+      }
+      text += decoder.decode();
+    } finally {
+      await reader.cancel().catch(() => {});
+    }
+  } else if (typeof res.text === "function") {
+    text = (await res.text()).slice(0, MAX_RESPONSE_BODY);
+  }
+  return {
+    ok: res.ok,
+    status: res.status,
+    statusText: res.statusText || "",
+    body: text,
+  };
+};
+
+const isCloudflareSocketRestrictedError = (err) =>
+  /cloudflare|proxy request failed|disallowed|forbidden/i.test(
+    err?.message || "",
+  );
+
+const sendWorkerWebhookRequest = async (
+  parsedUrl,
+  addresses,
+  headers,
+  body,
+  timeoutMs,
+) => {
+  const directAddresses = (addresses || []).filter(
+    (entry) => entry?.address && !isCloudflareProxyIp(entry.address),
+  );
+  // Workers blocks raw TCP sockets to Cloudflare IP ranges (e.g. workers.dev).
+  // Once assertSafeWebhookUrl confirms all DNS records are public Cloudflare IPs,
+  // deliver via native fetch with manual redirects.
+  if (directAddresses.length === 0) {
+    return sendWorkerFetchPost(parsedUrl, headers, body, timeoutMs);
+  }
+  try {
+    return await sendPinnedSocketPost(
+      parsedUrl,
+      directAddresses,
+      headers,
+      body,
+      timeoutMs,
+    );
+  } catch (err) {
+    if (isCloudflareSocketRestrictedError(err)) {
+      return sendWorkerFetchPost(parsedUrl, headers, body, timeoutMs);
+    }
+    throw err;
+  }
+};
 
 export const sendNodePinnedPost = (
   parsedUrl,
@@ -235,7 +464,7 @@ export const deliverWebhookRequest = async ({
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const response = isCloudflareWorkerRuntime()
-        ? await sendPinnedSocketPost(
+        ? await sendWorkerWebhookRequest(
             parsedUrl,
             addresses,
             headers,
