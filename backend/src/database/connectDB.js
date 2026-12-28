@@ -8,7 +8,8 @@ const isCloudflareWorker = isCloudflareWorkerRuntime();
 // Per-isolate async lock so concurrent requests on Cloudflare Workers never
 // share the global Mongoose TCP socket across request I/O contexts.
 let workerLockTail = Promise.resolve();
-const LOCK_ACQUIRE_TIMEOUT_MS = 10_000;
+const LOCK_ACQUIRE_TIMEOUT_MS = 15_000;
+const DISCONNECT_TIMEOUT_MS = 2_500;
 
 /**
  * Connect to MongoDB Atlas.
@@ -30,8 +31,8 @@ const connectDB = async () => {
   try {
     logger.info("Connecting to MongoDB Atlas...");
     const conn = await mongoose.connect(conf.mongodbUri, {
-      serverSelectionTimeoutMS: 8000,
-      connectTimeoutMS: 8000,
+      serverSelectionTimeoutMS: 5000,
+      connectTimeoutMS: 5000,
       socketTimeoutMS: 10000,
       ...(isCloudflareWorker
         ? {
@@ -91,7 +92,15 @@ export const acquireDB = async () => {
     released = true;
     try {
       if (mongoose.connection.readyState !== 0) {
-        await mongoose.disconnect();
+        let disconnectTimer;
+        await Promise.race([
+          mongoose.disconnect(),
+          new Promise((resolve) => {
+            disconnectTimer = setTimeout(resolve, DISCONNECT_TIMEOUT_MS);
+          }),
+        ]).finally(() => {
+          if (disconnectTimer) clearTimeout(disconnectTimer);
+        });
       }
     } catch (err) {
       logger.warn("MongoDB disconnect failed", { error: err.message });

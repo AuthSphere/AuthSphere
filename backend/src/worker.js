@@ -10,6 +10,7 @@ import {
 } from "./services/core/socket.service.js";
 import { WebSocketManager } from "./services/core/socket.do.js";
 import logger from "./utils/logger.js";
+import { resolveCorsHeaders } from "./utils/security.js";
 import {
   attachWorkerRequestContext,
   runWithWorkerContext,
@@ -98,6 +99,28 @@ export default {
         attachWorkerRequestContext(request, env, ctx);
       try {
         return await handler.fetch(bridgedRequest, env, ctx);
+      } catch (err) {
+        logger.error("Worker handler failed", {
+          path: url.pathname,
+          error: err?.message || String(err),
+        });
+        const headers = new Headers({ "Content-Type": "application/json" });
+        const corsHeaders = resolveCorsHeaders(
+          request.headers.get("Origin"),
+          url.pathname,
+        );
+        if (corsHeaders) {
+          for (const [k, v] of Object.entries(corsHeaders)) {
+            headers.set(k, v);
+          }
+        }
+        return new Response(
+          JSON.stringify({
+            success: false,
+            message: "Upstream worker error",
+          }),
+          { status: 502, headers },
+        );
       } finally {
         releaseContext();
       }

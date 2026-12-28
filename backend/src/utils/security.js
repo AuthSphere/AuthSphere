@@ -443,3 +443,49 @@ export function buildAllowedOrigins() {
     .filter(Boolean);
   return [...new Set(raw)];
 }
+
+export const SDK_PATH_RE = /^\/sdk(\/|$)/;
+
+/**
+ * Resolves CORS headers for an incoming request origin without database I/O.
+ * Returns `{}` when no Origin header is present, `null` when disallowed, or
+ * a header map (baseline permissive headers for `/sdk/*`, refined later by sdkCors).
+ */
+export function resolveCorsHeaders(origin, pathname = "") {
+  if (!origin) return {};
+
+  const allowedOrigins = buildAllowedOrigins();
+  const isLocalDevOrigin =
+    !conf.isProduction &&
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
+  const isTrusted = allowedOrigins.includes(origin) || isLocalDevOrigin;
+
+  if (SDK_PATH_RE.test(pathname)) {
+    const headers = {
+      "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+      "Access-Control-Allow-Headers":
+        "Content-Type, Authorization, X-Requested-With, X-Public-Key",
+    };
+    if (isTrusted) {
+      headers["Access-Control-Allow-Origin"] = origin;
+      headers["Access-Control-Allow-Credentials"] = "true";
+      headers.Vary = "Origin";
+    } else {
+      headers["Access-Control-Allow-Origin"] = "*";
+    }
+    return headers;
+  }
+
+  if (!isTrusted) {
+    return null;
+  }
+
+  return {
+    "Access-Control-Allow-Origin": origin,
+    "Access-Control-Allow-Credentials": "true",
+    "Access-Control-Allow-Methods": "GET,POST,PUT,DELETE,PATCH,OPTIONS",
+    "Access-Control-Allow-Headers":
+      "Content-Type, Authorization, X-Requested-With",
+    Vary: "Origin",
+  };
+}
