@@ -3,6 +3,7 @@
 import dotenv from "dotenv";
 import mongoose from "mongoose";
 import chalk from "chalk";
+import { conf } from "../src/configs/env.js";
 
 dotenv.config();
 
@@ -144,14 +145,15 @@ async function diagnose() {
   // ===== OAUTH REDIRECT URIS =====
   section("OAuth Configuration");
 
+  const base = conf.baseUrl.replace(/\/+$/, "");
   const providers = ["GOOGLE", "GITHUB", "DISCORD"];
   providers.forEach((provider) => {
-    const clientId = process.env[`${provider}_CLIENT_ID`];
-    const redirectUri = process.env[`${provider}_REDIRECT_URI`];
+    const clientId = conf[`${provider}_CLIENT_ID`];
+    const redirectUri = conf[`${provider}_REDIRECT_URI`];
 
     if (clientId) {
       if (redirectUri) {
-        const expectedRedirect = `http://localhost:${port}/auth/${provider.toLowerCase()}/callback`;
+        const expectedRedirect = `${base}/auth/${provider.toLowerCase()}/callback`;
         if (redirectUri === expectedRedirect) {
           pass(`${provider} redirect URI matches expected format`);
         } else {

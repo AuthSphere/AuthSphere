@@ -141,7 +141,25 @@ class AuthService {
     const authRequest = await sdkService.getAuthRequest(sdkRequestId);
 
     if (!authRequest) {
-      throw new Error("Invalid or expired SDK request");
+      throw new AppError("Invalid or expired SDK request", 400);
+    }
+
+    const project = await Project.findById(authRequest.projectId);
+    if (!project || project.status !== "active") {
+      throw new AppError("Project not found or inactive", 404);
+    }
+
+    const normalizedProvider = String(userData.provider || "")
+      .trim()
+      .toLowerCase();
+    const enabledProviders = (project.providers || []).map((p) =>
+      String(p).trim().toLowerCase(),
+    );
+    if (!normalizedProvider || !enabledProviders.includes(normalizedProvider)) {
+      throw new AppError(
+        `${userData.provider || "Provider"} is not enabled for project ${project.name}`,
+        403,
+      );
     }
 
     const normalizedEmail = userData.email.toLowerCase().trim();
@@ -151,8 +169,9 @@ class AuthService {
     });
 
     if (endUser && endUser.isBlocked) {
-      throw new Error(
+      throw new AppError(
         "This account has been suspended by the project administrator.",
+        403,
       );
     }
 
@@ -168,7 +187,6 @@ class AuthService {
         username = baseUsername + Math.floor(Math.random() * 10000);
       }
 
-      const project = await Project.findById(authRequest.projectId);
       const isVerifiedDefault = project?.settings?.requireEmailVerification
         ? false
         : true;
