@@ -182,23 +182,21 @@ describe("webhookSender", () => {
         () =>
           sendPinnedSocketPost(
             new URL(`https://webhook.example:${port}/hook`),
-            [
-              { address: "127.0.0.1", family: 4 },
-              { address: "127.0.0.1", family: 4 },
-              { address: "127.0.0.1", family: 4 },
-              { address: "127.0.0.1", family: 4 },
-            ],
+            Array.from({ length: 10 }, () => ({
+              address: "127.0.0.1",
+              family: 4,
+            })),
             { "Content-Type": "application/json" },
             '{"ok":true}',
-            200,
+            150,
           ),
         /timed out/i,
       );
       const elapsed = Date.now() - start;
       assert.equal(sockets.length, 1);
       assert.ok(
-        elapsed < 650,
-        `Expected single deadline duration (<650ms for 4x200ms), got ${elapsed}ms`,
+        elapsed < 1200,
+        `Expected single deadline duration (<1200ms for 10x150ms), got ${elapsed}ms`,
       );
     } finally {
       for (const s of sockets) s.destroy();

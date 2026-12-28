@@ -59,7 +59,7 @@ export const Login = () => {
     const baseUrl = `${cleanBackendUrl}/auth/${provider}`;
 
     window.location.href = sdk_request
-      ? `${baseUrl}?sdk_request=${encodeURIComponent(sdk_request)}`
+      ? `${baseUrl}?sdk=true&sdk_request=${encodeURIComponent(sdk_request)}`
       : baseUrl;
   };
 
