@@ -1,13 +1,16 @@
+import jwt from "jsonwebtoken";
 import sdkService from "../services/auth/sdk.service.js";
 import { conf } from "../configs/env.js";
 import { emitEvent } from "../services/core/socket.service.js";
 import { triggerWebhook } from "../utils/webhookSender.js";
 import { logEvent } from "../utils/auditLogger.js";
 import Session from "../models/session.model.js";
+import EndUser from "../models/endUsers.models.js";
+import Project from "../models/project.model.js";
 import logger from "../utils/logger.js";
 import { successResponse } from "../utils/response.js";
 import { catchAsync, AppError } from "../utils/AppError.js";
-import { hashToken } from "../utils/security.js";
+import { getSdkAccessTokenSecret, hashToken } from "../utils/security.js";
 
 import { renderProviderNotEnabled } from "../utils/errorPages.js";
 
@@ -252,15 +255,16 @@ export const refresh = async (req, res) => {
       });
     }
 
-    // Atomically claim the session to prevent concurrent double-rotation
+    // Atomically claim the session (and ensure a familyId for rotated session revocation)
+    const sessionFamilyId = session.familyId || session._id.toString();
     const claimed = await Session.findOneAndUpdate(
       {
         _id: session._id,
         isValid: true,
         expiresAt: { $gt: new Date() },
       },
-      { $set: { isValid: false } },
-      { new: false },
+      { $set: { isValid: false, familyId: sessionFamilyId } },
+      { new: true },
     );
     if (!claimed) {
       return res.status(400).json({
@@ -271,17 +275,36 @@ export const refresh = async (req, res) => {
 
     let result;
     try {
-      result = await sdkService.createSession(session.endUserId, project, {
-        ip: req.ip,
-        userAgent: req.headers["user-agent"],
-      });
+      result = await sdkService.createSession(
+        session.endUserId,
+        project,
+        {
+          ip: req.ip,
+          userAgent: req.headers["user-agent"],
+        },
+        sessionFamilyId,
+      );
     } catch (createErr) {
       // Restore the old session so a transient DB error doesn't log the user out
       await Session.updateOne(
-        { _id: session._id },
+        { _id: session._id, revokedAt: { $exists: false } },
         { $set: { isValid: true } },
       ).catch(() => {});
       throw createErr;
+    }
+
+    const claimedRevoked = await Session.exists({
+      $or: [{ _id: session._id }, { familyId: sessionFamilyId }],
+      revokedAt: { $exists: true },
+    });
+    if (claimedRevoked) {
+      await Session.deleteOne({
+        token: hashToken(result.refreshToken),
+      }).catch(() => {});
+      return res.status(400).json({
+        error: "invalid_grant",
+        error_description: "Session was revoked during refresh",
+      });
     }
 
     emitEvent(session.projectId, "TOKEN_REFRESHED", {
@@ -349,7 +372,7 @@ export const registerLocal = async (req, res) => {
     });
   } catch (err) {
     return res
-      .status(err.message.includes("exists") ? 400 : 500)
+      .status(err.statusCode || (err.message.includes("exists") ? 409 : 500))
       .json({ success: false, message: err.message });
   }
 };
@@ -393,7 +416,9 @@ export const loginLocal = async (req, res) => {
     return await handleSDKCallback(req, res, user, "local", sdk_request);
   } catch (err) {
     return res
-      .status(err.message.includes("credentials") ? 401 : 500)
+      .status(
+        err.statusCode || (err.message.includes("credentials") ? 401 : 500),
+      )
       .json({ success: false, message: err.message });
   }
 };
@@ -404,6 +429,12 @@ export const verifyOTP = async (req, res) => {
     const actualPublicKey = public_key || publicKey;
 
     const { user } = await sdkService.verifyOTP(email, otp, actualPublicKey);
+    if (!sdk_request) {
+      return successResponse(
+        res,
+        "Email verified successfully. Please sign in.",
+      );
+    }
     return await handleSDKCallback(req, res, user, user.provider, sdk_request);
   } catch (err) {
     const isClientErr =
@@ -411,7 +442,7 @@ export const verifyOTP = async (req, res) => {
       err.message.includes("Invalid") ||
       err.message.includes("Too many");
     return res
-      .status(isClientErr ? 400 : 500)
+      .status(err.statusCode || (isClientErr ? 400 : 500))
       .json({ success: false, message: err.message });
   }
 };
@@ -421,7 +452,7 @@ export const resendVerification = async (req, res) => {
     const { email, public_key, publicKey, sdk_request } = req.body;
     const actualPublicKey = public_key || publicKey;
 
-    if (!email || !actualPublicKey || !sdk_request) {
+    if (!email || !actualPublicKey) {
       return res
         .status(400)
         .json({ success: false, message: "Missing required fields" });
@@ -435,6 +466,158 @@ export const resendVerification = async (req, res) => {
       message: "Verification code resent successfully",
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return res
+      .status(err.statusCode || 500)
+      .json({ success: false, message: err.message });
   }
 };
+
+const assertProjectCorsOrigin = (req, res, project) => {
+  const origin = req.headers?.origin;
+  if (!origin || !project) return;
+  const allowed = (project.allowedOrigins || [])
+    .map((o) => o.trim())
+    .filter(Boolean);
+  if (allowed.length > 0 && !allowed.includes(origin)) {
+    res.removeHeader?.("Access-Control-Allow-Origin");
+    res.removeHeader?.("Access-Control-Allow-Credentials");
+    res.setHeader?.("Vary", "Origin");
+    throw new AppError(
+      `Origin "${origin}" is not allowed for this project.`,
+      403,
+    );
+  }
+  if (allowed.includes(origin)) {
+    res.setHeader?.("Access-Control-Allow-Origin", origin);
+    res.setHeader?.("Access-Control-Allow-Credentials", "true");
+    res.setHeader?.("Vary", "Origin");
+  }
+};
+
+// ---------------------------
+// SDK USERINFO (Authenticated via SDK Bearer JWT)
+// ---------------------------
+export const userinfo = catchAsync(async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new AppError("Access token required", 401);
+  }
+
+  const bearerToken = authHeader.slice(7).trim();
+  let decoded;
+  try {
+    decoded = jwt.verify(bearerToken, getSdkAccessTokenSecret());
+  } catch {
+    throw new AppError("Invalid or expired access token", 401);
+  }
+
+  if (decoded?.typ !== "sdk" || !decoded?.sub || !decoded?.projectId) {
+    throw new AppError("Invalid SDK access token", 401);
+  }
+
+  const project = await Project.findOne({
+    _id: decoded.projectId,
+    status: "active",
+  })
+    .select("_id publicKey allowedOrigins")
+    .lean();
+  if (!project) {
+    throw new AppError("Project not found or inactive", 404);
+  }
+
+  assertProjectCorsOrigin(req, res, project);
+
+  const requestedPublicKey =
+    req.query?.public_key || req.headers?.["x-public-key"] || null;
+  if (requestedPublicKey && project.publicKey !== requestedPublicKey) {
+    throw new AppError("Token does not match requested project", 403);
+  }
+
+  const endUser = await EndUser.findOne({
+    _id: decoded.sub,
+    projectId: project._id,
+  }).lean();
+  if (!endUser) {
+    throw new AppError("User not found", 401);
+  }
+  if (endUser.isBlocked) {
+    throw new AppError(
+      "This account has been suspended by the project administrator.",
+      403,
+    );
+  }
+
+  return successResponse(res, "User info fetched", {
+    id: endUser._id,
+    email: endUser.email,
+    username: endUser.username,
+    picture: endUser.picture || "",
+    provider: endUser.provider || "local",
+    isVerified: Boolean(endUser.isVerified),
+    projectId: endUser.projectId,
+  });
+});
+
+// ---------------------------
+// SDK LOGOUT (Revokes SDK Refresh Session)
+// ---------------------------
+export const logout = catchAsync(async (req, res) => {
+  const { refreshToken } = req.body || {};
+  const now = new Date();
+  const hasOrigin = Boolean(req.headers?.origin);
+
+  if (refreshToken) {
+    const hashed = hashToken(refreshToken);
+    const existing = await Session.findOne({ token: hashed })
+      .select("projectId familyId")
+      .lean();
+    if (hasOrigin && existing?.projectId) {
+      const project = await Project.findOne({
+        _id: existing.projectId,
+        status: "active",
+      })
+        .select("allowedOrigins")
+        .lean();
+      assertProjectCorsOrigin(req, res, project);
+    }
+    if (existing?.familyId) {
+      await Session.updateMany(
+        { familyId: existing.familyId },
+        { $set: { isValid: false, revokedAt: now } },
+      );
+    } else {
+      await Session.updateOne(
+        { token: hashed },
+        { $set: { isValid: false, revokedAt: now } },
+      );
+    }
+  } else if (req.headers.authorization?.startsWith("Bearer ")) {
+    const bearerToken = req.headers.authorization.slice(7).trim();
+    let decoded = null;
+    try {
+      decoded = jwt.verify(bearerToken, getSdkAccessTokenSecret());
+    } catch {
+      // Best-effort token revocation on logout; ignore invalid or expired access tokens
+    }
+    if (decoded?.typ === "sdk" && decoded?.sub && decoded?.projectId) {
+      if (hasOrigin) {
+        const project = await Project.findOne({
+          _id: decoded.projectId,
+          status: "active",
+        })
+          .select("allowedOrigins")
+          .lean();
+        assertProjectCorsOrigin(req, res, project);
+      }
+      await Session.updateMany(
+        {
+          endUserId: decoded.sub,
+          projectId: decoded.projectId,
+        },
+        { $set: { isValid: false, revokedAt: now } },
+      );
+    }
+  }
+
+  return successResponse(res, "Logged out successfully");
+});

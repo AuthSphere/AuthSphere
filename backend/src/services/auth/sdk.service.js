@@ -9,6 +9,7 @@ import { sendVerificationOTP } from "./email.service.js";
 import { logEvent } from "../../utils/auditLogger.js";
 import { triggerWebhook } from "../../utils/webhookSender.js";
 import { isPasswordPwned } from "../../utils/pwnedPassword.js";
+import { AppError } from "../../utils/AppError.js";
 import {
   getSdkAccessTokenSecret,
   hashToken,
@@ -35,19 +36,20 @@ class SDKService {
     } = params;
 
     if (response_type !== "code")
-      throw new Error("Only authorization code flow is supported");
+      throw new AppError("Only authorization code flow is supported", 400);
     if (code_challenge_method !== "S256")
-      throw new Error("Only S256 PKCE method is supported");
+      throw new AppError("Only S256 PKCE method is supported", 400);
 
     const project = await Project.findOne({
       publicKey: public_key,
       _id: project_id,
       status: "active",
     });
-    if (!project) throw new Error("Invalid public key or inactive project");
+    if (!project)
+      throw new AppError("Invalid public key or inactive project", 400);
 
     if (!project.redirectUris.includes(redirect_uri))
-      throw new Error("Redirect URI not registered");
+      throw new AppError("Redirect URI not registered", 400);
 
     const projectProvidersLower = project.providers.map((p) => p.toLowerCase());
     if (!projectProvidersLower.includes(provider.toLowerCase())) {
@@ -170,7 +172,7 @@ class SDKService {
 
   async verifyPKCE(authData, code_verifier) {
     if (authData.codeChallenge) {
-      if (!code_verifier) throw new Error("Missing code_verifier");
+      if (!code_verifier) throw new AppError("Missing code_verifier", 400);
 
       const hash = crypto
         .createHash("sha256")
@@ -181,11 +183,11 @@ class SDKService {
         .replace(/=/g, "");
 
       if (hash !== authData.codeChallenge)
-        throw new Error("Code verifier failed");
+        throw new AppError("Code verifier failed", 400);
     }
   }
 
-  async createSession(endUser, project, reqInfo) {
+  async createSession(endUser, project, reqInfo, familyId = null) {
     const tokenSettings = project.settings?.tokenValidity || {};
     const accessSeconds = tokenSettings.accessToken || 900;
     const refreshSeconds = tokenSettings.refreshToken || 604800;
@@ -198,6 +200,7 @@ class SDKService {
       projectId: project._id,
       userAgent: reqInfo.userAgent,
       ipAddress: reqInfo.ip,
+      familyId: familyId || crypto.randomUUID(),
       isValid: true,
     });
 
@@ -236,18 +239,19 @@ class SDKService {
       _id: projectId,
       status: "active",
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new AppError("Project not found", 404);
 
     const existingUser = await EndUser.findOne({
       email: normalizedEmail,
       projectId: project._id,
     });
-    if (existingUser) throw new Error("User already exists");
+    if (existingUser) throw new AppError("User already exists", 409);
 
     const isPwned = await isPasswordPwned(password);
     if (isPwned) {
-      throw new Error(
+      throw new AppError(
         "This password has appeared in a data breach. Please choose a different password.",
+        400,
       );
     }
 
@@ -298,7 +302,7 @@ class SDKService {
   async getProjectAndUser(projectId, email) {
     const project = await Project.findById(projectId);
     if (!project || project.status !== "active")
-      throw new Error("Project not found or inactive");
+      throw new AppError("Project not found or inactive", 404);
 
     const user = await EndUser.findOne({
       email: email.toLowerCase().trim(),
@@ -318,22 +322,23 @@ class SDKService {
       _id: projectId,
       status: "active",
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new AppError("Project not found", 404);
 
     const user = await EndUser.findOne({
       email: normalizedEmail,
       projectId: project._id,
     }).select("+password");
-    if (!user) throw new Error("Invalid credentials");
+    if (!user) throw new AppError("Invalid credentials", 401);
 
     if (user.isBlocked) {
-      throw new Error(
+      throw new AppError(
         "This account has been suspended by the project administrator.",
+        403,
       );
     }
 
     const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) throw new Error("Invalid credentials");
+    if (!isMatch) throw new AppError("Invalid credentials", 401);
 
     return { user, project };
   }
@@ -343,7 +348,7 @@ class SDKService {
       publicKey: actualPublicKey,
       status: "active",
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new AppError("Project not found", 404);
 
     const user = await EndUser.findOne({
       email: email.toLowerCase().trim(),
@@ -358,7 +363,7 @@ class SDKService {
       !user.verificationOTPExpiry ||
       user.verificationOTPExpiry <= new Date()
     ) {
-      throw new Error("Invalid or expired OTP");
+      throw new AppError("Invalid or expired OTP", 400);
     }
 
     const currentOtpHash = user.verificationOTP;
@@ -375,7 +380,10 @@ class SDKService {
           $set: { verificationOTPAttempts: 0 },
         },
       );
-      throw new Error("Too many invalid attempts. Please request a new OTP.");
+      throw new AppError(
+        "Too many invalid attempts. Please request a new OTP.",
+        429,
+      );
     }
 
     const candidateHash = hashToken(String(otp).trim());
@@ -405,10 +413,13 @@ class SDKService {
             $set: { verificationOTPAttempts: 0 },
           },
         );
-        throw new Error("Too many invalid attempts. Please request a new OTP.");
+        throw new AppError(
+          "Too many invalid attempts. Please request a new OTP.",
+          429,
+        );
       }
 
-      throw new Error("Invalid or expired OTP");
+      throw new AppError("Invalid or expired OTP", 400);
     }
 
     const verifiedUser = await EndUser.findOneAndUpdate(
@@ -429,7 +440,7 @@ class SDKService {
     );
 
     if (!verifiedUser) {
-      throw new Error("Invalid or expired OTP");
+      throw new AppError("Invalid or expired OTP", 400);
     }
 
     await logEvent({
@@ -453,13 +464,13 @@ class SDKService {
       publicKey: actualPublicKey,
       status: "active",
     });
-    if (!project) throw new Error("Project not found");
+    if (!project) throw new AppError("Project not found", 404);
 
     const user = await EndUser.findOne({
       email: email.toLowerCase().trim(),
       projectId: project._id,
     });
-    if (!user) throw new Error("User not found");
+    if (!user) throw new AppError("User not found", 404);
 
     const otp = generateOtp();
     user.verificationOTP = hashToken(otp);
@@ -469,7 +480,7 @@ class SDKService {
 
     await sendVerificationOTP(email, otp, project.name, project.emailTemplate, {
       ...reqInfo,
-      requestId: sdk_request,
+      requestId: sdk_request || "N/A",
       projectId: project._id,
     });
 

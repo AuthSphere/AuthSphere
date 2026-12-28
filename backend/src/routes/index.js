@@ -34,6 +34,6 @@ router.use("/auth", authLimiter, authRoutes);
 // ================================
 // SDK routes (public, unversioned)
 // ================================
-router.use("/sdk", authLimiter, sdkRoutes);
+router.use("/sdk", sdkRoutes);
 
 export default router;

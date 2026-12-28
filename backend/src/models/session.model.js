@@ -21,7 +21,9 @@ const sessionSchema = new mongoose.Schema(
     },
     ipAddress: { type: String },
     userAgent: { type: String },
+    familyId: { type: String, index: true },
     isValid: { type: Boolean, default: true },
+    revokedAt: { type: Date },
   },
   { timestamps: true },
 );
