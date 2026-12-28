@@ -7,8 +7,15 @@ export const isCloudflareWorkerRuntime = () =>
 const workerContextStorage = new AsyncLocalStorage();
 const pendingWorkerRequests = new Map();
 const INTERNAL_REQ_HEADER = "x-authsphere-worker-req";
-const INTERNAL_REQ_SECRET = crypto.randomBytes(16).toString("hex");
 const PENDING_TTL_MS = 30_000;
+let internalReqSecret = null;
+
+function getInternalReqSecret() {
+  if (!internalReqSecret) {
+    internalReqSecret = crypto.randomBytes(16).toString("hex");
+  }
+  return internalReqSecret;
+}
 
 export function runWithWorkerContext(env, ctx, fn) {
   return workerContextStorage.run({ env, ctx }, fn);
@@ -38,7 +45,7 @@ export function attachWorkerRequestContext(request, env, ctx) {
     }
   }
 
-  const token = `${INTERNAL_REQ_SECRET}:${crypto.randomUUID()}`;
+  const token = `${getInternalReqSecret()}:${crypto.randomUUID()}`;
   pendingWorkerRequests.set(token, { env, ctx, createdAt: now });
 
   const headers = new Headers(request.headers);
@@ -56,7 +63,7 @@ export function attachWorkerRequestContext(request, env, ctx) {
 export function consumeWorkerRequestContext(req) {
   const rawHeader = req.headers?.[INTERNAL_REQ_HEADER];
   if (!rawHeader || typeof rawHeader !== "string") return null;
-  if (!rawHeader.startsWith(`${INTERNAL_REQ_SECRET}:`)) return null;
+  if (!rawHeader.startsWith(`${getInternalReqSecret()}:`)) return null;
 
   const entry = pendingWorkerRequests.get(rawHeader);
   pendingWorkerRequests.delete(rawHeader);
