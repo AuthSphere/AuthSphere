@@ -2,9 +2,9 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import http from "node:http";
+import net from "node:net";
 import {
   deliverWebhookRequest,
-  isCloudflareProxyIp,
   parseRawHttpResponse,
   sendNodePinnedPost,
   sendPinnedSocketPost,
@@ -124,12 +124,85 @@ describe("webhookSender", () => {
     }
   });
 
-  it("detects Cloudflare proxy IPv4 and IPv6 ranges", () => {
-    assert.equal(isCloudflareProxyIp("104.21.12.34"), true);
-    assert.equal(isCloudflareProxyIp("172.67.150.20"), true);
-    assert.equal(isCloudflareProxyIp("2606:4700:3030::6815:100"), true);
-    assert.equal(isCloudflareProxyIp("::ffff:104.21.12.34"), true);
-    assert.equal(isCloudflareProxyIp("93.184.216.34"), false);
-    assert.equal(isCloudflareProxyIp("127.0.0.1"), false);
+  it("does not fail over to another IP after the webhook request has been written", async () => {
+    let firstServerHits = 0;
+    const firstServer = http.createServer((req, res) => {
+      firstServerHits += 1;
+      req.on("data", () => {});
+      req.on("end", () => {
+        res.socket.destroy();
+      });
+    });
+
+    let secondServerHits = 0;
+    const fallbackServer = http.createServer((_req, res) => {
+      secondServerHits += 1;
+      res.writeHead(200);
+      res.end("ok");
+    });
+
+    await new Promise((resolve) => firstServer.listen(0, "127.0.0.1", resolve));
+    const { port } = firstServer.address();
+
+    try {
+      await new Promise((resolve) =>
+        fallbackServer.listen(port, "127.0.0.2", resolve),
+      );
+      await assert.rejects(() =>
+        sendPinnedSocketPost(
+          new URL(`http://webhook.example:${port}/hook`),
+          [
+            { address: "127.0.0.1", family: 4 },
+            { address: "127.0.0.2", family: 4 },
+          ],
+          { "Content-Type": "application/json" },
+          '{"ok":true}',
+          1500,
+        ),
+      );
+      assert.equal(firstServerHits, 1);
+      assert.equal(secondServerHits, 0);
+    } finally {
+      await new Promise((resolve) => firstServer.close(resolve));
+      await new Promise((resolve) => fallbackServer.close(resolve));
+    }
+  });
+
+  it("enforces a single total timeout across candidate addresses", async () => {
+    const sockets = [];
+    const stallServer = net.createServer((socket) => {
+      sockets.push(socket);
+    });
+    await new Promise((resolve) => stallServer.listen(0, "127.0.0.1", resolve));
+    const { port } = stallServer.address();
+
+    const start = Date.now();
+    try {
+      await assert.rejects(
+        () =>
+          sendPinnedSocketPost(
+            new URL(`https://webhook.example:${port}/hook`),
+            [
+              { address: "127.0.0.1", family: 4 },
+              { address: "127.0.0.1", family: 4 },
+              { address: "127.0.0.1", family: 4 },
+              { address: "127.0.0.1", family: 4 },
+            ],
+            { "Content-Type": "application/json" },
+            '{"ok":true}',
+            200,
+          ),
+        /timed out/i,
+      );
+      const elapsed = Date.now() - start;
+      assert.equal(sockets.length, 1);
+      assert.ok(
+        elapsed < 650,
+        `Expected single deadline duration (<650ms for 4x200ms), got ${elapsed}ms`,
+      );
+    } finally {
+      for (const s of sockets) s.destroy();
+      await new Promise((resolve) => stallServer.close(resolve));
+    }
   });
 });
