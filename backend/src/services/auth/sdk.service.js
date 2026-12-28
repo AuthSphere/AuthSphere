@@ -187,7 +187,7 @@ class SDKService {
     }
   }
 
-  async createSession(endUser, project, reqInfo) {
+  async createSession(endUser, project, reqInfo, familyId = null) {
     const tokenSettings = project.settings?.tokenValidity || {};
     const accessSeconds = tokenSettings.accessToken || 900;
     const refreshSeconds = tokenSettings.refreshToken || 604800;
@@ -200,6 +200,7 @@ class SDKService {
       projectId: project._id,
       userAgent: reqInfo.userAgent,
       ipAddress: reqInfo.ip,
+      familyId: familyId || crypto.randomUUID(),
       isValid: true,
     });
 

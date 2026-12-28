@@ -229,14 +229,20 @@ describe("sdk controller, service & validators", () => {
     }
   });
 
-  it("revokes hashed refresh token session on POST /sdk/logout and enforces allowedOrigins", async () => {
+  it("revokes hashed refresh token family on POST /sdk/logout and enforces allowedOrigins", async () => {
     const origUpdateOne = Session.updateOne;
+    const origUpdateMany = Session.updateMany;
     const origFindOneSession = Session.findOne;
     const origFindOneProject = Project.findOne;
-    const calls = [];
+    const singleCalls = [];
+    const familyCalls = [];
     Session.updateOne = async (filter, update) => {
-      calls.push({ filter, update });
+      singleCalls.push({ filter, update });
       return { acknowledged: true, modifiedCount: 1 };
+    };
+    Session.updateMany = async (filter, update) => {
+      familyCalls.push({ filter, update });
+      return { acknowledged: true, modifiedCount: 2 };
     };
 
     const callLogout = (req) =>
@@ -256,20 +262,47 @@ describe("sdk controller, service & validators", () => {
       });
 
     try {
+      Session.findOne = () => ({
+        select: () => ({
+          lean: async () => ({
+            projectId: "507f1f77bcf86cd799439011",
+            familyId: "fam-123",
+          }),
+        }),
+      });
       const out = await callLogout({
         headers: {},
         body: { refreshToken: "raw-refresh-token" },
       });
       assert.equal(out.statusCode, 200);
       assert.equal(out.body.success, true);
-      assert.equal(calls.length, 1);
-      assert.equal(calls[0].filter.token, hashToken("raw-refresh-token"));
-      assert.equal(calls[0].update.$set.isValid, false);
-      assert.ok(calls[0].update.$set.revokedAt instanceof Date);
+      assert.equal(familyCalls.length, 1);
+      assert.deepEqual(familyCalls[0].filter, { familyId: "fam-123" });
+      assert.equal(familyCalls[0].update.$set.isValid, false);
+      assert.ok(familyCalls[0].update.$set.revokedAt instanceof Date);
 
       Session.findOne = () => ({
         select: () => ({
-          lean: async () => ({ projectId: "507f1f77bcf86cd799439011" }),
+          lean: async () => null,
+        }),
+      });
+      const outLegacy = await callLogout({
+        headers: {},
+        body: { refreshToken: "legacy-refresh-token" },
+      });
+      assert.equal(outLegacy.statusCode, 200);
+      assert.equal(singleCalls.length, 1);
+      assert.equal(
+        singleCalls[0].filter.token,
+        hashToken("legacy-refresh-token"),
+      );
+
+      Session.findOne = () => ({
+        select: () => ({
+          lean: async () => ({
+            projectId: "507f1f77bcf86cd799439011",
+            familyId: "fam-123",
+          }),
         }),
       });
       Project.findOne = () => ({
@@ -285,9 +318,10 @@ describe("sdk controller, service & validators", () => {
           }),
         (err) => err?.statusCode === 403,
       );
-      assert.equal(calls.length, 1);
+      assert.equal(familyCalls.length, 1);
     } finally {
       Session.updateOne = origUpdateOne;
+      Session.updateMany = origUpdateMany;
       Session.findOne = origFindOneSession;
       Project.findOne = origFindOneProject;
     }

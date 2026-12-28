@@ -255,15 +255,16 @@ export const refresh = async (req, res) => {
       });
     }
 
-    // Atomically claim the session to prevent concurrent double-rotation
+    // Atomically claim the session (and ensure a familyId for rotated session revocation)
+    const sessionFamilyId = session.familyId || session._id.toString();
     const claimed = await Session.findOneAndUpdate(
       {
         _id: session._id,
         isValid: true,
         expiresAt: { $gt: new Date() },
       },
-      { $set: { isValid: false } },
-      { new: false },
+      { $set: { isValid: false, familyId: sessionFamilyId } },
+      { new: true },
     );
     if (!claimed) {
       return res.status(400).json({
@@ -274,10 +275,15 @@ export const refresh = async (req, res) => {
 
     let result;
     try {
-      result = await sdkService.createSession(session.endUserId, project, {
-        ip: req.ip,
-        userAgent: req.headers["user-agent"],
-      });
+      result = await sdkService.createSession(
+        session.endUserId,
+        project,
+        {
+          ip: req.ip,
+          userAgent: req.headers["user-agent"],
+        },
+        sessionFamilyId,
+      );
     } catch (createErr) {
       // Restore the old session so a transient DB error doesn't log the user out
       await Session.updateOne(
@@ -288,7 +294,7 @@ export const refresh = async (req, res) => {
     }
 
     const claimedRevoked = await Session.exists({
-      _id: session._id,
+      $or: [{ _id: session._id }, { familyId: sessionFamilyId }],
       revokedAt: { $exists: true },
     });
     if (claimedRevoked) {
@@ -562,24 +568,29 @@ export const logout = catchAsync(async (req, res) => {
 
   if (refreshToken) {
     const hashed = hashToken(refreshToken);
-    if (hasOrigin) {
-      const existing = await Session.findOne({ token: hashed })
-        .select("projectId")
+    const existing = await Session.findOne({ token: hashed })
+      .select("projectId familyId")
+      .lean();
+    if (hasOrigin && existing?.projectId) {
+      const project = await Project.findOne({
+        _id: existing.projectId,
+        status: "active",
+      })
+        .select("allowedOrigins")
         .lean();
-      if (existing?.projectId) {
-        const project = await Project.findOne({
-          _id: existing.projectId,
-          status: "active",
-        })
-          .select("allowedOrigins")
-          .lean();
-        assertProjectCorsOrigin(req, res, project);
-      }
+      assertProjectCorsOrigin(req, res, project);
     }
-    await Session.updateOne(
-      { token: hashed },
-      { $set: { isValid: false, revokedAt: now } },
-    );
+    if (existing?.familyId) {
+      await Session.updateMany(
+        { familyId: existing.familyId },
+        { $set: { isValid: false, revokedAt: now } },
+      );
+    } else {
+      await Session.updateOne(
+        { token: hashed },
+        { $set: { isValid: false, revokedAt: now } },
+      );
+    }
   } else if (req.headers.authorization?.startsWith("Bearer ")) {
     const bearerToken = req.headers.authorization.slice(7).trim();
     let decoded = null;
