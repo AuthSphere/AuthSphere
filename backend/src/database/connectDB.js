@@ -81,7 +81,7 @@ export const acquireDB = async () => {
       if (timer) clearTimeout(timer);
     });
   } catch (err) {
-    unlock();
+    prev.catch(() => {}).finally(unlock);
     throw err;
   }
 

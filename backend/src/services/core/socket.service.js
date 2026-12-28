@@ -195,6 +195,14 @@ export const initSocket = (httpServer) => {
   }
 
   httpServer.on("upgrade", async (req, socket) => {
+    const onPreHandshakeError = (err) => {
+      logger.warn("WebSocket socket error before handshake", {
+        error: err.message,
+      });
+      if (!socket.destroyed) socket.destroy();
+    };
+    socket.on("error", onPreHandshakeError);
+
     try {
       const host = req.headers.host || "localhost";
       const url = new URL(req.url || "/", `http://${host}`);
@@ -240,6 +248,10 @@ export const initSocket = (httpServer) => {
         .select("_id")
         .lean();
 
+      if (socket.destroyed) {
+        return;
+      }
+
       if (!project) {
         return rejectUpgrade(socket, 403, "Unauthorized for this project");
       }
@@ -256,6 +268,7 @@ export const initSocket = (httpServer) => {
           `Sec-WebSocket-Accept: ${acceptKey}\r\n\r\n`,
       );
 
+      socket.removeListener("error", onPreHandshakeError);
       const roomKey = String(projectId);
       if (!nodeRooms.has(roomKey)) {
         nodeRooms.set(roomKey, new Set());

@@ -1,18 +1,162 @@
 import crypto from "crypto";
 import http from "http";
 import https from "https";
+import net from "net";
+import tls from "tls";
 import Project from "../models/project.model.js";
 import logger from "./logger.js";
 import { assertSafeWebhookUrl, createPinnedWebhookAgents } from "./security.js";
 import { isCloudflareWorkerRuntime, runInBackground } from "./workerContext.js";
 
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+const MAX_RESPONSE_BODY = 4096;
 
-const sendNodePinnedPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
+const decodeChunkedBody = (raw) => {
+  let out = "";
+  let idx = 0;
+  while (idx < raw.length) {
+    const lineEnd = raw.indexOf("\r\n", idx);
+    if (lineEnd === -1) break;
+    const sizeHex = raw.slice(idx, lineEnd).split(";")[0].trim();
+    const size = parseInt(sizeHex, 16);
+    if (!Number.isFinite(size) || size <= 0) break;
+    const start = lineEnd + 2;
+    out += raw.slice(start, start + size);
+    idx = start + size + 2;
+  }
+  return out;
+};
+
+/**
+ * Sends a single HTTP/HTTPS POST directly to a validated IP address using
+ * node:net / node:tls (no secondary DNS resolution; TLS verifies parsedUrl.hostname).
+ */
+const sendPinnedSocketPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
+  new Promise((resolve, reject) => {
+    const chosen = Array.isArray(addresses) ? addresses[0] : null;
+    if (!chosen?.address) {
+      return reject(new Error("No validated IP address for webhook target"));
+    }
+
+    const isHttps = parsedUrl.protocol === "https:";
+    const port = parsedUrl.port ? Number(parsedUrl.port) : isHttps ? 443 : 80;
+    const pathTarget = `${parsedUrl.pathname || "/"}${parsedUrl.search || ""}`;
+    const bodyBytes = Buffer.byteLength(body, "utf8");
+
+    const headerLines = [
+      `POST ${pathTarget} HTTP/1.1`,
+      `Host: ${parsedUrl.host}`,
+      `Connection: close`,
+      `Content-Length: ${bodyBytes}`,
+      ...Object.entries(headers).map(([k, v]) => `${k}: ${v}`),
+      "",
+      "",
+    ].join("\r\n");
+
+    let settled = false;
+    const done = (err, val) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      if (!socket.destroyed) socket.destroy();
+      if (err) reject(err);
+      else resolve(val);
+    };
+
+    const socket = isHttps
+      ? tls.connect({
+          host: chosen.address,
+          port,
+          servername: parsedUrl.hostname,
+          rejectUnauthorized: true,
+        })
+      : net.connect({ host: chosen.address, port });
+
+    const timer = setTimeout(() => {
+      done(new Error(`Webhook request timed out after ${timeoutMs}ms`));
+    }, timeoutMs);
+
+    const chunks = [];
+    let totalBytes = 0;
+
+    socket.on("data", (chunk) => {
+      if (totalBytes < MAX_RESPONSE_BODY + 2048) {
+        chunks.push(chunk);
+        totalBytes += chunk.length;
+      }
+    });
+
+    socket.on("error", (err) => done(err));
+
+    socket.on("end", () => {
+      try {
+        const raw = Buffer.concat(chunks).toString("utf8");
+        const sepIdx = raw.indexOf("\r\n\r\n");
+        if (sepIdx === -1) {
+          return done(new Error("Malformed HTTP response from webhook target"));
+        }
+        const head = raw.slice(0, sepIdx);
+        let resBody = raw.slice(sepIdx + 4);
+        const lines = head.split("\r\n");
+        const statusLine = lines[0] || "";
+        const statusMatch = statusLine.match(
+          /^HTTP\/\d\.\d\s+(\d{3})\s*(.*)$/i,
+        );
+        if (!statusMatch) {
+          return done(
+            new Error("Invalid HTTP status line from webhook target"),
+          );
+        }
+        const status = Number(statusMatch[1]);
+        const statusText = (statusMatch[2] || "").trim();
+        if (/transfer-encoding:\s*chunked/i.test(head)) {
+          resBody = decodeChunkedBody(resBody);
+        }
+        done(null, {
+          ok: status >= 200 && status < 300,
+          status,
+          statusText,
+          body: resBody.slice(0, MAX_RESPONSE_BODY),
+        });
+      } catch (parseErr) {
+        done(parseErr);
+      }
+    });
+
+    socket.on("close", (hadError) => {
+      if (!settled && hadError) {
+        done(new Error("Webhook socket closed with error"));
+      } else if (!settled && chunks.length === 0) {
+        done(new Error("Webhook connection closed before response"));
+      }
+    });
+
+    const connectEvent = isHttps ? "secureConnect" : "connect";
+    socket.once(connectEvent, () => {
+      socket.write(headerLines + body);
+    });
+  });
+
+export const sendNodePinnedPost = (
+  parsedUrl,
+  addresses,
+  headers,
+  body,
+  timeoutMs,
+) =>
   new Promise((resolve, reject) => {
     const { httpAgent, httpsAgent } = createPinnedWebhookAgents(addresses);
     const isHttps = parsedUrl.protocol === "https:";
     const transport = isHttps ? https : http;
+
+    let settled = false;
+    const finish = (err, val) => {
+      if (settled) return;
+      settled = true;
+      if (err) reject(err);
+      else resolve(val);
+    };
+
     const req = transport.request(
       parsedUrl,
       {
@@ -27,21 +171,26 @@ const sendNodePinnedPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
       (res) => {
         const chunks = [];
         let total = 0;
-        const MAX_BODY = 4096;
         res.on("data", (chunk) => {
-          if (total < MAX_BODY) {
+          if (total < MAX_RESPONSE_BODY) {
             chunks.push(chunk);
             total += chunk.length;
           }
         });
+        res.on("error", (err) => finish(err));
         res.on("end", () => {
           const responseBody = Buffer.concat(chunks).toString("utf8");
-          resolve({
+          finish(null, {
             ok: res.statusCode >= 200 && res.statusCode < 300,
             status: res.statusCode || 0,
             statusText: res.statusMessage || "",
             body: responseBody,
           });
+        });
+        res.on("close", () => {
+          if (!res.complete) {
+            finish(new Error("Webhook response stream aborted prematurely"));
+          }
         });
       },
     );
@@ -49,13 +198,13 @@ const sendNodePinnedPost = (parsedUrl, addresses, headers, body, timeoutMs) =>
     req.on("timeout", () => {
       req.destroy(new Error(`Webhook request timed out after ${timeoutMs}ms`));
     });
-    req.on("error", reject);
+    req.on("error", (err) => finish(err));
     req.write(body);
     req.end();
   });
 
 /**
- * Signs, SSRF-checks (including DNS resolution and Node socket pinning),
+ * Signs, SSRF-checks (including DNS resolution and IP-pinned connection),
  * and delivers a single webhook HTTP POST with optional bounded retries.
  */
 export const deliverWebhookRequest = async ({
@@ -86,18 +235,13 @@ export const deliverWebhookRequest = async ({
   for (let attempt = 0; attempt <= retries; attempt++) {
     try {
       const response = isCloudflareWorkerRuntime()
-        ? await fetch(parsedUrl.toString(), {
-            method: "POST",
+        ? await sendPinnedSocketPost(
+            parsedUrl,
+            addresses,
             headers,
-            body: payloadString,
-            redirect: "manual",
-            signal: AbortSignal.timeout(timeoutMs),
-          }).then(async (res) => ({
-            ok: res.ok,
-            status: res.status,
-            statusText: res.statusText,
-            body: res.ok ? "" : await res.text().catch(() => ""),
-          }))
+            payloadString,
+            timeoutMs,
+          )
         : await sendNodePinnedPost(
             parsedUrl,
             addresses,

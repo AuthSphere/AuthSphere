@@ -12,9 +12,8 @@
     "test": "node --test test/*.test.js",
     "format": "prettier --write .",
     "verify": "node scripts/validate-env.js && npm run lint && npm test",
-    "build": "npx wrangler deploy --dry-run --outdir dist",
-    "deploy": "npx wrangler deploy",
-    "postinstall": "node scripts/fix-unenv.js"
+    "build": "node scripts/fix-unenv.js && npx wrangler deploy --dry-run --minify --outdir dist",
+    "deploy": "node scripts/fix-unenv.js && npx wrangler deploy --minify"
   },
   "keywords": [],
   "author": "",

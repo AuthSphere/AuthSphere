@@ -42,7 +42,10 @@ describe("Worker rateLimiter", () => {
       });
       assert.equal(err1, undefined);
 
-      const second = makeReqRes({ "cf-connecting-ip": "198.51.100.5" });
+      const second = makeReqRes({
+        "cf-connecting-ip": "198.51.100.5",
+        "x-public-key": "attacker-rotated-key",
+      });
       let err2;
       await limiter(second.req, second.res, (e) => {
         err2 = e;

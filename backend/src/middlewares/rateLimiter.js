@@ -49,17 +49,9 @@ function resolveRateLimitKey(req, prefix) {
     req.ip ||
     req.headers?.["x-forwarded-for"]?.split(",")[0]?.trim() ||
     "unknown";
-  const publicKey =
-    req.body?.public_key ||
-    req.body?.publicKey ||
-    req.query?.public_key ||
-    req.headers?.["x-public-key"] ||
-    null;
 
   const actor = devId ? `dev:${devId}` : `ip:${ip}`;
-  return publicKey
-    ? `${prefix}:${actor}:pk:${publicKey}`
-    : `${prefix}:${actor}`;
+  return `${prefix}:${actor}`;
 }
 
 export function createWorkerRateLimiter({

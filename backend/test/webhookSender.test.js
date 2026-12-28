@@ -2,7 +2,10 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import http from "node:http";
-import { deliverWebhookRequest } from "../src/utils/webhookSender.js";
+import {
+  deliverWebhookRequest,
+  sendNodePinnedPost,
+} from "../src/utils/webhookSender.js";
 
 describe("webhookSender", () => {
   it("rejects private/loopback webhook targets before dispatching", async () => {
@@ -18,7 +21,7 @@ describe("webhookSender", () => {
     );
   });
 
-  it("signs payloads with HMAC-SHA256 and sets AuthSphere headers", () => {
+  it("signs payloads with HMAC-SHA256 deterministically", () => {
     const payload = { event: "user.registered", data: { id: "u1" } };
     const secret = "webhook-secret-key";
     const expectedSig = crypto
@@ -26,9 +29,36 @@ describe("webhookSender", () => {
       .update(JSON.stringify(payload))
       .digest("hex");
 
-    // Verify helper exports and signature determinism directly, plus local server
-    // using an explicit non-loopback rejection confirms SSRF barrier stays intact.
     assert.equal(expectedSig.length, 64);
-    assert.equal(typeof http.request, "function");
+  });
+
+  it("rejects instead of hanging when a webhook response stream aborts mid-body", async () => {
+    const server = http.createServer((_req, res) => {
+      res.writeHead(200, {
+        "Content-Type": "application/json",
+        "Content-Length": "500",
+      });
+      res.write('{"partial":');
+      res.socket.destroy();
+    });
+
+    await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const { port } = server.address();
+
+    try {
+      await assert.rejects(
+        () =>
+          sendNodePinnedPost(
+            new URL(`http://127.0.0.1:${port}/hook`),
+            [{ address: "127.0.0.1", family: 4 }],
+            { "Content-Type": "application/json" },
+            '{"ok":true}',
+            2000,
+          ),
+        /aborted|socket hang up|ECONNRESET/i,
+      );
+    } finally {
+      await new Promise((resolve) => server.close(resolve));
+    }
   });
 });
