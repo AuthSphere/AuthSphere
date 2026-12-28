@@ -281,10 +281,24 @@ export const refresh = async (req, res) => {
     } catch (createErr) {
       // Restore the old session so a transient DB error doesn't log the user out
       await Session.updateOne(
-        { _id: session._id },
+        { _id: session._id, revokedAt: { $exists: false } },
         { $set: { isValid: true } },
       ).catch(() => {});
       throw createErr;
+    }
+
+    const claimedRevoked = await Session.exists({
+      _id: session._id,
+      revokedAt: { $exists: true },
+    });
+    if (claimedRevoked) {
+      await Session.deleteOne({
+        token: hashToken(result.refreshToken),
+      }).catch(() => {});
+      return res.status(400).json({
+        error: "invalid_grant",
+        error_description: "Session was revoked during refresh",
+      });
     }
 
     emitEvent(session.projectId, "TOKEN_REFRESHED", {
@@ -473,23 +487,25 @@ export const userinfo = catchAsync(async (req, res) => {
     throw new AppError("Invalid SDK access token", 401);
   }
 
+  const project = await Project.findOne({
+    _id: decoded.projectId,
+    status: "active",
+  })
+    .select("_id publicKey")
+    .lean();
+  if (!project) {
+    throw new AppError("Project not found or inactive", 404);
+  }
+
   const requestedPublicKey =
     req.query?.public_key || req.headers?.["x-public-key"] || null;
-  if (requestedPublicKey) {
-    const project = await Project.findOne({
-      publicKey: requestedPublicKey,
-      status: "active",
-    })
-      .select("_id")
-      .lean();
-    if (!project || project._id.toString() !== String(decoded.projectId)) {
-      throw new AppError("Token does not match requested project", 403);
-    }
+  if (requestedPublicKey && project.publicKey !== requestedPublicKey) {
+    throw new AppError("Token does not match requested project", 403);
   }
 
   const endUser = await EndUser.findOne({
     _id: decoded.sub,
-    projectId: decoded.projectId,
+    projectId: project._id,
   }).lean();
   if (!endUser) {
     throw new AppError("User not found", 401);
@@ -517,28 +533,29 @@ export const userinfo = catchAsync(async (req, res) => {
 // ---------------------------
 export const logout = catchAsync(async (req, res) => {
   const { refreshToken } = req.body || {};
+  const now = new Date();
 
   if (refreshToken) {
     await Session.updateOne(
-      { token: hashToken(refreshToken), isValid: true },
-      { $set: { isValid: false } },
+      { token: hashToken(refreshToken) },
+      { $set: { isValid: false, revokedAt: now } },
     );
   } else if (req.headers.authorization?.startsWith("Bearer ")) {
     const bearerToken = req.headers.authorization.slice(7).trim();
+    let decoded = null;
     try {
-      const decoded = jwt.verify(bearerToken, getSdkAccessTokenSecret());
-      if (decoded?.typ === "sdk" && decoded?.sub && decoded?.projectId) {
-        await Session.updateMany(
-          {
-            endUserId: decoded.sub,
-            projectId: decoded.projectId,
-            isValid: true,
-          },
-          { $set: { isValid: false } },
-        );
-      }
+      decoded = jwt.verify(bearerToken, getSdkAccessTokenSecret());
     } catch {
-      // Best-effort token revocation on logout; ignore already-expired access tokens
+      // Best-effort token revocation on logout; ignore invalid or expired access tokens
+    }
+    if (decoded?.typ === "sdk" && decoded?.sub && decoded?.projectId) {
+      await Session.updateMany(
+        {
+          endUserId: decoded.sub,
+          projectId: decoded.projectId,
+        },
+        { $set: { isValid: false, revokedAt: now } },
+      );
     }
   }
 

@@ -109,7 +109,24 @@ describe("sdk controller, service & validators", () => {
     });
     assert.equal(capturedErr?.statusCode, 401);
 
+    const origProjectFindOne = Project.findOne;
     const origEndUserFindOne = EndUser.findOne;
+    const callUserinfo = (req) =>
+      new Promise((resolve, reject) => {
+        let statusCode = 0;
+        const res = {
+          status(code) {
+            statusCode = code;
+            return this;
+          },
+          json(body) {
+            resolve({ statusCode, body });
+            return this;
+          },
+        };
+        userinfo(req, res, (err) => reject(err));
+      });
+
     try {
       await runWithWorkerContext(
         {
@@ -122,17 +139,47 @@ describe("sdk controller, service & validators", () => {
             { sub: "507f1f77bcf86cd799439011", typ: "developer" },
             getSdkAccessTokenSecret(),
           );
-          let err2 = null;
-          const { res: r2 } = createMockRes();
-          await userinfo(
-            { headers: { authorization: `Bearer ${nonSdkJwt}` }, query: {} },
-            r2,
-            (err) => {
-              err2 = err;
-            },
+          await assert.rejects(
+            () =>
+              callUserinfo({
+                headers: { authorization: `Bearer ${nonSdkJwt}` },
+                query: {},
+              }),
+            (err) => err?.statusCode === 401,
           );
-          assert.equal(err2?.statusCode, 401);
 
+          const sdkJwt = jwt.sign(
+            {
+              sub: "507f1f77bcf86cd799439012",
+              projectId: "507f1f77bcf86cd799439011",
+              email: "alice@example.com",
+              username: "alice",
+              typ: "sdk",
+            },
+            getSdkAccessTokenSecret(),
+            { expiresIn: 900 },
+          );
+
+          Project.findOne = () => ({
+            select: () => ({ lean: async () => null }),
+          });
+          await assert.rejects(
+            () =>
+              callUserinfo({
+                headers: { authorization: `Bearer ${sdkJwt}` },
+                query: {},
+              }),
+            (err) => err?.statusCode === 404,
+          );
+
+          Project.findOne = () => ({
+            select: () => ({
+              lean: async () => ({
+                _id: "507f1f77bcf86cd799439011",
+                publicKey: "pk_test",
+              }),
+            }),
+          });
           EndUser.findOne = () => ({
             lean: async () => ({
               _id: "507f1f77bcf86cd799439012",
@@ -146,31 +193,17 @@ describe("sdk controller, service & validators", () => {
             }),
           });
 
-          const sdkJwt = jwt.sign(
-            {
-              sub: "507f1f77bcf86cd799439012",
-              projectId: "507f1f77bcf86cd799439011",
-              email: "alice@example.com",
-              username: "alice",
-              typ: "sdk",
-            },
-            getSdkAccessTokenSecret(),
-            { expiresIn: 900 },
-          );
-          const { res: r3, out: o3 } = createMockRes();
-          await userinfo(
-            { headers: { authorization: `Bearer ${sdkJwt}` }, query: {} },
-            r3,
-            (err) => {
-              throw err;
-            },
-          );
-          assert.equal(o3.statusCode, 200);
-          assert.equal(o3.body.data.email, "alice@example.com");
-          assert.equal(o3.body.data.isVerified, true);
+          const out = await callUserinfo({
+            headers: { authorization: `Bearer ${sdkJwt}` },
+            query: {},
+          });
+          assert.equal(out.statusCode, 200);
+          assert.equal(out.body.data.email, "alice@example.com");
+          assert.equal(out.body.data.isVerified, true);
         },
       );
     } finally {
+      Project.findOne = origProjectFindOne;
       EndUser.findOne = origEndUserFindOne;
     }
   });
@@ -199,9 +232,52 @@ describe("sdk controller, service & validators", () => {
       assert.equal(out.body.success, true);
       assert.equal(calls.length, 1);
       assert.equal(calls[0].filter.token, hashToken("raw-refresh-token"));
-      assert.deepEqual(calls[0].update, { $set: { isValid: false } });
+      assert.equal(calls[0].update.$set.isValid, false);
+      assert.ok(calls[0].update.$set.revokedAt instanceof Date);
     } finally {
       Session.updateOne = origUpdateOne;
+    }
+  });
+
+  it("propagates Session.updateMany database errors during Bearer logout", async () => {
+    const origUpdateMany = Session.updateMany;
+    Session.updateMany = async () => {
+      throw new Error("mongo write failed");
+    };
+
+    try {
+      await runWithWorkerContext(
+        {
+          ACCESS_TOKEN_SECRET: "worker-access-secret-123456",
+          SDK_ACCESS_TOKEN_SECRET: "worker-sdk-secret-123456",
+        },
+        {},
+        async () => {
+          const sdkJwt = jwt.sign(
+            {
+              sub: "507f1f77bcf86cd799439012",
+              projectId: "507f1f77bcf86cd799439011",
+              typ: "sdk",
+            },
+            getSdkAccessTokenSecret(),
+            { expiresIn: 900 },
+          );
+          const { res } = createMockRes();
+          const forwardedErr = await new Promise((resolve) => {
+            logout(
+              {
+                headers: { authorization: `Bearer ${sdkJwt}` },
+                body: {},
+              },
+              res,
+              (err) => resolve(err),
+            );
+          });
+          assert.match(forwardedErr?.message || "", /mongo write failed/);
+        },
+      );
+    } finally {
+      Session.updateMany = origUpdateMany;
     }
   });
 });
