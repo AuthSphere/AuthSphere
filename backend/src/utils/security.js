@@ -5,6 +5,7 @@ import https from "https";
 import net from "net";
 import OAuthState from "../models/oauthState.model.js";
 import { conf } from "../configs/env.js";
+import { isCloudflareWorkerRuntime } from "./workerContext.js";
 
 const HTML_ESCAPE_MAP = {
   "&": "&amp;",
@@ -144,12 +145,29 @@ export function safeEqual(a, b) {
  * key from ACCESS_TOKEN_SECRET so developer and end-user JWTs cannot be confused.
  */
 export function getSdkAccessTokenSecret() {
-  const explicit = process.env.SDK_ACCESS_TOKEN_SECRET?.trim();
+  const explicit = conf.sdkAccessTokenSecret;
   if (explicit) return explicit;
   return crypto
     .createHmac("sha256", conf.accessTokenSecret)
     .update("authsphere:sdk-access-token:v1")
     .digest("hex");
+}
+
+export function getAuthCookieOptions(maxAgeMs, req) {
+  const host = req?.headers?.host || "";
+  const isLocalHost = /^(localhost|127\.0\.0\.1)(:\d+)?$/i.test(host);
+  const isHttps =
+    Boolean(req?.secure) ||
+    req?.headers?.["x-forwarded-proto"] === "https" ||
+    conf.baseUrl.startsWith("https://") ||
+    conf.isVercel;
+  const useCrossSiteSecure = conf.isProduction && (isHttps || !isLocalHost);
+  return {
+    httpOnly: true,
+    secure: useCrossSiteSecure,
+    sameSite: useCrossSiteSecure ? "none" : "lax",
+    maxAge: maxAgeMs,
+  };
 }
 
 /**
@@ -250,6 +268,68 @@ export function isObviouslyUnsafeWebhookUrl(rawUrl) {
   }
 }
 
+async function resolveWorkerDnsViaDoh(hostname) {
+  const queryType = async (type) => {
+    const res = await fetch(
+      `https://cloudflare-dns.com/dns-query?name=${encodeURIComponent(hostname)}&type=${type}`,
+      {
+        headers: { Accept: "application/dns-json" },
+        signal: AbortSignal.timeout(4000),
+      },
+    );
+    if (!res.ok) return [];
+    const data = await res.json().catch(() => ({}));
+    return Array.isArray(data?.Answer)
+      ? data.Answer.map((a) => a?.data).filter(Boolean)
+      : [];
+  };
+
+  const [v4, v6] = await Promise.all([queryType("A"), queryType("AAAA")]);
+  return [
+    ...v4
+      .filter((ip) => net.isIP(ip) === 4)
+      .map((address) => ({ address, family: 4 })),
+    ...v6
+      .filter((ip) => net.isIP(ip) === 6)
+      .map((address) => ({ address, family: 6 })),
+  ];
+}
+
+async function resolveHostnameAddresses(hostname) {
+  if (!isCloudflareWorkerRuntime()) {
+    const records = await dns.lookup(hostname, { all: true, verbatim: true });
+    return records.map((r) => ({ address: r.address, family: r.family }));
+  }
+
+  const results = [];
+  let hadUnsupportedError = false;
+
+  const tryResolve = async (resolver, family) => {
+    try {
+      const addrs = await resolver(hostname);
+      for (const address of addrs || []) {
+        if (net.isIP(address)) {
+          results.push({ address, family });
+        }
+      }
+    } catch (err) {
+      if (/not implemented/i.test(err?.message || "")) {
+        hadUnsupportedError = true;
+      }
+    }
+  };
+
+  await Promise.all([
+    tryResolve(dns.resolve4.bind(dns), 4),
+    tryResolve(dns.resolve6.bind(dns), 6),
+  ]);
+
+  if (results.length === 0 && hadUnsupportedError) {
+    return await resolveWorkerDnsViaDoh(hostname);
+  }
+  return results;
+}
+
 export async function assertSafeWebhookUrl(rawUrl) {
   if (isObviouslyUnsafeWebhookUrl(rawUrl)) {
     throw new Error("Webhook URL targets a disallowed host or protocol");
@@ -264,7 +344,7 @@ export async function assertSafeWebhookUrl(rawUrl) {
     };
   }
 
-  const records = await dns.lookup(hostname, { all: true, verbatim: true });
+  const records = await resolveHostnameAddresses(hostname);
   if (!records || records.length === 0) {
     throw new Error("Webhook hostname could not be resolved");
   }
@@ -275,7 +355,7 @@ export async function assertSafeWebhookUrl(rawUrl) {
   }
   return {
     url: parsed,
-    addresses: records.map((r) => ({ address: r.address, family: r.family })),
+    addresses: records,
   };
 }
 

@@ -1,10 +1,10 @@
 import logger from "../../utils/logger.js";
+import { getWorkerEnv } from "../../utils/workerContext.js";
 
 class InMemoryRedis {
   constructor() {
     this.store = new Map();
     this.status = "ready";
-    console.log("In-Memory Cache initialized");
   }
 
   async get(key) {
@@ -21,8 +21,6 @@ class InMemoryRedis {
     let expiry = null;
     let nx = false;
 
-    // Parse compatibility arguments
-    // Usage: set(key, value, 'EX', 120, 'NX') or set(key, value, 'NX') etc.
     for (let i = 0; i < args.length; i++) {
       if (args[i] === "EX") {
         expiry = Date.now() + args[i + 1] * 1000;
@@ -35,7 +33,7 @@ class InMemoryRedis {
     if (nx && this.store.has(key)) {
       const item = this.store.get(key);
       if (!item.expiry || Date.now() < item.expiry) {
-        return null; // Equivalent to Redis NX failing
+        return null;
       }
     }
 
@@ -68,14 +66,32 @@ class RedisService {
     this.client = new InMemoryRedis();
   }
 
+  getKvNamespace() {
+    const env = getWorkerEnv();
+    return env?.CACHE_KV || env?.KV || null;
+  }
+
   /**
    * Get cached data or fetch fresh data and cache it
-   * @param {string} key Cache key
-   * @param {function} fetchCallback Function to fetch data if cache miss
-   * @param {number} ttl Time to live in seconds (default 60)
+   * Uses Cloudflare KV when bound, with in-memory fallback.
    */
   async getOrSetCache(key, fetchCallback, ttl = 60) {
     try {
+      const kv = this.getKvNamespace();
+      if (kv && typeof kv.get === "function") {
+        const cachedData = await kv.get(key);
+        if (cachedData) {
+          return JSON.parse(cachedData);
+        }
+        const freshData = await fetchCallback();
+        if (freshData !== undefined && freshData !== null) {
+          await kv.put(key, JSON.stringify(freshData), {
+            expirationTtl: Math.max(60, ttl),
+          });
+        }
+        return freshData;
+      }
+
       const cachedData = await this.client.get(key);
       if (cachedData) {
         return JSON.parse(cachedData);
@@ -92,18 +108,16 @@ class RedisService {
     }
   }
 
-  /**
-   * Clear cache for a specific key
-   */
   async clearCache(key) {
+    const kv = this.getKvNamespace();
+    if (kv && typeof kv.delete === "function") {
+      await kv.delete(key);
+    }
     if (this.client) {
       await this.client.del(key);
     }
   }
 
-  /**
-   * Clear multiple keys by pattern (SLOW operation, use carefully)
-   */
   async clearPattern(pattern) {
     if (this.client) {
       const keys = await this.client.keys(pattern);

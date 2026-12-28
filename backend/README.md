@@ -5,8 +5,9 @@ Node.js API engine managing identity orchestration, project API keys, and multi-
 [![Node.js](https://img.shields.io/badge/Backend-Node.js-339933?style=for-the-badge&logo=node.js)](https://nodejs.org/)
 
 <p>
-  <a href="https://auth-sphere-6s2v.vercel.app/">Live API</a> •
-  <a href="#setup">Setup</a>
+  <a href="https://authsphere-backend.madhavsemwal9.workers.dev">Live API Worker</a> •
+  <a href="#setup">Setup</a> •
+  <a href="#api-endpoints">API Endpoints</a>
 </p>
 
 ---
@@ -97,10 +98,10 @@ The API runs on `http://localhost:8000` by default.
 
 ## Tech Stack
 
-| Component     | Technology                     |
-| ------------- | ------------------------------ |
-| **Runtime**   | Node.js (v20+)                 |
-| **Framework** | Express.js 5                   |
-| **Database**  | MongoDB, Mongoose ODM          |
-| **Security**  | Node `crypto`, `bcryptjs`, JWT |
-| **Email**     | Nodemailer                     |
+| Component     | Technology                          |
+| ------------- | ----------------------------------- |
+| **Runtime**   | Node.js (v20+) / Cloudflare Workers |
+| **Framework** | Express.js 5                        |
+| **Database**  | MongoDB, Mongoose ODM               |
+| **Security**  | Node `crypto`, `bcryptjs`, JWT      |
+| **Email**     | Cloudflare Email / Resend / SMTP    |

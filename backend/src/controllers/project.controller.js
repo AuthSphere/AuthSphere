@@ -1,6 +1,8 @@
 import projectService from "../services/core/project.service.js";
 import { sendVerificationOTP } from "../services/auth/email.service.js";
 import { invalidateSdkCorsCache } from "../middlewares/sdkCors.middleware.js";
+import { conf } from "../configs/env.js";
+import { deliverWebhookRequest } from "../utils/webhookSender.js";
 
 /* ============================================================
    CREATE PROJECT
@@ -347,36 +349,36 @@ export const getConfiguredProviders = async (req, res) => {
         message: "Always available",
       },
       google: getProviderStatus(
-        process.env.GOOGLE_CLIENT_ID,
-        process.env.GOOGLE_CLIENT_SECRET,
+        conf.GOOGLE_CLIENT_ID,
+        conf.GOOGLE_CLIENT_SECRET,
       ),
       github: getProviderStatus(
-        process.env.GITHUB_CLIENT_ID,
-        process.env.GITHUB_CLIENT_SECRET,
+        conf.GITHUB_CLIENT_ID,
+        conf.GITHUB_CLIENT_SECRET,
       ),
       discord: getProviderStatus(
-        process.env.DISCORD_CLIENT_ID,
-        process.env.DISCORD_CLIENT_SECRET,
+        conf.DISCORD_CLIENT_ID,
+        conf.DISCORD_CLIENT_SECRET,
       ),
       gitlab: getProviderStatus(
-        process.env.GITLAB_CLIENT_ID,
-        process.env.GITLAB_CLIENT_SECRET,
+        conf.GITLAB_CLIENT_ID,
+        conf.GITLAB_CLIENT_SECRET,
       ),
       bitbucket: getProviderStatus(
-        process.env.BITBUCKET_CLIENT_ID,
-        process.env.BITBUCKET_CLIENT_SECRET,
+        conf.BITBUCKET_CLIENT_ID,
+        conf.BITBUCKET_CLIENT_SECRET,
       ),
       twitch: getProviderStatus(
-        process.env.TWITCH_CLIENT_ID,
-        process.env.TWITCH_CLIENT_SECRET,
+        conf.TWITCH_CLIENT_ID,
+        conf.TWITCH_CLIENT_SECRET,
       ),
       microsoft: getProviderStatus(
-        process.env.MICROSOFT_CLIENT_ID,
-        process.env.MICROSOFT_CLIENT_SECRET,
+        conf.MICROSOFT_CLIENT_ID,
+        conf.MICROSOFT_CLIENT_SECRET,
       ),
       linkedin: getProviderStatus(
-        process.env.LINKEDIN_CLIENT_ID,
-        process.env.LINKEDIN_CLIENT_SECRET,
+        conf.LINKEDIN_CLIENT_ID,
+        conf.LINKEDIN_CLIENT_SECRET,
       ),
     };
 
@@ -536,25 +538,6 @@ export const testWebhook = async (req, res) => {
         .json({ success: false, message: "Webhook not found" });
     }
 
-    const isCloudflareWorker =
-      typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
-    const { isObviouslyUnsafeWebhookUrl, assertSafeWebhookUrl } =
-      await import("../utils/security.js");
-    try {
-      if (isCloudflareWorker) {
-        if (isObviouslyUnsafeWebhookUrl(webhook.url)) {
-          throw new Error("Webhook URL targets a disallowed host or protocol");
-        }
-      } else {
-        await assertSafeWebhookUrl(webhook.url);
-      }
-    } catch (ssrfErr) {
-      return res.status(400).json({
-        success: false,
-        message: ssrfErr.message,
-      });
-    }
-
     const mockPayload = {
       event,
       timestamp: new Date().toISOString(),
@@ -568,45 +551,40 @@ export const testWebhook = async (req, res) => {
       },
     };
 
-    const payloadString = JSON.stringify(mockPayload);
-    const crypto = await import("crypto");
-    const signature = crypto.default
-      .createHmac("sha256", webhook.secret)
-      .update(payloadString)
-      .digest("hex");
-
     try {
-      const response = await fetch(webhook.url, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "X-AuthSphere-Signature": signature,
-          "X-AuthSphere-Event": event,
-          "X-AuthSphere-Delivery": "test",
-        },
-        body: payloadString,
-        redirect: "manual",
-        signal: AbortSignal.timeout(5000),
+      const response = await deliverWebhookRequest({
+        url: webhook.url,
+        secret: webhook.secret,
+        event,
+        payload: mockPayload,
+        deliveryId: "test",
+        retries: 0,
       });
-
-      if (!response.ok) {
-        const bodyText = await response.text().catch(() => "");
-        return res.status(502).json({
-          success: false,
-          message: `Delivery Failed: HTTP ${response.status} ${response.statusText}`,
-          details: bodyText || null,
-        });
-      }
 
       return res.status(200).json({
         success: true,
         message: `High-Five! Webhook delivered. remote_server_responded: ${response.status} ${response.statusText}`,
       });
     } catch (deliveryError) {
+      if (
+        /disallowed|private or reserved|could not be resolved/i.test(
+          deliveryError.message,
+        )
+      ) {
+        return res.status(400).json({
+          success: false,
+          message: deliveryError.message,
+        });
+      }
+
+      const message = deliveryError.status
+        ? `Delivery Failed: HTTP ${deliveryError.status} ${deliveryError.statusText || ""}`.trim()
+        : `Delivery Failed: ${deliveryError.message}`;
+
       return res.status(502).json({
         success: false,
-        message: `Delivery Failed: ${deliveryError.message}`,
-        details: null,
+        message,
+        details: deliveryError.responseBody || null,
       });
     }
   } catch (error) {

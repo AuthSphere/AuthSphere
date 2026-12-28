@@ -38,8 +38,12 @@ const options = {
 };
 
 export const swaggerDocs = async (app) => {
-  if (isCloudflareWorker) {
-    logger.info("Swagger Docs disabled in Cloudflare Workers");
+  if (isCloudflareWorker || (conf.isProduction && !conf.enableSwagger)) {
+    logger.info(
+      isCloudflareWorker
+        ? "Swagger Docs disabled in Cloudflare Workers"
+        : "Swagger Docs disabled in production",
+    );
     return;
   }
 

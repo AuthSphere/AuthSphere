@@ -22,6 +22,10 @@ REFRESH_TOKEN_EXPIRY=10d
 # (auto-derived via HMAC from ACCESS_TOKEN_SECRET if unset)
 SDK_ACCESS_TOKEN_SECRET=
 ENABLE_SWAGGER=false
+
+# Email delivery (Cloudflare Email binding or Resend HTTP recommended for Workers; SMTP for Node.js)
+EMAIL_FROM=
+RESEND_API_KEY=
 ```
 
 See [`.env.example`](../.env.example) for OAuth provider and SMTP variables.
@@ -47,7 +51,7 @@ AuthSphere requires MongoDB (v6/v7+ recommended):
 
 ## Docker Compose
 
-The included `docker-compose.yml` runs MongoDB, the backend, and the Nginx-served frontend (which proxies `/api/` and `/socket.io/` to the backend):
+The included `docker-compose.yml` runs MongoDB, the backend, and the Nginx-served frontend (which proxies `/api/`, `/auth/`, `/sdk/`, and `/ws` to the backend):
 
 ```bash
 docker-compose up --build
@@ -58,4 +62,13 @@ docker-compose up --build
 
 ## Reverse Proxy (Nginx)
 
-When running behind Nginx/Traefik with TLS termination, forward `/api/`, `/auth/`, `/sdk/`, and WebSocket upgrades on `/socket.io/` to the backend service on port `8000`. Note that Socket.IO requires a persistent Node server rather than a serverless function runtime.
+When running behind Nginx/Traefik with TLS termination, forward `/api/`, `/auth/`, `/sdk/`, and WebSocket upgrades on `/ws` to the backend service on port `8000`.
+
+## Cloudflare Workers & Pages Production Setup
+
+- **Backend Worker** (`backend/wrangler.jsonc`): Deployed at `https://authsphere-backend.madhavsemwal9.workers.dev` via `nodejs_compat`, `cloudflare:node` (`httpServerHandler`), Durable Objects (`WEBSOCKET_DO` for `/ws`), and Workers Rate Limiting bindings (`GLOBAL_LIMITER`, `AUTH_LIMITER`, `REFRESH_LIMITER`, `STRICT_ACTION_LIMITER`).
+- **Frontend Dashboard** (Cloudflare Pages `authsphere`): Deployed at `https://authsphere.pages.dev` (root directory `frontend`, build command `npm run build`, output directory `dist`) with `VITE_API_URL=https://authsphere-backend.madhavsemwal9.workers.dev/api/v1` and `VITE_BACKEND_URL=https://authsphere-backend.madhavsemwal9.workers.dev`.
+
+1. Configure secrets via `npx wrangler secret put <KEY>` inside `backend/` (`MONGODB_URI`, `ACCESS_TOKEN_SECRET`, `REFRESH_TOKEN_SECRET`, `CORS_ORIGIN`, `FRONTEND_URL`, `BASE_URL`, OAuth keys, and `RESEND_API_KEY` + `EMAIL_FROM` for transactional OTP email).
+2. Run a dry-run bundle check with `npm run build` inside `backend/`, and deploy with `npm run deploy`.
+3. Note: Because Mongoose shares a global connection singleton, plain Worker isolates serialize DB-backed requests through `acquireDB()` per request context. For lower latency at high concurrency, consider migrating queries to a MongoDB Durable Object.

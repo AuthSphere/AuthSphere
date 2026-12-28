@@ -170,8 +170,8 @@ export const BlueprintSection = () => {
                     Real-time Session Revocation
                   </div>
                   <div className="text-[11px] text-muted-foreground mt-1">
-                    Cross-device session termination broadcast via Socket.io
-                    events.
+                    Database-backed multi-device session tracking and instant
+                    token revocation.
                   </div>
                 </div>
               </div>

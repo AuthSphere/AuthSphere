@@ -11,7 +11,7 @@ export default defineConfig([
       globals: globals.node,
     },
   },
-  globalIgnores(["dist", "**/*.d.ts"]),
+  globalIgnores(["dist", "**/*.d.ts", ".wrangler"]),
   {
     files: ["**/*.{ts,tsx}"],
   },

@@ -445,9 +445,9 @@ export const CapabilityMatrixSection = () => {
               Real-Time Session Revocation
             </h3>
             <p className="text-xs font-sans text-muted-foreground leading-relaxed">
-              WebSocket-based session management using Socket.io. Dropping a
-              session removes active database tokens and broadcasts revocation
-              events to all connected clients.
+              Native WebSocket telemetry and database-backed session management.
+              Dropping a session revokes active database tokens while live
+              project events stream to connected dashboard clients.
             </p>
           </div>
           <div className="lg:col-span-5 text-xs bg-card p-4 border border-border flex flex-col gap-2 shadow-xs">

@@ -27,7 +27,7 @@ Built with Node.js and Express 5:
 
 - **Authentication Lifecycle**: Manages OAuth 2.0 handshakes, OTP verification, and JWT signing (HS256 with domain-separated secrets for developer vs. SDK end-user access tokens).
 - **Multi-Tenant Isolation**: Per-project keys, redirect URIs, allowed origins, webhooks, and isolated end-user collections.
-- **Live Telemetry**: Authenticated Socket.IO streams per-project authentication events to the dashboard.
+- **Live Telemetry**: Authenticated WebSockets (`/ws`, powered by Cloudflare Durable Objects on Workers or Node.js HTTP upgrades) stream per-project authentication events to the dashboard.
 - **Database Interaction**: MongoDB via Mongoose stores developers, projects, end-users, hashed sessions, OAuth state nonces (TTL collection), audit logs, and notifications. Passwords are hashed with `bcryptjs`.
 
 ### 2. Admin Dashboard (`/frontend`)

@@ -19,6 +19,40 @@
       "storage": "sqlite",
     },
   },
+  "ratelimits": [
+    {
+      "name": "GLOBAL_LIMITER",
+      "namespace_id": "1001",
+      "simple": {
+        "limit": 100,
+        "period": 60,
+      },
+    },
+    {
+      "name": "AUTH_LIMITER",
+      "namespace_id": "1002",
+      "simple": {
+        "limit": 20,
+        "period": 60,
+      },
+    },
+    {
+      "name": "REFRESH_LIMITER",
+      "namespace_id": "1003",
+      "simple": {
+        "limit": 60,
+        "period": 60,
+      },
+    },
+    {
+      "name": "STRICT_ACTION_LIMITER",
+      "namespace_id": "1004",
+      "simple": {
+        "limit": 10,
+        "period": 60,
+      },
+    },
+  ],
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

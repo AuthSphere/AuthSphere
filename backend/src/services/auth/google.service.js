@@ -1,5 +1,7 @@
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
+import EphemeralState from "../../models/ephemeralState.model.js";
+import { hashToken } from "../../utils/security.js";
 import redisService from "../core/redis.service.js";
 import logger from "../../utils/logger.js";
 
@@ -38,22 +40,33 @@ export function getGoogleAuthURL(context = { type: "dev" }, customState) {
 export async function getGoogleUser(code) {
   if (!code) throw new AppError("No code provided from Google callback", 400);
 
-  // Atomic Deduplication Guard
-  const codeKey = `oauth:google:code:${code.substring(0, 32)}`;
+  // Atomic Deduplication Guard (cross-isolate MongoDB TTL with in-memory fallback)
+  const codeKey = `oauth:google:code:${hashToken(code)}`;
   try {
-    const client = redisService.client;
-    if (client) {
-      const claimed = await client.set(codeKey, "1", "EX", 120, "NX");
-      if (claimed === null) {
-        throw new AppError("DUPLICATE_CALLBACK", 409);
-      }
-    }
+    await EphemeralState.create({
+      key: codeKey,
+      value: true,
+      expiresAt: new Date(Date.now() + 120 * 1000),
+    });
   } catch (guardErr) {
-    if (guardErr.message === "DUPLICATE_CALLBACK") throw guardErr;
+    if (guardErr?.code === 11000) {
+      throw new AppError("DUPLICATE_CALLBACK", 409);
+    }
     logger.warn(
-      "[Google OAuth] Dedup guard skipped (Redis unavailable):",
+      "[Google OAuth] MongoDB dedup guard fallback to cache:",
       guardErr.message,
     );
+    try {
+      const client = redisService.client;
+      if (client) {
+        const claimed = await client.set(codeKey, "1", "EX", 120, "NX");
+        if (claimed === null) {
+          throw new AppError("DUPLICATE_CALLBACK", 409);
+        }
+      }
+    } catch (cacheErr) {
+      if (cacheErr.message === "DUPLICATE_CALLBACK") throw cacheErr;
+    }
   }
 
   // Exchange authorization code for access token

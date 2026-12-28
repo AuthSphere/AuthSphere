@@ -3,7 +3,11 @@ import { conf } from "../configs/env.js";
 import Developer from "../models/developer.model.js";
 import DeveloperSession from "../models/developerSession.model.js";
 import { generateAccessToken } from "../utils/jwt.js";
-import { hashToken, parseExpiryToMs } from "../utils/security.js";
+import {
+  getAuthCookieOptions,
+  hashToken,
+  parseExpiryToMs,
+} from "../utils/security.js";
 import logger from "../utils/logger.js";
 
 export const verifyJWT = async (req, res, next) => {
@@ -72,15 +76,10 @@ export const verifyJWT = async (req, res, next) => {
         }
 
         const newAccessToken = generateAccessToken(developer._id);
-        const isProd =
-          process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
-
-        const cookieOptions = {
-          httpOnly: true,
-          secure: isProd,
-          sameSite: isProd ? "none" : "lax",
-          maxAge: parseExpiryToMs(conf.accessTokenExpiry, 24 * 60 * 60 * 1000),
-        };
+        const cookieOptions = getAuthCookieOptions(
+          parseExpiryToMs(conf.accessTokenExpiry, 24 * 60 * 60 * 1000),
+          req,
+        );
 
         res.cookie("accessToken", newAccessToken, cookieOptions);
 

@@ -2,10 +2,10 @@ import winston from "winston";
 import chalk from "chalk";
 import fs from "fs";
 import path from "path";
+import { conf } from "../configs/env.js";
+import { isCloudflareWorkerRuntime } from "./workerContext.js";
 
-const isProduction = process.env.NODE_ENV === "production";
-const isCloudflareWorker =
-  typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
+const isCloudflareWorker = isCloudflareWorkerRuntime();
 
 let logger;
 
@@ -14,6 +14,7 @@ if (isCloudflareWorker) {
     const entry = JSON.stringify({
       level,
       message: msg,
+      timestamp: new Date().toISOString(),
       ...(meta && typeof meta === "object" ? meta : {}),
     });
     if (level === "error") console.error(entry);
@@ -27,7 +28,8 @@ if (isCloudflareWorker) {
     debug: (msg, meta) => writeLog("debug", msg, meta),
   };
 } else {
-  // Define the base format
+  const isProduction = conf.isProduction;
+
   const baseFormat = winston.format.combine(
     winston.format.timestamp({ format: "YYYY-MM-DD HH:mm:ss" }),
     winston.format.json(),
@@ -83,13 +85,12 @@ if (isCloudflareWorker) {
   }
 
   logger = winston.createLogger({
-    level: process.env.LOG_LEVEL || "info",
+    level: conf.logLevel,
     format: baseFormat,
     transports,
   });
 }
 
-// Create a stream object with a 'write' function that will be used by `morgan`
 export const stream = {
   write: (message) => {
     logger.info(message.trim());

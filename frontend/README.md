@@ -5,8 +5,9 @@ React-based administrative dashboard for managing AuthSphere identity infrastruc
 [![React](https://img.shields.io/badge/Frontend-React%2019-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
 
 <p>
-  <a href="https://auth-sphere-gilt.vercel.app/">Live Demo</a> •
-  <a href="#setup">Setup</a>
+  <a href="https://authsphere.pages.dev">Live App</a> •
+  <a href="#setup">Setup</a> •
+  <a href="#features">Features</a>
 </p>
 
 ---

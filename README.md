@@ -8,10 +8,11 @@ Open-source Identity and Access Management (IAM) engine with native PKCE and mul
 [![Version](https://img.shields.io/badge/version-1.0.0-blue?style=for-the-badge&logo=github)](https://github.com/AuthSphere/AuthSphere)
 [![NPM](https://img.shields.io/npm/v/@authsphere/sdk?style=for-the-badge&logo=npm&color=CB3837)](https://www.npmjs.com/package/@authsphere/sdk)
 [![License](https://img.shields.io/badge/license-MIT-green?style=for-the-badge)](https://github.com/AuthSphere/AuthSphere/blob/main/LICENSE)
-[![Uptime](https://img.shields.io/badge/status-online-success?style=for-the-badge)](https://auth-sphere-gilt.vercel.app/)
+[![Live App](https://img.shields.io/badge/Live-Cloudflare%20Pages-F38020?style=for-the-badge&logo=cloudflare)](https://authsphere.pages.dev)
 
 <p align="center">
-  <a href="https://auth-sphere-gilt.vercel.app/">Live Demo</a> •
+  <a href="https://authsphere.pages.dev">Live App</a> •
+  <a href="https://authsphere-backend.madhavsemwal9.workers.dev">API Worker</a> •
   <a href="#setup">Setup</a> •
   <a href="#documentation">Documentation</a> •
   <a href="CONTRIBUTING.md">Contributing</a>
@@ -87,7 +88,7 @@ AuthSphere.initAuth({
   publicKey: "YOUR_PROJECT_PUB_KEY",
   projectId: "YOUR_PROJECT_ID",
   redirectUri: window.location.origin + "/callback",
-  baseUrl: "https://auth-sphere-6s2v.vercel.app",
+  baseUrl: "https://authsphere-backend.madhavsemwal9.workers.dev",
 });
 ```
 
@@ -112,7 +113,7 @@ Detailed technical documentation is available in the `/docs` directory:
 | Component    | Technologies                                                                                         |
 | ------------ | ---------------------------------------------------------------------------------------------------- |
 | **Frontend** | React 19, Vite, Tailwind v4, Zustand                                                                 |
-| **Backend**  | Node.js, Express, MongoDB, Socket.io                                                                 |
+| **Backend**  | Node.js / Cloudflare Workers, Express 5, MongoDB, WebSockets (`/ws`, Durable Objects)                |
 | **Security** | bcryptjs, HS256 JWTs (domain-separated SDK secret), SHA-256 hashed tokens/OTPs, HMAC-SHA256 webhooks |
 
 ## Roadmap

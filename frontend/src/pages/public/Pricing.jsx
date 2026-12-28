@@ -39,7 +39,7 @@ const Pricing = () => {
       id: "faq-security",
       question: "How are passwords and session tokens secured?",
       answer:
-        "Passwords are hashed using bcrypt with 10 salt rounds. During registration and updates, passwords are automatically checked against the HaveIBeenPwned database via 5-character SHA-1 k-anonymity to block known compromised credentials. Access tokens use HMAC-SHA256 (HS256) with 15-minute expiration, and refresh tokens are 40-byte cryptographically random strings backed by native MongoDB TTL indexes.",
+        "Passwords are hashed using bcrypt with 10 salt rounds. During registration and updates, passwords are automatically checked against the HaveIBeenPwned database via 5-character SHA-1 k-anonymity to block known compromised credentials. Access tokens use HMAC-SHA256 (HS256) with configurable expiration (15-minute default for SDK project tokens, 1-day default for developer sessions), and refresh tokens are 40-byte cryptographically random strings backed by native MongoDB TTL indexes.",
     },
     {
       id: "faq-providers",
@@ -90,7 +90,7 @@ const Pricing = () => {
       icon: Code2,
       title: "Single-Use Token Rotation",
       description:
-        "40-byte random refresh tokens with automatic rotation and instant Socket.io real-time session eviction upon logout.",
+        "40-byte random refresh tokens with single-use rotation and database-backed session revocation upon logout.",
     },
   ];
 

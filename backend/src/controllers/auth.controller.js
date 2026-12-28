@@ -40,31 +40,43 @@ import logger from "../utils/logger.js";
 import {
   consumeOAuthState,
   createOAuthState,
+  getAuthCookieOptions,
   hashToken,
   parseExpiryToMs,
 } from "../utils/security.js";
+import { isCloudflareWorkerRuntime } from "../utils/workerContext.js";
 import crypto from "crypto";
 
-const getOAuthCookieOptions = () => {
-  const isProd =
-    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
-  return {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
-    maxAge: parseExpiryToMs(conf.accessTokenExpiry, 24 * 60 * 60 * 1000),
-  };
-};
+const getOAuthCookieOptions = (req) =>
+  getAuthCookieOptions(
+    parseExpiryToMs(conf.accessTokenExpiry, 24 * 60 * 60 * 1000),
+    req,
+  );
 
-const getRefreshCookieOptions = () => {
-  const isProd =
-    process.env.NODE_ENV === "production" || Boolean(process.env.VERCEL);
-  return {
-    httpOnly: true,
-    secure: isProd,
-    sameSite: isProd ? "none" : "lax",
-    maxAge: parseExpiryToMs(conf.refreshTokenExpiry, 10 * 24 * 60 * 60 * 1000),
-  };
+const getRefreshCookieOptions = (req) =>
+  getAuthCookieOptions(
+    parseExpiryToMs(conf.refreshTokenExpiry, 10 * 24 * 60 * 60 * 1000),
+    req,
+  );
+
+const notifyCliCallbackIfReachable = async (params) => {
+  try {
+    const parsedCli = new URL(conf.cliUrl);
+    const isLoopback = /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(
+      parsedCli.hostname,
+    );
+    if (isCloudflareWorkerRuntime() && isLoopback) {
+      logger.warn(
+        "[Social Auth] Skipping localhost CLI callback from Cloudflare Workers runtime",
+      );
+      return;
+    }
+    await fetch(`${conf.cliUrl}/cli-update?${params.toString()}`, {
+      signal: AbortSignal.timeout(3000),
+    });
+  } catch (error) {
+    logger.error("[Social Auth] CLI callback failed:", error.message);
+  }
 };
 
 const resolveVerifiedState = async (state) => {
@@ -100,23 +112,18 @@ const processSocialAuth = async (res, req, userData, context = {}) => {
     // Developer Login (Cookies & Redirects)
     const { developer, accessToken, refreshToken, cli } = result;
 
-    res.cookie("accessToken", accessToken, getOAuthCookieOptions());
-    res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
+    res.cookie("accessToken", accessToken, getOAuthCookieOptions(req));
+    res.cookie("refreshToken", refreshToken, getRefreshCookieOptions(req));
 
     if (cli === "true" || cli === true) {
-      try {
-        const params = new URLSearchParams({
-          name: developer.username,
-          email: developer.email,
-          id: String(developer._id),
-          provider: userData.provider,
-        });
-        await fetch(`${conf.cliUrl}/cli-update?${params.toString()}`);
-        return res.send("<script>window.close();</script>");
-      } catch (error) {
-        logger.error("[Social Auth] CLI callback failed:", error.message);
-        return res.send("<script>window.close();</script>");
-      }
+      const params = new URLSearchParams({
+        name: developer.username,
+        email: developer.email,
+        id: String(developer._id),
+        provider: userData.provider,
+      });
+      await notifyCliCallbackIfReachable(params);
+      return res.send("<script>window.close();</script>");
     }
 
     return res.redirect(`${conf.frontendUrl}/dashboard`);
@@ -217,24 +224,20 @@ export async function googleCallback(req, res) {
     const { developer, accessToken, refreshToken, cli } = result;
 
     if (cli === "true" || cli === true) {
-      res.cookie("accessToken", accessToken, getOAuthCookieOptions());
-      res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
-      try {
-        const params = new URLSearchParams({
-          name: developer.username,
-          email: developer.email,
-          id: String(developer._id),
-          provider: "Google",
-        });
-        await fetch(`${conf.cliUrl}/cli-update?${params.toString()}`);
-      } catch (cliErr) {
-        logger.error("[Google OAuth] CLI callback failed:", cliErr.message);
-      }
+      res.cookie("accessToken", accessToken, getOAuthCookieOptions(req));
+      res.cookie("refreshToken", refreshToken, getRefreshCookieOptions(req));
+      const params = new URLSearchParams({
+        name: developer.username,
+        email: developer.email,
+        id: String(developer._id),
+        provider: "Google",
+      });
+      await notifyCliCallbackIfReachable(params);
       return res.send("<script>window.close();</script>");
     }
 
-    res.cookie("accessToken", accessToken, getOAuthCookieOptions());
-    res.cookie("refreshToken", refreshToken, getRefreshCookieOptions());
+    res.cookie("accessToken", accessToken, getOAuthCookieOptions(req));
+    res.cookie("refreshToken", refreshToken, getRefreshCookieOptions(req));
 
     const bridgeToken = crypto.randomBytes(32).toString("hex");
     try {

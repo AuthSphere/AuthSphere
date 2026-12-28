@@ -1,7 +1,9 @@
 import mongoose from "mongoose";
 import { conf } from "./configs/env.js";
+import { isCloudflareWorkerRuntime } from "./utils/workerContext.js";
 
 const homeHandler = (req, res) => {
+  const isWorker = isCloudflareWorkerRuntime();
   const memory =
     typeof process.memoryUsage === "function"
       ? process.memoryUsage()
@@ -13,8 +15,9 @@ const homeHandler = (req, res) => {
     service: "AUTH-SPHERE-V2",
     metadata: {
       version: "1.0.0",
-      environment: (process.env.NODE_ENV || "production").toUpperCase(),
-      region: process.env.VERCEL_REGION || "LOCAL-NODE",
+      environment: conf.nodeEnv.toUpperCase(),
+      region:
+        conf.vercelRegion || (isWorker ? "CLOUDFLARE-WORKER" : "LOCAL-NODE"),
       timestamp: new Date().toISOString(),
     },
     system: {

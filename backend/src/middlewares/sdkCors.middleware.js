@@ -17,6 +17,7 @@
 
 import Project from "../models/project.model.js";
 import logger from "../utils/logger.js";
+import { conf } from "../configs/env.js";
 import { buildAllowedOrigins } from "../utils/security.js";
 
 // Cache project origins briefly to avoid a DB hit on every pre-flight.
@@ -89,7 +90,7 @@ export function sdkCors() {
     if (!allowedOrigins || allowedOrigins.length === 0) {
       const serverAllowedOrigins = buildAllowedOrigins();
       const isLocalDevOrigin =
-        process.env.NODE_ENV !== "production" &&
+        !conf.isProduction &&
         /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin);
       const isTrustedOrigin =
         serverAllowedOrigins.includes(origin) || isLocalDevOrigin;

@@ -1,3 +1,5 @@
+import { conf } from "../configs/env.js";
+
 export class AppError extends Error {
   constructor(message, statusCode, isOperational = true, stack = "") {
     super(message);
@@ -28,7 +30,7 @@ export const handleError = (err, req, res, _next) => {
   }
 
   // Development: Send detailed error
-  if (process.env.NODE_ENV === "development") {
+  if (conf.isDevelopment) {
     res.status(err.statusCode).json({
       status: err.status,
       error: err,

@@ -42,9 +42,9 @@ Overview of the AuthSphere REST API and WebSocket telemetry events.
 - `/api/v1/analytics`: `overview`, `charts`, `recent` endpoints
 - `/api/v1/notifications`: developer notification center
 
-## WebSocket Telemetry (Socket.IO)
+## WebSocket Telemetry (`/ws`)
 
-AuthSphere attaches Socket.IO to the default namespace (`/`) on the backend HTTP server (note: persistent Node server required; not available on serverless runtimes).
+AuthSphere exposes an authenticated native WebSocket endpoint at `/ws` (backed by Cloudflare Durable Objects on Workers and an RFC 6455 upgrade handler on Node.js).
 
-- **Authentication**: Clients must send a valid developer `accessToken` cookie (or `auth.token` / `Authorization: Bearer ...`) and a `query.projectId` belonging to that developer.
+- **Authentication**: Clients must pass a valid developer `accessToken` (cookie, `Authorization: Bearer ...`, or `?token=...`) and a `projectId` query parameter belonging to that developer.
 - **Events emitted**: `AUTH_REQUEST`, `AUTH_CODE_ISSUED`, `TOKEN_EXCHANGED`, `TOKEN_REFRESHED`.

@@ -1,13 +1,14 @@
 import mongoose from "mongoose";
 import { conf } from "../configs/env.js";
 import logger from "../utils/logger.js";
+import { isCloudflareWorkerRuntime } from "../utils/workerContext.js";
 
-const isCloudflareWorker =
-  typeof caches !== "undefined" || typeof WebSocketPair !== "undefined";
+const isCloudflareWorker = isCloudflareWorkerRuntime();
 
 // Per-isolate async lock so concurrent requests on Cloudflare Workers never
 // share the global Mongoose TCP socket across request I/O contexts.
 let workerLockTail = Promise.resolve();
+const LOCK_ACQUIRE_TIMEOUT_MS = 10_000;
 
 /**
  * Connect to MongoDB Atlas.
@@ -31,6 +32,7 @@ const connectDB = async () => {
     const conn = await mongoose.connect(conf.mongodbUri, {
       serverSelectionTimeoutMS: 8000,
       connectTimeoutMS: 8000,
+      socketTimeoutMS: 10000,
       ...(isCloudflareWorker
         ? {
             maxPoolSize: 1,
@@ -65,7 +67,23 @@ export const acquireDB = async () => {
     unlock = resolve;
   });
 
-  await prev;
+  try {
+    let timer;
+    await Promise.race([
+      prev,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Timed out waiting for MongoDB lock")),
+          LOCK_ACQUIRE_TIMEOUT_MS,
+        );
+      }),
+    ]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  } catch (err) {
+    unlock();
+    throw err;
+  }
 
   let released = false;
   const release = async () => {
