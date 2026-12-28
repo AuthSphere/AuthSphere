@@ -133,10 +133,20 @@ export const sdkResendVerificationSchema = z.object({
       email: z.string().trim().toLowerCase().email("Invalid email address"),
       public_key: z.string().min(1).optional(),
       publicKey: z.string().min(1).optional(),
-      sdk_request: z.string().min(1, "sdk_request is required"),
+      sdk_request: z.string().min(1).nullable().optional(),
     })
     .refine((data) => data.public_key || data.publicKey, {
       message: "Public key is required",
       path: ["public_key"],
     }),
+});
+
+export const sdkLogoutSchema = z.object({
+  body: z
+    .object({
+      refreshToken: z.string().min(1).optional(),
+      public_key: z.string().min(1).optional(),
+      publicKey: z.string().min(1).optional(),
+    })
+    .default({}),
 });

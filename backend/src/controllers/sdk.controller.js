@@ -1,13 +1,16 @@
+import jwt from "jsonwebtoken";
 import sdkService from "../services/auth/sdk.service.js";
 import { conf } from "../configs/env.js";
 import { emitEvent } from "../services/core/socket.service.js";
 import { triggerWebhook } from "../utils/webhookSender.js";
 import { logEvent } from "../utils/auditLogger.js";
 import Session from "../models/session.model.js";
+import EndUser from "../models/endUsers.models.js";
+import Project from "../models/project.model.js";
 import logger from "../utils/logger.js";
 import { successResponse } from "../utils/response.js";
 import { catchAsync, AppError } from "../utils/AppError.js";
-import { hashToken } from "../utils/security.js";
+import { getSdkAccessTokenSecret, hashToken } from "../utils/security.js";
 
 import { renderProviderNotEnabled } from "../utils/errorPages.js";
 
@@ -349,7 +352,7 @@ export const registerLocal = async (req, res) => {
     });
   } catch (err) {
     return res
-      .status(err.message.includes("exists") ? 400 : 500)
+      .status(err.statusCode || (err.message.includes("exists") ? 409 : 500))
       .json({ success: false, message: err.message });
   }
 };
@@ -393,7 +396,9 @@ export const loginLocal = async (req, res) => {
     return await handleSDKCallback(req, res, user, "local", sdk_request);
   } catch (err) {
     return res
-      .status(err.message.includes("credentials") ? 401 : 500)
+      .status(
+        err.statusCode || (err.message.includes("credentials") ? 401 : 500),
+      )
       .json({ success: false, message: err.message });
   }
 };
@@ -404,6 +409,12 @@ export const verifyOTP = async (req, res) => {
     const actualPublicKey = public_key || publicKey;
 
     const { user } = await sdkService.verifyOTP(email, otp, actualPublicKey);
+    if (!sdk_request) {
+      return successResponse(
+        res,
+        "Email verified successfully. Please sign in.",
+      );
+    }
     return await handleSDKCallback(req, res, user, user.provider, sdk_request);
   } catch (err) {
     const isClientErr =
@@ -411,7 +422,7 @@ export const verifyOTP = async (req, res) => {
       err.message.includes("Invalid") ||
       err.message.includes("Too many");
     return res
-      .status(isClientErr ? 400 : 500)
+      .status(err.statusCode || (isClientErr ? 400 : 500))
       .json({ success: false, message: err.message });
   }
 };
@@ -421,7 +432,7 @@ export const resendVerification = async (req, res) => {
     const { email, public_key, publicKey, sdk_request } = req.body;
     const actualPublicKey = public_key || publicKey;
 
-    if (!email || !actualPublicKey || !sdk_request) {
+    if (!email || !actualPublicKey) {
       return res
         .status(400)
         .json({ success: false, message: "Missing required fields" });
@@ -435,6 +446,101 @@ export const resendVerification = async (req, res) => {
       message: "Verification code resent successfully",
     });
   } catch (err) {
-    return res.status(500).json({ success: false, message: err.message });
+    return res
+      .status(err.statusCode || 500)
+      .json({ success: false, message: err.message });
   }
 };
+
+// ---------------------------
+// SDK USERINFO (Authenticated via SDK Bearer JWT)
+// ---------------------------
+export const userinfo = catchAsync(async (req, res) => {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    throw new AppError("Access token required", 401);
+  }
+
+  const bearerToken = authHeader.slice(7).trim();
+  let decoded;
+  try {
+    decoded = jwt.verify(bearerToken, getSdkAccessTokenSecret());
+  } catch {
+    throw new AppError("Invalid or expired access token", 401);
+  }
+
+  if (decoded?.typ !== "sdk" || !decoded?.sub || !decoded?.projectId) {
+    throw new AppError("Invalid SDK access token", 401);
+  }
+
+  const requestedPublicKey =
+    req.query?.public_key || req.headers?.["x-public-key"] || null;
+  if (requestedPublicKey) {
+    const project = await Project.findOne({
+      publicKey: requestedPublicKey,
+      status: "active",
+    })
+      .select("_id")
+      .lean();
+    if (!project || project._id.toString() !== String(decoded.projectId)) {
+      throw new AppError("Token does not match requested project", 403);
+    }
+  }
+
+  const endUser = await EndUser.findOne({
+    _id: decoded.sub,
+    projectId: decoded.projectId,
+  }).lean();
+  if (!endUser) {
+    throw new AppError("User not found", 401);
+  }
+  if (endUser.isBlocked) {
+    throw new AppError(
+      "This account has been suspended by the project administrator.",
+      403,
+    );
+  }
+
+  return successResponse(res, "User info fetched", {
+    id: endUser._id,
+    email: endUser.email,
+    username: endUser.username,
+    picture: endUser.picture || "",
+    provider: endUser.provider || "local",
+    isVerified: Boolean(endUser.isVerified),
+    projectId: endUser.projectId,
+  });
+});
+
+// ---------------------------
+// SDK LOGOUT (Revokes SDK Refresh Session)
+// ---------------------------
+export const logout = catchAsync(async (req, res) => {
+  const { refreshToken } = req.body || {};
+
+  if (refreshToken) {
+    await Session.updateOne(
+      { token: hashToken(refreshToken), isValid: true },
+      { $set: { isValid: false } },
+    );
+  } else if (req.headers.authorization?.startsWith("Bearer ")) {
+    const bearerToken = req.headers.authorization.slice(7).trim();
+    try {
+      const decoded = jwt.verify(bearerToken, getSdkAccessTokenSecret());
+      if (decoded?.typ === "sdk" && decoded?.sub && decoded?.projectId) {
+        await Session.updateMany(
+          {
+            endUserId: decoded.sub,
+            projectId: decoded.projectId,
+            isValid: true,
+          },
+          { $set: { isValid: false } },
+        );
+      }
+    } catch {
+      // Best-effort token revocation on logout; ignore already-expired access tokens
+    }
+  }
+
+  return successResponse(res, "Logged out successfully");
+});

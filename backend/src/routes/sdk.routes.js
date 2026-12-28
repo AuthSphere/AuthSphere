@@ -7,6 +7,8 @@ import {
   loginLocal,
   verifyOTP,
   resendVerification,
+  userinfo,
+  logout,
 } from "../controllers/sdk.controller.js";
 
 import { validate } from "../middlewares/validate.middleware.js";
@@ -18,6 +20,7 @@ import {
   sdkLoginLocalSchema,
   sdkVerifyOtpSchema,
   sdkResendVerificationSchema,
+  sdkLogoutSchema,
 } from "../validators/sdk.validators.js";
 import { sdkCors } from "../middlewares/sdkCors.middleware.js";
 
@@ -59,5 +62,7 @@ router.post(
   validate(sdkResendVerificationSchema),
   resendVerification,
 );
+router.get("/userinfo", userinfo);
+router.post("/logout", validate(sdkLogoutSchema), logout);
 
 export default router;
