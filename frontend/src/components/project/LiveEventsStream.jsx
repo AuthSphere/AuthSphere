@@ -1,7 +1,13 @@
 import { useEffect, useState, useRef } from "react";
-import { io } from "socket.io-client";
 import { format } from "date-fns";
 import { refreshDeveloperSession } from "@/api/axios";
+
+const buildWsUrl = (backendUrl, projectId) => {
+  const url = new URL("/ws", backendUrl);
+  url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+  url.searchParams.set("projectId", projectId);
+  return url.toString();
+};
 
 const LiveEventsStream = ({ projectId }) => {
   const [events, setEvents] = useState([]);
@@ -12,169 +18,176 @@ const LiveEventsStream = ({ projectId }) => {
   const addEvent = (event) => {
     setEvents((prev) => [
       ...prev.slice(-99),
-      { ...event, id: Math.random().toString(36).substr(2, 9) },
+      {
+        ...event,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+      },
     ]);
   };
 
   useEffect(() => {
-    // Initialize socket connection
+    if (!projectId) return;
+
     const backendUrl =
       import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
-    const socket = io(backendUrl, {
-      query: { projectId },
-      withCredentials: true,
-      reconnectionAttempts: 5,
-    });
 
-    socketRef.current = socket;
     let disposed = false;
+    let openedOnce = false;
     let refreshAttempted = false;
     let refreshing = false;
     let retryCount = 0;
     let retryTimer = null;
     const MAX_TRANSIENT_RETRIES = 5;
 
-    socket.on("connect_error", async (err) => {
-      setConnected(false);
-      const msg = err?.message || "unauthorized";
-      addEvent({
-        type: "SYS",
-        level: "ERR",
-        message: `connection rejected: ${msg}`,
-        color: "#ff5555",
-      });
+    const connect = () => {
+      if (disposed) return;
 
-      const isAuthFailure = /auth|unauthoriz|jwt|token/i.test(msg);
-      if (isAuthFailure && !refreshAttempted && !refreshing && !disposed) {
-        refreshAttempted = true;
-        refreshing = true;
-        try {
-          await refreshDeveloperSession();
-          if (!disposed) {
-            retryCount = 0;
-            addEvent({
-              type: "SYS",
-              level: "INFO",
-              message: "session refreshed - reconnecting websocket",
-              color: "#00aaff",
-            });
-            socket.connect();
-          }
-        } catch (refreshErr) {
-          if (disposed) return;
-          const status = refreshErr?.response?.status;
-          const isHardAuthError = status === 401 || status === 403;
+      const ws = new WebSocket(buildWsUrl(backendUrl, projectId));
+      socketRef.current = ws;
 
-          if (isHardAuthError) {
-            addEvent({
-              type: "SYS",
-              level: "ERR",
-              message: "session refresh failed - please log in again",
-              color: "#ff5555",
-            });
-          } else if (retryCount < MAX_TRANSIENT_RETRIES) {
-            retryCount += 1;
-            const delayMs = Math.min(1000 * 2 ** (retryCount - 1), 30000);
-            addEvent({
-              type: "SYS",
-              level: "WARN",
-              message: `transient refresh error - retrying in ${Math.round(delayMs / 1000)}s (${retryCount}/${MAX_TRANSIENT_RETRIES})`,
-              color: "#ffaa00",
-            });
-            retryTimer = setTimeout(() => {
-              retryTimer = null;
-              if (!disposed) {
-                refreshAttempted = false;
-                socket.connect();
-              }
-            }, delayMs);
-          } else {
-            addEvent({
-              type: "SYS",
-              level: "ERR",
-              message: "unable to refresh session after multiple retries",
-              color: "#ff5555",
-            });
-          }
-        } finally {
-          refreshing = false;
+      ws.onopen = () => {
+        if (disposed) {
+          ws.close();
+          return;
         }
-      }
-    });
+        if (retryTimer) {
+          clearTimeout(retryTimer);
+          retryTimer = null;
+        }
+        openedOnce = true;
+        refreshAttempted = false;
+        retryCount = 0;
+        setConnected(true);
+        addEvent({
+          type: "SYS",
+          level: "INFO",
+          message: "websocket connection established",
+          color: "#00ff00",
+        });
+      };
 
-    socket.on("connect", () => {
-      if (retryTimer) {
-        clearTimeout(retryTimer);
-        retryTimer = null;
-      }
-      refreshAttempted = false;
-      retryCount = 0;
-      setConnected(true);
-      addEvent({
-        type: "SYS",
-        level: "INFO",
-        message: "websocket connection established",
-        color: "#00ff00",
-      });
-    });
+      ws.onmessage = (msg) => {
+        try {
+          const { event, data = {} } = JSON.parse(msg.data);
+          switch (event) {
+            case "AUTH_REQUEST":
+              addEvent({
+                type: "AUTH",
+                level: "INFO",
+                message: `auth_request provider=${data.provider} ip=${data.ip}`,
+                details: `req_id=${String(data.requestId || "").slice(0, 12)}`,
+                color: "#00aaff",
+                timestamp: data.timestamp,
+              });
+              break;
+            case "AUTH_CODE_ISSUED":
+              addEvent({
+                type: "AUTH",
+                level: "OK",
+                message: `identity_verified user=${data.email} provider=${data.provider}`,
+                details: "authorization_code_issued",
+                color: "#00ff00",
+                timestamp: data.timestamp,
+              });
+              break;
+            case "TOKEN_EXCHANGED":
+              addEvent({
+                type: "TOKEN",
+                level: "OK",
+                message: `token_exchange_complete user=${data.email}`,
+                details: `ip=${data.ip} session_established`,
+                color: "#00ff00",
+                timestamp: data.timestamp,
+              });
+              break;
+            case "TOKEN_REFRESHED":
+              addEvent({
+                type: "TOKEN",
+                level: "INFO",
+                message: `token_refresh user=${data.email}`,
+                details: "new_jwt_issued session_extended",
+                color: "#aa00ff",
+                timestamp: data.timestamp,
+              });
+              break;
+            default:
+              break;
+          }
+        } catch {
+          // Ignore malformed payloads
+        }
+      };
 
-    socket.on("disconnect", () => {
-      setConnected(false);
-      addEvent({
-        type: "SYS",
-        level: "WARN",
-        message: "connection lost - attempting reconnect",
-        color: "#ffaa00",
-      });
-    });
+      ws.onclose = async () => {
+        if (disposed) return;
+        setConnected(false);
 
-    // Listen for Auth Request
-    socket.on("AUTH_REQUEST", (data) => {
-      addEvent({
-        type: "AUTH",
-        level: "INFO",
-        message: `auth_request provider=${data.provider} ip=${data.ip}`,
-        details: `req_id=${String(data.requestId || "").slice(0, 12)}`,
-        color: "#00aaff",
-        timestamp: data.timestamp,
-      });
-    });
+        // If the connection failed before opening, attempt a session refresh
+        // once (in case the access token cookie expired) with backoff for
+        // transient network/server errors.
+        if (!openedOnce && !refreshAttempted && !refreshing) {
+          refreshAttempted = true;
+          refreshing = true;
+          try {
+            await refreshDeveloperSession();
+            if (!disposed) {
+              retryCount = 0;
+              addEvent({
+                type: "SYS",
+                level: "INFO",
+                message: "session refreshed - reconnecting websocket",
+                color: "#00aaff",
+              });
+              connect();
+            }
+            return;
+          } catch (refreshErr) {
+            if (disposed) return;
+            const status = refreshErr?.response?.status;
+            const isHardAuthError = status === 401 || status === 403;
 
-    // Listen for Auth Code Issued
-    socket.on("AUTH_CODE_ISSUED", (data) => {
-      addEvent({
-        type: "AUTH",
-        level: "OK",
-        message: `identity_verified user=${data.email} provider=${data.provider}`,
-        details: "authorization_code_issued",
-        color: "#00ff00",
-        timestamp: data.timestamp,
-      });
-    });
+            if (isHardAuthError) {
+              addEvent({
+                type: "SYS",
+                level: "ERR",
+                message: "session refresh failed - please log in again",
+                color: "#ff5555",
+              });
+              return;
+            }
+          } finally {
+            refreshing = false;
+          }
+        }
 
-    // Listen for Token Exchanged
-    socket.on("TOKEN_EXCHANGED", (data) => {
-      addEvent({
-        type: "TOKEN",
-        level: "OK",
-        message: `token_exchange_complete user=${data.email}`,
-        details: `ip=${data.ip} session_established`,
-        color: "#00ff00",
-        timestamp: data.timestamp,
-      });
-    });
+        if (retryCount < MAX_TRANSIENT_RETRIES) {
+          retryCount += 1;
+          const delayMs = Math.min(1000 * 2 ** (retryCount - 1), 30000);
+          addEvent({
+            type: "SYS",
+            level: "WARN",
+            message: `connection lost - retrying in ${Math.round(delayMs / 1000)}s (${retryCount}/${MAX_TRANSIENT_RETRIES})`,
+            color: "#ffaa00",
+          });
+          retryTimer = setTimeout(() => {
+            retryTimer = null;
+            if (!disposed) {
+              refreshAttempted = false;
+              connect();
+            }
+          }, delayMs);
+        } else {
+          addEvent({
+            type: "SYS",
+            level: "ERR",
+            message: "unable to connect after multiple retries",
+            color: "#ff5555",
+          });
+        }
+      };
+    };
 
-    // Listen for Token Refreshed
-    socket.on("TOKEN_REFRESHED", (data) => {
-      addEvent({
-        type: "TOKEN",
-        level: "INFO",
-        message: `token_refresh user=${data.email}`,
-        details: "new_jwt_issued session_extended",
-        color: "#aa00ff",
-        timestamp: data.timestamp,
-      });
-    });
+    connect();
 
     return () => {
       disposed = true;
@@ -183,7 +196,7 @@ const LiveEventsStream = ({ projectId }) => {
         retryTimer = null;
       }
       if (socketRef.current) {
-        socketRef.current.disconnect();
+        socketRef.current.close();
       }
     };
   }, [projectId]);

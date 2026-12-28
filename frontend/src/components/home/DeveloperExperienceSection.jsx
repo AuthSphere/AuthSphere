@@ -13,7 +13,7 @@ AuthSphere.initAuth({
   publicKey: "YOUR_PROJECT_PUB_KEY",
   projectId: "YOUR_PROJECT_ID",
   redirectUri: window.location.origin + "/callback",
-  baseUrl: "https://auth-sphere-6s2v.vercel.app",
+  baseUrl: "https://authsphere-backend.madhavsemwal9.workers.dev",
 });
 
 // 3. Initiate PKCE OAuth flow (Google, GitHub, Discord)

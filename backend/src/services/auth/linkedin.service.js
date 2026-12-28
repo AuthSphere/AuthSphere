@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import logger from "../../utils/logger.js";
@@ -31,51 +30,57 @@ export function getLinkedinAuthURL(context = { type: "dev" }, customState) {
 export async function getLinkedinUser(code) {
   if (!code) throw new AppError("No code provided from LinkedIn callback", 400);
 
-  let tokenRes;
+  let tokenData;
   try {
-    tokenRes = await axios.post(
+    const tokenRes = await fetch(
       "https://www.linkedin.com/oauth/v2/accessToken",
-      new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-        client_id: conf.LINKEDIN_CLIENT_ID,
-        client_secret: conf.LINKEDIN_CLIENT_SECRET,
-        redirect_uri: conf.LINKEDIN_REDIRECT_URI,
-      }),
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+          client_id: conf.LINKEDIN_CLIENT_ID,
+          client_secret: conf.LINKEDIN_CLIENT_SECRET,
+          redirect_uri: conf.LINKEDIN_REDIRECT_URI,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      },
     );
+    tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) {
+      logger.error("[LinkedIn OAuth] Token exchange failed:", tokenData);
+      throw new AppError("LinkedIn token exchange failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[LinkedIn OAuth] Token exchange failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[LinkedIn OAuth] Token exchange failed:", err.message);
     throw new AppError("LinkedIn token exchange failed", 502);
   }
 
-  const { access_token } = tokenRes.data;
-  if (!access_token) {
-    throw new AppError("LinkedIn token exchange failed", 502);
-  }
-
-  let userRes;
+  let userData;
   try {
-    userRes = await axios.get("https://api.linkedin.com/v2/userinfo", {
-      headers: { Authorization: `Bearer ${access_token}` },
+    const userRes = await fetch("https://api.linkedin.com/v2/userinfo", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      signal: AbortSignal.timeout(10_000),
     });
+    userData = await userRes.json().catch(() => ({}));
+    if (!userRes.ok) {
+      logger.error("[LinkedIn OAuth] Userinfo fetch failed:", userData);
+      throw new AppError("LinkedIn user info fetch failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[LinkedIn OAuth] Userinfo fetch failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[LinkedIn OAuth] Userinfo fetch failed:", err.message);
     throw new AppError("LinkedIn user info fetch failed", 502);
   }
 
   return {
-    sub: userRes.data.sub,
-    email: userRes.data.email,
-    emailVerified: userRes.data.email_verified,
-    name: userRes.data.name,
-    picture: userRes.data.picture,
-    username: userRes.data.given_name || userRes.data.name?.split(" ")[0],
+    sub: userData.sub,
+    email: userData.email,
+    emailVerified: userData.email_verified,
+    name: userData.name,
+    picture: userData.picture,
+    username: userData.given_name || userData.name?.split(" ")[0],
   };
 }

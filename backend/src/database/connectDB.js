@@ -1,45 +1,116 @@
 import mongoose from "mongoose";
 import { conf } from "../configs/env.js";
 import logger from "../utils/logger.js";
+import { isCloudflareWorkerRuntime } from "../utils/workerContext.js";
 
-let cachedPromise = null;
+const isCloudflareWorker = isCloudflareWorkerRuntime();
 
+// Per-isolate async lock so concurrent requests on Cloudflare Workers never
+// share the global Mongoose TCP socket across request I/O contexts.
+let workerLockTail = Promise.resolve();
+const LOCK_ACQUIRE_TIMEOUT_MS = 10_000;
+
+/**
+ * Connect to MongoDB Atlas.
+ */
 const connectDB = async () => {
+  if (!conf.mongodbUri || conf.mongodbUri === "undefined") {
+    throw new Error("MONGODB_URI is not configured");
+  }
+
   if (mongoose.connection.readyState === 1) {
-    return mongoose.connection;
+    return;
   }
 
-  if (!conf.mongodbUri) {
-    const errorMsg =
-      "MONGODB_URI environment variable is missing or empty. Please set MONGODB_URI in your Vercel project environment variables.";
-    logger.error(errorMsg);
-    throw new Error(errorMsg);
+  if (mongoose.connection.readyState === 2) {
+    await mongoose.connection.asPromise();
+    return;
   }
 
-  if (!cachedPromise) {
+  try {
     logger.info("Connecting to MongoDB Atlas...");
-    cachedPromise = mongoose
-      .connect(conf.mongodbUri, {
-        serverSelectionTimeoutMS: 15000,
-        connectTimeoutMS: 10000,
-      })
-      .then((conn) => {
-        logger.info(`MongoDB connected to host: ${conn.connection.host}`);
-        logger.info(`Database: ${conn.connection.name}`);
-        return conn;
-      })
-      .catch((error) => {
-        cachedPromise = null;
-        logger.error("MongoDB connection failed", {
-          message: error.message,
-          name: error.name,
-          reason: error.reason?.message,
-        });
-        throw error;
-      });
+    const conn = await mongoose.connect(conf.mongodbUri, {
+      serverSelectionTimeoutMS: 8000,
+      connectTimeoutMS: 8000,
+      socketTimeoutMS: 10000,
+      ...(isCloudflareWorker
+        ? {
+            maxPoolSize: 1,
+            minPoolSize: 0,
+            maxIdleTimeMS: 5000,
+            bufferCommands: false,
+          }
+        : {}),
+    });
+
+    logger.info(`MongoDB connected to host: ${conn.connection.host}`);
+    logger.info(`Database: ${conn.connection.name}`);
+  } catch (error) {
+    logger.error("MongoDB connection failed", { error: error.message });
+    throw error;
+  }
+};
+
+/**
+ * Acquire exclusive access to the Mongoose connection for this request.
+ * Returns an idempotent async release function that disconnects and unlocks.
+ */
+export const acquireDB = async () => {
+  if (!isCloudflareWorker) {
+    await connectDB();
+    return async () => {};
   }
 
-  return cachedPromise;
+  const prev = workerLockTail;
+  let unlock;
+  workerLockTail = new Promise((resolve) => {
+    unlock = resolve;
+  });
+
+  try {
+    let timer;
+    await Promise.race([
+      prev,
+      new Promise((_, reject) => {
+        timer = setTimeout(
+          () => reject(new Error("Timed out waiting for MongoDB lock")),
+          LOCK_ACQUIRE_TIMEOUT_MS,
+        );
+      }),
+    ]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  } catch (err) {
+    prev.catch(() => {}).finally(unlock);
+    throw err;
+  }
+
+  let released = false;
+  const release = async () => {
+    if (released) return;
+    released = true;
+    try {
+      if (mongoose.connection.readyState !== 0) {
+        await mongoose.disconnect();
+      }
+    } catch (err) {
+      logger.warn("MongoDB disconnect failed", { error: err.message });
+    } finally {
+      unlock();
+    }
+  };
+
+  try {
+    // Ensure a fresh socket bound to the current request context
+    if (mongoose.connection.readyState !== 0) {
+      await mongoose.disconnect().catch(() => {});
+    }
+    await connectDB();
+    return release;
+  } catch (err) {
+    await release();
+    throw err;
+  }
 };
 
 export const closeDB = async () => {

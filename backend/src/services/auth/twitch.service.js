@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import logger from "../../utils/logger.js";
@@ -31,49 +30,52 @@ export function getTwitchAuthURL(context = { type: "dev" }, customState) {
 export async function getTwitchUser(code) {
   if (!code) throw new AppError("No code provided from Twitch callback", 400);
 
-  let tokenRes;
+  let tokenData;
   try {
-    tokenRes = await axios.post(
-      "https://id.twitch.tv/oauth2/token",
-      new URLSearchParams({
+    const tokenRes = await fetch("https://id.twitch.tv/oauth2/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({
         client_id: conf.TWITCH_CLIENT_ID,
         client_secret: conf.TWITCH_CLIENT_SECRET,
         code,
         grant_type: "authorization_code",
         redirect_uri: conf.TWITCH_REDIRECT_URI,
       }),
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
-    );
+      signal: AbortSignal.timeout(10_000),
+    });
+    tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) {
+      logger.error("[Twitch OAuth] Token exchange failed:", tokenData);
+      throw new AppError("Twitch token exchange failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[Twitch OAuth] Token exchange failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Twitch OAuth] Token exchange failed:", err.message);
     throw new AppError("Twitch token exchange failed", 502);
   }
 
-  const { access_token } = tokenRes.data;
-  if (!access_token) {
-    throw new AppError("Twitch token exchange failed", 502);
-  }
-
-  let userRes;
+  let userPayload;
   try {
-    userRes = await axios.get("https://api.twitch.tv/helix/users", {
+    const userRes = await fetch("https://api.twitch.tv/helix/users", {
       headers: {
-        Authorization: `Bearer ${access_token}`,
+        Authorization: `Bearer ${tokenData.access_token}`,
         "Client-Id": conf.TWITCH_CLIENT_ID,
       },
+      signal: AbortSignal.timeout(10_000),
     });
+    userPayload = await userRes.json().catch(() => ({}));
+    if (!userRes.ok) {
+      logger.error("[Twitch OAuth] Userinfo fetch failed:", userPayload);
+      throw new AppError("Twitch user info fetch failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[Twitch OAuth] Userinfo fetch failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Twitch OAuth] Userinfo fetch failed:", err.message);
     throw new AppError("Twitch user info fetch failed", 502);
   }
 
-  const userData = userRes.data.data?.[0];
+  const userData = userPayload?.data?.[0];
   if (!userData) {
     throw new AppError("Twitch user data not found", 502);
   }

@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import logger from "../../utils/logger.js";
@@ -33,50 +32,56 @@ export async function getMicrosoftUser(code) {
   if (!code)
     throw new AppError("No code provided from Microsoft callback", 400);
 
-  let tokenRes;
+  let tokenData;
   try {
-    tokenRes = await axios.post(
+    const tokenRes = await fetch(
       "https://login.microsoftonline.com/common/oauth2/v2.0/token",
-      new URLSearchParams({
-        client_id: conf.MICROSOFT_CLIENT_ID,
-        client_secret: conf.MICROSOFT_CLIENT_SECRET,
-        code,
-        grant_type: "authorization_code",
-        redirect_uri: conf.MICROSOFT_REDIRECT_URI,
-      }),
-      { headers: { "Content-Type": "application/x-www-form-urlencoded" } },
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({
+          client_id: conf.MICROSOFT_CLIENT_ID,
+          client_secret: conf.MICROSOFT_CLIENT_SECRET,
+          code,
+          grant_type: "authorization_code",
+          redirect_uri: conf.MICROSOFT_REDIRECT_URI,
+        }),
+        signal: AbortSignal.timeout(10_000),
+      },
     );
+    tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) {
+      logger.error("[Microsoft OAuth] Token exchange failed:", tokenData);
+      throw new AppError("Microsoft token exchange failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[Microsoft OAuth] Token exchange failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Microsoft OAuth] Token exchange failed:", err.message);
     throw new AppError("Microsoft token exchange failed", 502);
   }
 
-  const { access_token } = tokenRes.data;
-  if (!access_token) {
-    throw new AppError("Microsoft token exchange failed", 502);
-  }
-
-  let userRes;
+  let userData;
   try {
-    userRes = await axios.get("https://graph.microsoft.com/v1.0/me", {
-      headers: { Authorization: `Bearer ${access_token}` },
+    const userRes = await fetch("https://graph.microsoft.com/v1.0/me", {
+      headers: { Authorization: `Bearer ${tokenData.access_token}` },
+      signal: AbortSignal.timeout(10_000),
     });
+    userData = await userRes.json().catch(() => ({}));
+    if (!userRes.ok) {
+      logger.error("[Microsoft OAuth] Userinfo fetch failed:", userData);
+      throw new AppError("Microsoft user info fetch failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[Microsoft OAuth] Userinfo fetch failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Microsoft OAuth] Userinfo fetch failed:", err.message);
     throw new AppError("Microsoft user info fetch failed", 502);
   }
 
   return {
-    sub: userRes.data.id,
-    email: userRes.data.mail || userRes.data.userPrincipalName,
-    name: userRes.data.displayName,
+    sub: userData.id,
+    email: userData.mail || userData.userPrincipalName,
+    name: userData.displayName,
     picture: null,
-    username: userRes.data.displayName?.split(" ")[0]?.toLowerCase(),
+    username: userData.displayName?.split(" ")[0]?.toLowerCase(),
   };
 }

@@ -11,7 +11,6 @@ import { hashToken, parseExpiryToMs } from "../../utils/security.js";
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import crypto from "crypto";
-import axios from "axios";
 
 class AuthService {
   /**
@@ -91,14 +90,16 @@ class AuthService {
 
     let location = { city: "Unknown", country: "Unknown", countryCode: "???" };
     try {
-      const geoResponse = await axios
-        .get(`https://ipapi.co/${ipAddress}/json/`)
-        .catch(() => null);
-      if (geoResponse && geoResponse.data && !geoResponse.data.error) {
+      const geoRes = await fetch(
+        `https://ipapi.co/${encodeURIComponent(ipAddress)}/json/`,
+        { signal: AbortSignal.timeout(4000) },
+      ).catch(() => null);
+      const geoData = geoRes?.ok ? await geoRes.json().catch(() => null) : null;
+      if (geoData && !geoData.error) {
         location = {
-          city: geoResponse.data.city,
-          country: geoResponse.data.country_name,
-          countryCode: geoResponse.data.country_code,
+          city: geoData.city,
+          country: geoData.country_name,
+          countryCode: geoData.country_code,
         };
       }
     } catch (geoError) {

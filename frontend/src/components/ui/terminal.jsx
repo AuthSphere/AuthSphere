@@ -83,7 +83,6 @@ export const TypingAnimation = ({
     throw new Error("TypingAnimation: children must be a string. Received:");
   }
 
-   
   const MotionComponent = useMemo(
     () =>
       motion.create(Component, {

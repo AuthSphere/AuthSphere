@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import logger from "../../utils/logger.js";
@@ -32,61 +31,75 @@ export function getGithubAuthURL(context = { type: "dev" }, customState) {
 export async function getGithubUser(code) {
   if (!code) throw new AppError("No code provided from GitHub callback", 400);
 
-  let tokenRes;
+  let tokenData;
   try {
-    tokenRes = await axios.post(
+    const tokenRes = await fetch(
       "https://github.com/login/oauth/access_token",
       {
-        client_id: conf.GITHUB_CLIENT_ID,
-        client_secret: conf.GITHUB_CLIENT_SECRET,
-        code,
-        redirect_uri: conf.GITHUB_REDIRECT_URI,
-      },
-      {
+        method: "POST",
         headers: {
           Accept: "application/json",
+          "Content-Type": "application/json",
         },
+        body: JSON.stringify({
+          client_id: conf.GITHUB_CLIENT_ID,
+          client_secret: conf.GITHUB_CLIENT_SECRET,
+          code,
+          redirect_uri: conf.GITHUB_REDIRECT_URI,
+        }),
+        signal: AbortSignal.timeout(10_000),
       },
     );
+    tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) {
+      logger.error("[GitHub OAuth] Token exchange failed:", tokenData);
+      throw new AppError("GitHub token exchange failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[GitHub OAuth] Token exchange failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[GitHub OAuth] Token exchange failed:", err.message);
     throw new AppError("GitHub token exchange failed", 502);
   }
 
-  const { access_token } = tokenRes.data;
-  if (!access_token) {
-    throw new AppError("GitHub token exchange failed", 502);
-  }
+  const { access_token } = tokenData;
+  const authHeaders = {
+    Authorization: `token ${access_token}`,
+    "User-Agent": "AuthSphere",
+    Accept: "application/json",
+  };
 
-  let userRes;
+  let userData;
   try {
-    userRes = await axios.get("https://api.github.com/user", {
-      headers: {
-        Authorization: `token ${access_token}`,
-      },
+    const userRes = await fetch("https://api.github.com/user", {
+      headers: authHeaders,
+      signal: AbortSignal.timeout(10_000),
     });
+    userData = await userRes.json().catch(() => ({}));
+    if (!userRes.ok) {
+      logger.error("[GitHub OAuth] User fetch failed:", userData);
+      throw new AppError("GitHub user info fetch failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[GitHub OAuth] User fetch failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[GitHub OAuth] User fetch failed:", err.message);
     throw new AppError("GitHub user info fetch failed", 502);
   }
 
   let primaryEmail;
   let emailVerified = false;
   try {
-    const emailsRes = await axios.get("https://api.github.com/user/emails", {
-      headers: {
-        Authorization: `token ${access_token}`,
-      },
+    const emailsRes = await fetch("https://api.github.com/user/emails", {
+      headers: authHeaders,
+      signal: AbortSignal.timeout(10_000),
     });
-    const primary = emailsRes.data.find((e) => e.primary);
-    primaryEmail = primary?.email;
-    emailVerified = Boolean(primary?.verified);
+    if (emailsRes.ok) {
+      const emailsData = await emailsRes.json().catch(() => []);
+      const primary = Array.isArray(emailsData)
+        ? emailsData.find((e) => e.primary)
+        : undefined;
+      primaryEmail = primary?.email;
+      emailVerified = Boolean(primary?.verified);
+    }
   } catch (err) {
     logger.warn(
       "[GitHub OAuth] Email fetch failed, continuing without email:",
@@ -95,11 +108,11 @@ export async function getGithubUser(code) {
   }
 
   return {
-    id: userRes.data.id,
-    login: userRes.data.login,
-    name: userRes.data.name,
+    id: userData.id,
+    login: userData.login,
+    name: userData.name,
     email: primaryEmail,
     emailVerified,
-    avatar: userRes.data.avatar_url,
+    avatar: userData.avatar_url,
   };
 }

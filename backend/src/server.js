@@ -1,5 +1,5 @@
 import { createServer } from "http";
-import { conf } from "./configs/env.js";
+import { conf, validateEnv } from "./configs/env.js";
 import app from "./app.js";
 import connectDB, { closeDB } from "./database/connectDB.js";
 import { logStartup } from "./utils/startup.js";
@@ -9,6 +9,7 @@ import logger from "./utils/logger.js";
 const startServer = async () => {
   let httpServer;
   try {
+    validateEnv();
     await connectDB();
 
     httpServer = createServer(app);
@@ -25,7 +26,6 @@ const startServer = async () => {
     process.exit(1);
   }
 
-  // Graceful Shutdown
   const shutdown = async (signal) => {
     logger.info(`${signal} signal received: closing HTTP server...`);
     if (httpServer) {

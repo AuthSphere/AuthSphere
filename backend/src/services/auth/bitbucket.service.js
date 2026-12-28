@@ -1,4 +1,3 @@
-import axios from "axios";
 import { conf } from "../../configs/env.js";
 import { AppError } from "../../utils/AppError.js";
 import logger from "../../utils/logger.js";
@@ -35,60 +34,67 @@ export async function getBitbucketUser(code) {
     `${conf.BITBUCKET_CLIENT_ID}:${conf.BITBUCKET_CLIENT_SECRET}`,
   ).toString("base64");
 
-  let tokenRes;
+  let tokenData;
   try {
-    tokenRes = await axios.post(
+    const tokenRes = await fetch(
       "https://bitbucket.org/site/oauth2/access_token",
-      new URLSearchParams({
-        grant_type: "authorization_code",
-        code,
-      }),
       {
+        method: "POST",
         headers: {
           Authorization: `Basic ${auth}`,
           "Content-Type": "application/x-www-form-urlencoded",
         },
+        body: new URLSearchParams({
+          grant_type: "authorization_code",
+          code,
+        }),
+        signal: AbortSignal.timeout(10_000),
       },
     );
+    tokenData = await tokenRes.json().catch(() => ({}));
+    if (!tokenRes.ok || !tokenData.access_token) {
+      logger.error("[Bitbucket OAuth] Token exchange failed:", tokenData);
+      throw new AppError("Bitbucket token exchange failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[Bitbucket OAuth] Token exchange failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Bitbucket OAuth] Token exchange failed:", err.message);
     throw new AppError("Bitbucket token exchange failed", 502);
   }
 
-  const { access_token } = tokenRes.data;
-  if (!access_token) {
-    throw new AppError("Bitbucket token exchange failed", 502);
-  }
+  const headers = { Authorization: `Bearer ${tokenData.access_token}` };
 
-  let userRes;
+  let userData;
   try {
-    userRes = await axios.get("https://api.bitbucket.org/2.0/user", {
-      headers: { Authorization: `Bearer ${access_token}` },
+    const userRes = await fetch("https://api.bitbucket.org/2.0/user", {
+      headers,
+      signal: AbortSignal.timeout(10_000),
     });
+    userData = await userRes.json().catch(() => ({}));
+    if (!userRes.ok) {
+      logger.error("[Bitbucket OAuth] User fetch failed:", userData);
+      throw new AppError("Bitbucket user info fetch failed", 502);
+    }
   } catch (err) {
-    logger.error(
-      "[Bitbucket OAuth] User fetch failed:",
-      err.response?.data || err.message,
-    );
+    if (err instanceof AppError) throw err;
+    logger.error("[Bitbucket OAuth] User fetch failed:", err.message);
     throw new AppError("Bitbucket user info fetch failed", 502);
   }
 
   let primaryEmail;
   let emailVerified = false;
   try {
-    const emailRes = await axios.get(
-      "https://api.bitbucket.org/2.0/user/emails",
-      {
-        headers: { Authorization: `Bearer ${access_token}` },
-      },
-    );
-    const primary =
-      emailRes.data.values.find((e) => e.is_primary) || emailRes.data.values[0];
-    primaryEmail = primary?.email;
-    emailVerified = Boolean(primary?.is_confirmed);
+    const emailRes = await fetch("https://api.bitbucket.org/2.0/user/emails", {
+      headers,
+      signal: AbortSignal.timeout(10_000),
+    });
+    if (emailRes.ok) {
+      const emailData = await emailRes.json().catch(() => ({}));
+      const values = Array.isArray(emailData?.values) ? emailData.values : [];
+      const primary = values.find((e) => e.is_primary) || values[0];
+      primaryEmail = primary?.email;
+      emailVerified = Boolean(primary?.is_confirmed);
+    }
   } catch (err) {
     logger.warn(
       "[Bitbucket OAuth] Email fetch failed, continuing without email:",
@@ -97,11 +103,11 @@ export async function getBitbucketUser(code) {
   }
 
   return {
-    sub: userRes.data.uuid,
+    sub: userData.uuid,
     email: primaryEmail,
     emailVerified,
-    name: userRes.data.display_name,
-    picture: userRes.data.links?.avatar?.href,
-    username: userRes.data.username,
+    name: userData.display_name,
+    picture: userData.links?.avatar?.href,
+    username: userData.username,
   };
 }

@@ -1,7 +1,6 @@
 import axios from "axios";
 
-const rawBaseUrl =
-  import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+const rawBaseUrl = import.meta.env.VITE_BACKEND_URL || "http://localhost:8000";
 const cleanBaseUrl = rawBaseUrl.replace(/\/+$/, "");
 
 // SDK endpoints authenticate via public key / tokens in the request body,
