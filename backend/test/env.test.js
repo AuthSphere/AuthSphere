@@ -67,4 +67,40 @@ describe("env configuration & Worker context", () => {
       }
     }
   });
+
+  it("derives production OAuth redirect URIs from BASE_URL when missing or loopback", () => {
+    runWithWorkerContext(
+      {
+        NODE_ENV: "production",
+        BASE_URL: "https://authsphere-backend.madhavsemwal9.workers.dev/",
+        GITHUB_REDIRECT_URI: "http://localhost:8000/auth/github/callback",
+      },
+      {},
+      () => {
+        assert.equal(
+          conf.GITHUB_REDIRECT_URI,
+          "https://authsphere-backend.madhavsemwal9.workers.dev/auth/github/callback",
+        );
+        assert.equal(
+          conf.GOOGLE_REDIRECT_URI,
+          "https://authsphere-backend.madhavsemwal9.workers.dev/auth/google/callback",
+        );
+      },
+    );
+
+    runWithWorkerContext(
+      {
+        NODE_ENV: "development",
+        BASE_URL: "http://localhost:8000",
+        GITHUB_REDIRECT_URI: "http://localhost:8000/auth/github/callback",
+      },
+      {},
+      () => {
+        assert.equal(
+          conf.GITHUB_REDIRECT_URI,
+          "http://localhost:8000/auth/github/callback",
+        );
+      },
+    );
+  });
 });

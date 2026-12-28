@@ -12,12 +12,37 @@ const normalizeEnv = (val) => {
   return s.replace(/^["'](.+)["']$/, "$1");
 };
 
+const isLoopbackUrl = (raw) => {
+  try {
+    const u = new URL(raw);
+    return /^(localhost|127\.0\.0\.1|\[::1\])$/i.test(u.hostname);
+  } catch {
+    return false;
+  }
+};
+
 export const getEnv = (key) => {
   const workerEnv = getWorkerEnv();
   if (workerEnv && workerEnv[key] !== undefined) {
     return workerEnv[key];
   }
   return process.env[key];
+};
+
+const resolveOAuthRedirectUri = (confObj, key, provider) => {
+  const explicit = normalizeEnv(getEnv(key)) || "";
+  const base = confObj.baseUrl.replace(/\/+$/, "");
+  const fallback = `${base}/auth/${provider}/callback`;
+  if (!explicit) return fallback;
+  if (
+    confObj.isProduction &&
+    base &&
+    !isLoopbackUrl(base) &&
+    isLoopbackUrl(explicit)
+  ) {
+    return fallback;
+  }
+  return explicit;
 };
 
 const _conf = {
@@ -87,7 +112,7 @@ const _conf = {
     return normalizeEnv(getEnv("GOOGLE_CLIENT_SECRET")) || "";
   },
   get GOOGLE_REDIRECT_URI() {
-    return normalizeEnv(getEnv("GOOGLE_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "GOOGLE_REDIRECT_URI", "google");
   },
 
   // GitHub
@@ -98,7 +123,7 @@ const _conf = {
     return normalizeEnv(getEnv("GITHUB_CLIENT_SECRET")) || "";
   },
   get GITHUB_REDIRECT_URI() {
-    return normalizeEnv(getEnv("GITHUB_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "GITHUB_REDIRECT_URI", "github");
   },
 
   // Discord
@@ -109,7 +134,7 @@ const _conf = {
     return normalizeEnv(getEnv("DISCORD_CLIENT_SECRET")) || "";
   },
   get DISCORD_REDIRECT_URI() {
-    return normalizeEnv(getEnv("DISCORD_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "DISCORD_REDIRECT_URI", "discord");
   },
 
   // LinkedIn
@@ -120,7 +145,7 @@ const _conf = {
     return normalizeEnv(getEnv("LINKEDIN_CLIENT_SECRET")) || "";
   },
   get LINKEDIN_REDIRECT_URI() {
-    return normalizeEnv(getEnv("LINKEDIN_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "LINKEDIN_REDIRECT_URI", "linkedin");
   },
 
   // GitLab
@@ -131,7 +156,7 @@ const _conf = {
     return normalizeEnv(getEnv("GITLAB_CLIENT_SECRET")) || "";
   },
   get GITLAB_REDIRECT_URI() {
-    return normalizeEnv(getEnv("GITLAB_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "GITLAB_REDIRECT_URI", "gitlab");
   },
 
   // Twitch
@@ -142,7 +167,7 @@ const _conf = {
     return normalizeEnv(getEnv("TWITCH_CLIENT_SECRET")) || "";
   },
   get TWITCH_REDIRECT_URI() {
-    return normalizeEnv(getEnv("TWITCH_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "TWITCH_REDIRECT_URI", "twitch");
   },
 
   // Bitbucket
@@ -153,7 +178,7 @@ const _conf = {
     return normalizeEnv(getEnv("BITBUCKET_CLIENT_SECRET")) || "";
   },
   get BITBUCKET_REDIRECT_URI() {
-    return normalizeEnv(getEnv("BITBUCKET_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "BITBUCKET_REDIRECT_URI", "bitbucket");
   },
 
   // Microsoft
@@ -164,7 +189,7 @@ const _conf = {
     return normalizeEnv(getEnv("MICROSOFT_CLIENT_SECRET")) || "";
   },
   get MICROSOFT_REDIRECT_URI() {
-    return normalizeEnv(getEnv("MICROSOFT_REDIRECT_URI")) || "";
+    return resolveOAuthRedirectUri(this, "MICROSOFT_REDIRECT_URI", "microsoft");
   },
 
   // Email Settings (Cloudflare Email Service / Resend HTTP / SMTP)
