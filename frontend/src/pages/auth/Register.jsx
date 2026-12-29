@@ -374,19 +374,23 @@ export const Register = () => {
                   </div>
                   <span className="text-xs text-muted-foreground select-none leading-relaxed">
                     I agree to the{" "}
-                    <a
-                      href="#terms"
+                    <Link
+                      to="/terms"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="text-foreground underline hover:opacity-80"
                     >
                       Terms of Service
-                    </a>{" "}
+                    </Link>{" "}
                     and{" "}
-                    <a
-                      href="#privacy"
+                    <Link
+                      to="/privacy"
+                      target="_blank"
+                      rel="noopener noreferrer"
                       className="text-foreground underline hover:opacity-80"
                     >
                       Privacy Policy
-                    </a>
+                    </Link>
                     .
                   </span>
                 </label>
