@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const oauthStateSchema = new mongoose.Schema(
   {
@@ -26,5 +27,5 @@ const oauthStateSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const OAuthState = mongoose.model("OAuthState", oauthStateSchema);
+const OAuthState = createScopedModel("OAuthState", oauthStateSchema);
 export default OAuthState;

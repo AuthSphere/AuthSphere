@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const developerSessionSchema = new mongoose.Schema(
   {
@@ -46,7 +47,7 @@ const developerSessionSchema = new mongoose.Schema(
 developerSessionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
 developerSessionSchema.index({ developer: 1, isValid: 1 });
 
-const DeveloperSession = mongoose.model(
+const DeveloperSession = createScopedModel(
   "DeveloperSession",
   developerSessionSchema,
 );

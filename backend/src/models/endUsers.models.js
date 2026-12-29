@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 import bcrypt from "bcryptjs"; // Recommended for hashing
 
 const endUserSchema = new mongoose.Schema(
@@ -53,5 +54,5 @@ endUserSchema.index({ projectId: 1, username: 1 }, { unique: true });
 endUserSchema.index({ projectId: 1, createdAt: -1 });
 endUserSchema.index({ projectId: 1, provider: 1 });
 
-const EndUser = mongoose.model("EndUser", endUserSchema);
+const EndUser = createScopedModel("EndUser", endUserSchema);
 export default EndUser;

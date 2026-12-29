@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const notificationSchema = new mongoose.Schema(
   {
@@ -34,5 +35,5 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ developerId: 1, createdAt: -1 });
 
-const Notification = mongoose.model("Notification", notificationSchema);
+const Notification = createScopedModel("Notification", notificationSchema);
 export default Notification;

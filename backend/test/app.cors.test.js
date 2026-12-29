@@ -15,7 +15,9 @@ describe("app CORS & DB pre-route safety", () => {
     process.env.CORS_ORIGIN = "https://authsphere.pages.dev";
     process.env.FRONTEND_URL = "https://authsphere.pages.dev";
     process.env.MONGODB_URI = "mongodb://127.0.0.1:27017/test";
+    let connectCalls = 0;
     mongoose.connect = async () => {
+      connectCalls += 1;
       throw new Error("Simulated Atlas outage");
     };
 
@@ -54,6 +56,7 @@ describe("app CORS & DB pre-route safety", () => {
         preflightRes.headers.get("access-control-allow-credentials"),
         "true",
       );
+      assert.equal(connectCalls, 0);
 
       const errRes = await fetch(
         `http://127.0.0.1:${port}/api/v1/developers/me`,
@@ -61,6 +64,7 @@ describe("app CORS & DB pre-route safety", () => {
           headers: { Origin: "https://authsphere.pages.dev" },
         },
       );
+      assert.equal(connectCalls, 1);
       assert.equal(errRes.status, 503);
       assert.equal(
         errRes.headers.get("access-control-allow-origin"),

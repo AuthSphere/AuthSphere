@@ -336,10 +336,22 @@ export const deliverWebhookRequest = async ({
  * (bound to ctx.waitUntil on Cloudflare Workers).
  */
 export const triggerWebhook = (projectId, event, data) => {
-  const work = (async () => {
+  const projectLookup = Project.findById(projectId)
+    .select("+webhooks.secret")
+    .lean()
+    .catch((error) => {
+      logger.error("Failed to load project for webhook", {
+        error: error.message,
+      });
+      return null;
+    });
+
+  // Only keep the per-request DB connection alive until webhook config lookup settles.
+  runInBackground(projectLookup, null, { needsDb: true });
+
+  const deliveryWork = (async () => {
     try {
-      const project =
-        await Project.findById(projectId).select("+webhooks.secret");
+      const project = await projectLookup;
       if (!project || !project.webhooks || project.webhooks.length === 0) {
         return;
       }
@@ -386,7 +398,11 @@ export const triggerWebhook = (projectId, event, data) => {
     }
   })();
 
-  return runInBackground(work, (err) => {
-    logger.error("Background webhook task failed", { error: err.message });
-  });
+  return runInBackground(
+    deliveryWork,
+    (err) => {
+      logger.error("Background webhook task failed", { error: err.message });
+    },
+    { needsDb: false },
+  );
 };

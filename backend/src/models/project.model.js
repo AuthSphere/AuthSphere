@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const projectSchema = new mongoose.Schema(
   {
@@ -108,5 +109,5 @@ projectSchema.methods.toJSON = function () {
 projectSchema.index({ developer: 1, name: 1 }, { unique: true });
 projectSchema.index({ developer: 1, createdAt: -1 });
 
-const Project = mongoose.model("Project", projectSchema);
+const Project = createScopedModel("Project", projectSchema);
 export default Project;

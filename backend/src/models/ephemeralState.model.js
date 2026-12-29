@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const ephemeralStateSchema = new mongoose.Schema(
   {
@@ -21,5 +22,8 @@ const ephemeralStateSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const EphemeralState = mongoose.model("EphemeralState", ephemeralStateSchema);
+const EphemeralState = createScopedModel(
+  "EphemeralState",
+  ephemeralStateSchema,
+);
 export default EphemeralState;
