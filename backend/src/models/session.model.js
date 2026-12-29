@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const sessionSchema = new mongoose.Schema(
   {
@@ -32,5 +33,5 @@ sessionSchema.index({ endUserId: 1, createdAt: -1 });
 sessionSchema.index({ isValid: 1, expiresAt: 1 });
 sessionSchema.index({ projectId: 1, createdAt: -1 });
 
-const Session = mongoose.model("Session", sessionSchema);
+const Session = createScopedModel("Session", sessionSchema);
 export default Session;

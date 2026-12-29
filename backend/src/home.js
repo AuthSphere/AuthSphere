@@ -1,6 +1,9 @@
 import mongoose from "mongoose";
 import { conf } from "./configs/env.js";
-import { isCloudflareWorkerRuntime } from "./utils/workerContext.js";
+import {
+  getWorkerDbConnection,
+  isCloudflareWorkerRuntime,
+} from "./utils/workerContext.js";
 
 const homeHandler = (req, res) => {
   const isWorker = isCloudflareWorkerRuntime();
@@ -26,7 +29,11 @@ const homeHandler = (req, res) => {
       node_v: process.version || "Cloudflare Worker",
       platform: (process.platform || "worker").toUpperCase(),
       db_status:
-        mongoose.connection.readyState === 1 ? "CONNECTED" : "DISCONNECTED",
+        (isWorker
+          ? getWorkerDbConnection()?.readyState
+          : mongoose.connection.readyState) === 1
+          ? "CONNECTED"
+          : "DISCONNECTED",
     },
     api_gateways: {
       authentication: "/auth",

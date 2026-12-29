@@ -18,7 +18,15 @@ function getInternalReqSecret() {
 }
 
 export function runWithWorkerContext(env, ctx, fn) {
-  return workerContextStorage.run({ env, ctx }, fn);
+  return workerContextStorage.run(
+    {
+      env,
+      ctx,
+      dbConn: null,
+      pendingTasks: new Set(),
+    },
+    fn,
+  );
 }
 
 export function getWorkerContext() {
@@ -31,6 +39,25 @@ export function getWorkerEnv() {
 
 export function getWorkerCtx() {
   return workerContextStorage.getStore()?.ctx || null;
+}
+
+export function getWorkerDbConnection() {
+  return workerContextStorage.getStore()?.dbConn || null;
+}
+
+export function setWorkerDbConnection(conn, targetStore = null) {
+  const store = targetStore || workerContextStorage.getStore();
+  if (store) {
+    store.dbConn = conn;
+  }
+}
+
+export async function waitForPendingWorkerTasks(targetStore = null) {
+  const store = targetStore || workerContextStorage.getStore();
+  if (!store?.pendingTasks?.size) return;
+  while (store.pendingTasks.size > 0) {
+    await Promise.allSettled([...store.pendingTasks]);
+  }
 }
 
 /**
@@ -76,13 +103,21 @@ export function consumeWorkerRequestContext(req) {
  * ctx.waitUntil() on Cloudflare Workers so they aren't terminated early.
  */
 export function runInBackground(promise, onError) {
-  const tracked = Promise.resolve(promise).catch((err) => {
-    if (typeof onError === "function") {
-      onError(err);
-    }
-  });
+  const store = workerContextStorage.getStore();
+  let tracked;
+  tracked = Promise.resolve(promise)
+    .catch((err) => {
+      if (typeof onError === "function") {
+        onError(err);
+      }
+    })
+    .finally(() => {
+      store?.pendingTasks?.delete(tracked);
+    });
 
-  const ctx = getWorkerCtx();
+  store?.pendingTasks?.add(tracked);
+
+  const ctx = store?.ctx || null;
   if (ctx && typeof ctx.waitUntil === "function") {
     ctx.waitUntil(tracked);
   }

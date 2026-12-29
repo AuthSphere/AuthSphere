@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const auditLogSchema = new mongoose.Schema(
   {
@@ -50,5 +51,5 @@ const auditLogSchema = new mongoose.Schema(
 auditLogSchema.index({ projectId: 1, createdAt: -1 });
 auditLogSchema.index({ developerId: 1, createdAt: -1 });
 
-const AuditLog = mongoose.model("AuditLog", auditLogSchema);
+const AuditLog = createScopedModel("AuditLog", auditLogSchema);
 export default AuditLog;

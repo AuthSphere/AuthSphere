@@ -86,6 +86,7 @@ app.use(async (req, res, next) => {
     if (isCloudflareWorker) {
       validateEnv();
     }
+    const workerCtx = getWorkerCtx();
     const release = await acquireDB();
     let released = false;
     const releaseOnce = () => {
@@ -94,7 +95,6 @@ app.use(async (req, res, next) => {
       const p = release().catch((err) => {
         logger.warn("DB release failed:", { error: err.message });
       });
-      const workerCtx = getWorkerCtx();
       if (workerCtx && typeof workerCtx.waitUntil === "function") {
         workerCtx.waitUntil(p);
       }

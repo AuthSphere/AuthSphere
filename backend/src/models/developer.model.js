@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { createScopedModel } from "../database/scopedModel.js";
 
 const developerSchema = new mongoose.Schema(
   {
@@ -86,5 +87,5 @@ const developerSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-const Developer = mongoose.model("Developer", developerSchema);
+const Developer = createScopedModel("Developer", developerSchema);
 export default Developer;
