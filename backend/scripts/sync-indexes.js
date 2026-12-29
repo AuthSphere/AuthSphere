@@ -30,7 +30,7 @@ const MODELS = [
 ];
 
 async function main() {
-  await connectDB();
+  await connectDB({ socketTimeoutMS: 0 });
   try {
     for (const Model of MODELS) {
       await Model.createIndexes();

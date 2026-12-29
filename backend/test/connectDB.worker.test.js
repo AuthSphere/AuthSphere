@@ -97,9 +97,11 @@ describe("Cloudflare Worker per-request DB isolation", () => {
           // Hold Request A open while Request B acquires, queries, and releases concurrently
           await gateA;
           const dev = await Developer.findOne({});
+          const siblingRegistered = Boolean(
+            getWorkerDbConnection().models.Session,
+          );
           const sess = await Session.findOne({});
           const doc = new Project({ name: "ProjA" });
-          const activeBeforeRelease = getWorkerDbConnection();
           await release();
           await release(); // idempotent second call
           return {
@@ -107,7 +109,7 @@ describe("Cloudflare Worker per-request DB isolation", () => {
             sess,
             sessModelName: Session.modelName,
             docDb: doc.db.label,
-            siblingRegistered: Boolean(activeBeforeRelease.models.Session),
+            siblingRegistered,
             afterRelease: getWorkerDbConnection(),
           };
         },

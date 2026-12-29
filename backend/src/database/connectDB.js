@@ -13,11 +13,12 @@ const COMMON_MONGOOSE_OPTIONS = {
   connectTimeoutMS: 5000,
   socketTimeoutMS: 10000,
 };
+const TASK_DRAIN_TIMEOUT_MS = 5_000;
 
 /**
  * Connect to MongoDB Atlas using the global Mongoose instance (Node.js / Docker).
  */
-const connectDB = async () => {
+const connectDB = async (options = {}) => {
   if (!conf.mongodbUri || conf.mongodbUri === "undefined") {
     throw new Error("MONGODB_URI is not configured");
   }
@@ -33,10 +34,10 @@ const connectDB = async () => {
 
   try {
     logger.info("Connecting to MongoDB Atlas...");
-    const conn = await mongoose.connect(
-      conf.mongodbUri,
-      COMMON_MONGOOSE_OPTIONS,
-    );
+    const conn = await mongoose.connect(conf.mongodbUri, {
+      ...COMMON_MONGOOSE_OPTIONS,
+      ...options,
+    });
 
     logger.info(`MongoDB connected to host: ${conn.connection.host}`);
     logger.info(`Database: ${conn.connection.name}`);
@@ -94,12 +95,20 @@ export const acquireDB = async () => {
   return async () => {
     if (released) return;
     released = true;
+    let drainTimer;
     try {
-      await waitForPendingWorkerTasks(workerStore);
+      await Promise.race([
+        waitForPendingWorkerTasks(workerStore),
+        new Promise((resolve) => {
+          drainTimer = setTimeout(resolve, TASK_DRAIN_TIMEOUT_MS);
+        }),
+      ]);
     } catch (err) {
       logger.warn("Pending background task wait failed", {
         error: err?.message || String(err),
       });
+    } finally {
+      if (drainTimer) clearTimeout(drainTimer);
     }
     if (workerStore?.dbConn === conn) {
       setWorkerDbConnection(null, workerStore);
