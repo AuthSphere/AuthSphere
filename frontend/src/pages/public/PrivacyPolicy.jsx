@@ -296,6 +296,18 @@ export const PrivacyPolicy = () => {
             </li>
             <li>
               <strong className="text-foreground font-medium">
+                Session Geolocation (ipapi.co):
+              </strong>{" "}
+              During password and social sign-in, AuthSphere sends the
+              connecting client IP address to{" "}
+              <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+                ipapi.co
+              </code>{" "}
+              to resolve approximate city, country, and coordinate metadata for
+              session history and security checks.
+            </li>
+            <li>
+              <strong className="text-foreground font-medium">
                 External OAuth Providers:
               </strong>{" "}
               When you or an end user authenticates via Google, GitHub, Discord,
@@ -358,23 +370,63 @@ export const PrivacyPolicy = () => {
       shortTitle: "SDK Developers",
       title: "Developer & Multi-Tenant Responsibilities",
       content: (
-        <p>
-          When you integrate{" "}
-          <code className="text-xs px-1.5 py-0.5 rounded bg-muted border border-border text-foreground">
-            @authsphere/sdk
-          </code>{" "}
-          into your own application, you act as the data controller for your end
-          users&apos; personal information. You are responsible for publishing
-          an accurate privacy notice for your application, configuring valid{" "}
-          <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
-            allowedOrigins
-          </code>{" "}
-          and{" "}
-          <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
-            redirectUris
-          </code>
-          , and honoring deletion requests from your own users.
-        </p>
+        <>
+          <p>
+            When you integrate{" "}
+            <code className="text-xs px-1.5 py-0.5 rounded bg-muted border border-border text-foreground">
+              @authsphere/sdk
+            </code>{" "}
+            into your own application, you act as the data controller for your
+            end users&apos; personal information. You are responsible for
+            publishing an accurate privacy notice for your application,
+            configuring valid{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              allowedOrigins
+            </code>{" "}
+            and{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              redirectUris
+            </code>
+            , and honoring deletion requests from your own users.
+          </p>
+          <p>
+            If you configure active project webhooks (such as{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              user.login
+            </code>{" "}
+            or{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              user.registered
+            </code>
+            ), AuthSphere transmits signed event payloads containing end-user
+            fields such as{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              userId
+            </code>
+            ,{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              email
+            </code>
+            ,{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              username
+            </code>
+            ,{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              provider
+            </code>
+            ,{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              ip
+            </code>
+            , and{" "}
+            <code className="text-xs px-1 py-0.5 rounded bg-muted border border-border text-foreground">
+              timestamp
+            </code>{" "}
+            to your configured webhook URLs when those authentication events
+            occur.
+          </p>
+        </>
       ),
     },
     {
