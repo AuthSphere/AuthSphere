@@ -81,7 +81,7 @@ export const acquireDB = async () => {
     await conn.asPromise();
   } catch (error) {
     logger.error("MongoDB connection failed", { error: error.message });
-    await conn.close().catch(() => {});
+    await conn.destroy().catch(() => {});
     throw error;
   }
 
@@ -105,7 +105,7 @@ export const acquireDB = async () => {
       setWorkerDbConnection(null, workerStore);
     }
     try {
-      await conn.close();
+      await conn.destroy();
     } catch (err) {
       logger.warn("MongoDB disconnect failed", { error: err.message });
     }

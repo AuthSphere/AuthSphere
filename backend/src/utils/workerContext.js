@@ -101,8 +101,10 @@ export function consumeWorkerRequestContext(req) {
 /**
  * Ensures background promises (webhooks, telemetry, cleanup) are tracked by
  * ctx.waitUntil() on Cloudflare Workers so they aren't terminated early.
+ * Pass `{ needsDb: false }` for outbound HTTP/network tasks that do not require
+ * keeping the per-request MongoDB connection open after DB reads finish.
  */
-export function runInBackground(promise, onError) {
+export function runInBackground(promise, onError, { needsDb = true } = {}) {
   const store = workerContextStorage.getStore();
   let tracked;
   tracked = Promise.resolve(promise)
@@ -112,10 +114,14 @@ export function runInBackground(promise, onError) {
       }
     })
     .finally(() => {
-      store?.pendingTasks?.delete(tracked);
+      if (needsDb) {
+        store?.pendingTasks?.delete(tracked);
+      }
     });
 
-  store?.pendingTasks?.add(tracked);
+  if (needsDb) {
+    store?.pendingTasks?.add(tracked);
+  }
 
   const ctx = store?.ctx || null;
   if (ctx && typeof ctx.waitUntil === "function") {

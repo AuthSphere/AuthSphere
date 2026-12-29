@@ -44,8 +44,8 @@ const createMockConnection = (label, events, { failConnect = false } = {}) => {
       }
       return conn;
     },
-    async close() {
-      events.push(`close:${label}`);
+    async destroy() {
+      events.push(`destroy:${label}`);
       conn.readyState = 0;
     },
   };
@@ -142,8 +142,8 @@ describe("Cloudflare Worker per-request DB isolation", () => {
       assert.deepEqual(events, [
         "connect:reqA",
         "connect:reqB",
-        "close:reqB",
-        "close:reqA",
+        "destroy:reqB",
+        "destroy:reqA",
       ]);
       assert.equal(createdOptions[0].autoIndex, false);
       assert.equal(createdOptions[0].maxPoolSize, 1);
@@ -188,6 +188,14 @@ describe("Cloudflare Worker per-request DB isolation", () => {
               events.push("bg-db-write:bgReq");
             })(),
           );
+          runInBackground(
+            (async () => {
+              await new Promise((r) => setTimeout(r, 60));
+              events.push("bg-http-only:bgReq");
+            })(),
+            null,
+            { needsDb: false },
+          );
           await release();
         },
       );
@@ -196,7 +204,8 @@ describe("Cloudflare Worker per-request DB isolation", () => {
       assert.deepEqual(events, [
         "connect:bgReq",
         "bg-db-write:bgReq",
-        "close:bgReq",
+        "destroy:bgReq",
+        "bg-http-only:bgReq",
       ]);
 
       await assert.rejects(
@@ -214,9 +223,10 @@ describe("Cloudflare Worker per-request DB isolation", () => {
       assert.deepEqual(events, [
         "connect:bgReq",
         "bg-db-write:bgReq",
-        "close:bgReq",
+        "destroy:bgReq",
+        "bg-http-only:bgReq",
         "connect:failReq",
-        "close:failReq",
+        "destroy:failReq",
       ]);
     } finally {
       mongoose.createConnection = origCreateConnection;

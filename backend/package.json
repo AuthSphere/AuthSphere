@@ -13,7 +13,8 @@
     "format": "prettier --write .",
     "verify": "node scripts/validate-env.js && npm run lint && npm test",
     "build": "node scripts/fix-unenv.js && npx wrangler deploy --dry-run --minify --outdir dist",
-    "deploy": "node scripts/fix-unenv.js && npx wrangler deploy --minify"
+    "deploy": "node scripts/fix-unenv.js && npx wrangler deploy --minify",
+    "db:sync-indexes": "node scripts/sync-indexes.js"
   },
   "keywords": [],
   "author": "",
