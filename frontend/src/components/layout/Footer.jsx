@@ -178,6 +178,22 @@ export const Footer = () => {
                   Developer Console
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/privacy"
+                  className="hover:text-foreground transition-colors"
+                >
+                  Privacy Policy
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/terms"
+                  className="hover:text-foreground transition-colors"
+                >
+                  Terms of Service
+                </Link>
+              </li>
               <li className="flex items-center justify-between group cursor-default pt-1">
                 <span className="group-hover:text-foreground transition-colors">
                   OAuth 2.0 &amp; PKCE
@@ -248,11 +264,26 @@ export const Footer = () => {
       <div className="w-full border-t border-border bg-muted/20 backdrop-blur-md relative z-20">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 py-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
           {/* Brand & Copyright */}
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
             <AuthSphereLogo className="w-5 h-5 text-foreground" />
             <span className="font-medium text-foreground">AuthSphere</span>
             <span className="text-border">|</span>
             <span>© 2026 AuthSphere. All rights reserved.</span>
+            <span className="text-border hidden sm:inline">·</span>
+            <div className="flex items-center gap-3 text-xs">
+              <Link
+                to="/privacy"
+                className="hover:text-foreground underline-offset-4 hover:underline transition-colors"
+              >
+                Privacy Policy
+              </Link>
+              <Link
+                to="/terms"
+                className="hover:text-foreground underline-offset-4 hover:underline transition-colors"
+              >
+                Terms of Service
+              </Link>
+            </div>
           </div>
 
           {/* Official Social Channels Strip */}

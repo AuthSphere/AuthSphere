@@ -17,6 +17,8 @@ const SessionManagement = lazy(
   () => import("@/pages/dashboard/SessionManagement"),
 );
 const Pricing = lazy(() => import("@/pages/public/Pricing"));
+const PrivacyPolicy = lazy(() => import("@/pages/public/PrivacyPolicy"));
+const TermsOfService = lazy(() => import("@/pages/public/TermsOfService"));
 const Settings = lazy(() => import("@/pages/dashboard/Settings"));
 const AuditLogs = lazy(() => import("@/pages/dashboard/AuditLogs"));
 const ProvidersPage = lazy(() => import("@/pages/project/ProvidersPage"));
@@ -62,6 +64,14 @@ export const routes = [
       {
         path: "/docs",
         element: <Documentation />,
+      },
+      {
+        path: "/privacy",
+        element: <PrivacyPolicy />,
+      },
+      {
+        path: "/terms",
+        element: <TermsOfService />,
       },
     ],
   },

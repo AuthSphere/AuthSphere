@@ -332,7 +332,7 @@ export const Login = () => {
           </div>
 
           {/* Footer */}
-          <footer className="pt-8 text-center sm:text-left">
+          <footer className="pt-8 text-center sm:text-left space-y-2">
             <p className="text-xs text-muted-foreground">
               New to AuthSphere?{" "}
               <Link
@@ -340,6 +340,21 @@ export const Login = () => {
                 className="text-foreground font-medium hover:underline underline-offset-2 ml-0.5"
               >
                 Create an account.
+              </Link>
+            </p>
+            <p className="text-[11px] text-muted-foreground">
+              <Link
+                to="/privacy"
+                className="hover:text-foreground underline underline-offset-2"
+              >
+                Privacy Policy
+              </Link>{" "}
+              ·{" "}
+              <Link
+                to="/terms"
+                className="hover:text-foreground underline underline-offset-2"
+              >
+                Terms of Service
               </Link>
             </p>
           </footer>
