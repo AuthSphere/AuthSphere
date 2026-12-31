@@ -1,3 +1,4 @@
+import local from "./local.svg";
 import google from "./google.svg";
 import github from "./github.svg";
 import discord from "./discord.svg";
@@ -49,6 +50,7 @@ import pingidentity from "./ping-identity.svg";
 import onelogin from "./onelogin.svg";
 
 export const ProviderLogos = {
+  local,
   google,
   github,
   discord,

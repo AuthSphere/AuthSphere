@@ -247,9 +247,7 @@ const ProjectDetail = () => {
           value="catalog"
           className="focus-visible:outline-none focus-visible:ring-0"
         >
-          <div className="bg-card text-card-foreground rounded-xl border border-border overflow-hidden p-6 shadow-xs">
-            <ProvidersPage embedded={true} onUpdated={loadProject} />
-          </div>
+          <ProvidersPage embedded={true} onUpdated={loadProject} />
         </TabsContent>
       </Tabs>
     </div>
