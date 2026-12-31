@@ -1,1 +1,10 @@
-<svg role="img" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><title>Atlassian</title><path d="M13.567 11.237c.753-2.613 2.053-4.996 4.39-6.685C20.485 2.657 23.328 1.95 24 1.905v10.99c0 5.613-4.576 9.2-9.155 9.2-1.23 0-1.27-1.3-1.277-1.366V11.237zM0 12.895c0-6.195 5.09-10.978 11.162-10.978h.122v9.332c0 5.176-3.717 8.082-7.1 8.082C.585 19.33 0 14.896 0 12.895z"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid" viewBox="0 0 256 256">
+  <defs>
+    <linearGradient x1="99.7%" y1="15.8%" x2="39.8%" y2="97.4%" id="a">
+      <stop stop-color="#0052CC" offset="0%"/>
+      <stop stop-color="#2684FF" offset="92.3%"/>
+    </linearGradient>
+  </defs>
+  <path d="M76 118c-4-4-10-4-13 1L1 245a7 7 0 0 0 6 10h88c3 0 5-1 6-4 19-39 8-98-25-133Z" fill="url(#a)"/>
+  <path d="M122 4c-35 56-33 117-10 163l42 84c1 3 4 4 7 4h87a7 7 0 0 0 7-10L134 4c-2-5-9-5-12 0Z" fill="#2681FF"/>
+</svg>
