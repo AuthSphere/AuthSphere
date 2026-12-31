@@ -116,7 +116,11 @@ const ProjectDetail = () => {
 
   return (
     <div className="w-full space-y-6 animate-in fade-in duration-300">
-      <ProjectDetailHeader project={project} />
+      <ProjectDetailHeader
+        project={project}
+        onRefresh={loadProject}
+        refreshing={loading}
+      />
 
       <Tabs defaultValue="keys" className="space-y-6">
         <div className="sticky top-16 z-20 py-2.5 bg-background/90 backdrop-blur-md border-b border-border">
