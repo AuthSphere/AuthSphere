@@ -1033,7 +1033,9 @@ const ProjectSettings = ({ project, onUpdated }) => {
                           <img
                             src={p.logo}
                             alt={p.name}
-                            className="h-full w-full object-contain"
+                            className={`h-full w-full object-contain ${
+                              p.monochrome ? "dark:invert" : ""
+                            }`}
                             loading="lazy"
                           />
                         ) : (

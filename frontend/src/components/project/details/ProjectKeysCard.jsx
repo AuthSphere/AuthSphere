@@ -386,7 +386,9 @@ export function App() {
                         <img
                           src={p.logo}
                           alt={providerId}
-                          className="h-3.5 w-3.5 object-contain"
+                          className={`h-3.5 w-3.5 object-contain ${
+                            p?.monochrome ? "dark:invert" : ""
+                          }`}
                         />
                       )}
                       <span>{p?.name || providerId}</span>
