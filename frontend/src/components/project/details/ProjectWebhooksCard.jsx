@@ -1,25 +1,52 @@
-import { useState } from "react";
+import { useId, useRef, useState } from "react";
+import { format } from "date-fns";
+import {
+  Activity,
+  AlertCircle,
+  Check,
+  CheckCircle2,
+  Code2,
+  Copy,
+  Globe,
+  KeyRound,
+  Lock,
+  LogIn,
+  Play,
+  Plus,
+  RefreshCw,
+  Send,
+  ShieldCheck,
+  Trash2,
+  UserMinus,
+  UserPlus,
+  Webhook,
+  X,
+  Zap,
+} from "lucide-react";
+import { toast } from "sonner";
 import { addWebhook, deleteWebhook, testWebhook } from "@/api/ProjectAPI";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
 } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -27,823 +54,183 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Webhook,
-  Plus,
-  Trash2,
-  Key,
-  Globe,
-  CheckCircle2,
-  Check,
-  Info,
-  ShieldCheck,
-  Zap,
-  Activity,
-  RefreshCw,
-  Send,
-  Lock,
-  AlertCircle,
-  Copy,
-  Play,
-} from "lucide-react";
-import { toast } from "sonner";
-import {
-  Terminal,
-  TypingAnimation,
-  AnimatedSpan,
-} from "@/components/ui/terminal";
 
 const AVAILABLE_EVENTS = [
   {
     id: "user.registered",
     label: "User Registered",
-    description:
-      "Triggered when a new user successfully completes registration",
-    icon: "👤",
+    description: "Fires after a new end-user completes registration.",
+    badgeClass: "border-sky-500/25 bg-sky-500/10 text-sky-300",
+    iconClass: "border-sky-500/20 bg-sky-500/10 text-sky-400",
+    Icon: UserPlus,
   },
   {
     id: "user.login",
     label: "User Login",
-    description: "Fired each time a user authenticates successfully",
-    icon: "🔓",
+    description: "Fires when an authorization code is exchanged for tokens.",
+    badgeClass: "border-emerald-500/25 bg-emerald-500/10 text-emerald-300",
+    iconClass: "border-emerald-500/20 bg-emerald-500/10 text-emerald-400",
+    Icon: LogIn,
   },
   {
     id: "user.deleted",
     label: "User Deleted",
-    description: "Sent when a user account is permanently removed",
-    icon: "🗑️",
+    description: "Fires when an end-user account is removed from this project.",
+    badgeClass: "border-rose-500/25 bg-rose-500/10 text-rose-300",
+    iconClass: "border-rose-500/20 bg-rose-500/10 text-rose-400",
+    Icon: UserMinus,
   },
   {
     id: "api_key.rotated",
     label: "API Key Rotated",
-    description: "Notifies when project API keys are regenerated for security",
-    icon: "🔄",
+    description: "Fires when project SDK public or private keys are rotated.",
+    badgeClass: "border-amber-500/25 bg-amber-500/10 text-amber-300",
+    iconClass: "border-amber-500/20 bg-amber-500/10 text-amber-400",
+    Icon: KeyRound,
   },
 ];
 
-const ProjectWebhooksCard = ({
-  project,
-  onUpdated,
-  newlyCreatedWebhook: controlledWebhook,
-  onWebhookCreated,
-  onDismissWebhookSecret,
-}) => {
-  const [isAdding, setIsAdding] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const [url, setUrl] = useState("");
-  const [selectedEvents, setSelectedEvents] = useState(["user.registered"]);
-  const [localWebhook, setLocalWebhook] = useState(null);
+const DELIVERY_HEADERS = [
+  {
+    name: "X-AuthSphere-Signature",
+    value: "<hex HMAC-SHA256>",
+    color: "text-violet-300",
+  },
+  {
+    name: "X-AuthSphere-Event",
+    value: "user.registered | user.login | ...",
+    color: "text-sky-300",
+  },
+  {
+    name: "X-AuthSphere-Delivery",
+    value: "<uuid> (or test)",
+    color: "text-emerald-300",
+  },
+  {
+    name: "Content-Type",
+    value: "application/json",
+    color: "text-zinc-300",
+  },
+];
 
-  const newlyCreatedWebhook =
-    controlledWebhook !== undefined ? controlledWebhook : localWebhook;
-  const setNewlyCreatedWebhook = onWebhookCreated || setLocalWebhook;
-  const dismissWebhookSecret =
-    onDismissWebhookSecret || (() => setLocalWebhook(null));
-
-  // Test State
-  const [testWebhookId, setTestWebhookId] = useState(null);
-  const [testEvent, setTestEvent] = useState("");
-  const [testing, setTesting] = useState(false);
-  const [testResult, setTestResult] = useState(null);
-
-  const handleAdd = async (e) => {
-    e.preventDefault();
-    if (!url) return toast.error("Please enter a webhook URL");
-    if (selectedEvents.length === 0)
-      return toast.error("Select at least one event");
-
-    try {
-      setLoading(true);
-      const res = await addWebhook(project._id, {
-        url,
-        events: selectedEvents,
-      });
-      const created = res?.data;
-      if (created?.secret) {
-        setNewlyCreatedWebhook({
-          _id: created._id,
-          url: created.url,
-          secret: created.secret,
-        });
-      }
-      toast.success("Webhook registered successfully");
-      setUrl("");
-      setSelectedEvents(["user.registered"]);
-      setIsAdding(false);
-      onUpdated();
-    } catch (error) {
-      toast.error(error.message);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDelete = async (webhookId) => {
-    if (!window.confirm("Are you sure you want to delete this webhook?"))
-      return;
-
-    try {
-      await deleteWebhook(project._id, webhookId);
-      toast.success("Webhook deleted");
-      onUpdated();
-    } catch (error) {
-      toast.error(error.message);
-    }
-  };
-
-  const handleTest = async () => {
-    if (!testEvent) return toast.error("Please select an event type");
-
-    try {
-      setTesting(true);
-      setTestResult(null);
-      const res = await testWebhook(project._id, testWebhookId, testEvent);
-      setTestResult({ success: true, message: res.message });
-      toast.success("Test payload sent!");
-    } catch (error) {
-      setTestResult({
-        success: false,
-        message: error.message || "Failed to send payload",
-        details: error.details,
-      });
-      toast.error("Test delivery failed");
-    } finally {
-      setTesting(false);
-    }
-  };
-
-  const openTestDialog = (webhook) => {
-    setTestWebhookId(webhook._id);
-    // Default to first available event or generic
-    setTestEvent(webhook.events[0] || "user.registered");
-    setTestResult(null);
-  };
-
-  const toggleEvent = (eventId) => {
-    setSelectedEvents((prev) =>
-      prev.includes(eventId)
-        ? prev.filter((id) => id !== eventId)
-        : [...prev, eventId],
-    );
-  };
-
-  const copySecret = (secret) => {
-    navigator.clipboard.writeText(secret);
-    toast.success("Signing secret copied to clipboard");
-  };
-
-  const currentTestWebhook = project.webhooks?.find(
-    (w) => w._id === testWebhookId,
-  );
-
-  return (
-    <div className="space-y-8">
-      {/* Test Dialog */}
-      <Dialog
-        open={!!testWebhookId}
-        onOpenChange={(open) => !open && setTestWebhookId(null)}
-      >
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Zap className="h-5 w-5 text-amber-500" />
-              Test Webhook Delivery
-            </DialogTitle>
-            <DialogDescription>
-              Send a mock event payload to verify your endpoint configuration.
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-4 py-4">
-            <div className="space-y-2">
-              <Label>Target URL</Label>
-              <div className="p-2 bg-muted rounded border text-xs font-mono break-all text-muted-foreground">
-                {currentTestWebhook?.url || "Loading..."}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Event Type</Label>
-              <Select value={testEvent} onValueChange={setTestEvent}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select event to simulate" />
-                </SelectTrigger>
-                <SelectContent>
-                  {currentTestWebhook?.events.map((ev) => {
-                    const info = AVAILABLE_EVENTS.find((e) => e.id === ev);
-                    return (
-                      <SelectItem key={ev} value={ev}>
-                        <div className="flex items-center gap-2">
-                          <span>{info?.icon || "⚡"}</span>
-                          <span>{info?.label || ev}</span>
-                        </div>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-            </div>
-
-            {testResult && (
-              <div
-                className={`p-4 rounded-lg text-xs leading-relaxed border ${testResult.success ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600" : "bg-destructive/10 border-destructive/20 text-destructive"}`}
-              >
-                <div className="font-semibold mb-1 flex items-center gap-2">
-                  {testResult.success ? (
-                    <CheckCircle2 className="h-4 w-4" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4" />
-                  )}
-                  {testResult.success
-                    ? "Delivery Successful"
-                    : "Delivery Failed"}
-                </div>
-                <div>{testResult.message}</div>
-                {testResult.details && (
-                  <pre className="mt-2 p-2 bg-black/10 rounded overflow-x-auto">
-                    {JSON.stringify(testResult.details, null, 2)}
-                  </pre>
-                )}
-              </div>
-            )}
-          </div>
-
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setTestWebhookId(null)}>
-              Close
-            </Button>
-            <Button onClick={handleTest} disabled={testing} className="gap-2">
-              {testing ? (
-                <RefreshCw className="h-4 w-4 animate-spin" />
-              ) : (
-                <Send className="h-4 w-4" />
-              )}
-              Send Test Payload
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-
-      {/* ─── HEADER SECTION ─── */}
-      <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
-        <div className="px-6 py-4 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
-          <span className="font-semibold text-foreground flex items-center gap-2">
-            <Webhook className="h-4 w-4 text-emerald-500" />
-            <span>EVENT DISPATCH &amp; WEBHOOK MATRIX</span>
-          </span>
-        </div>
-        <div className="p-6 flex flex-col sm:flex-row items-start justify-between gap-4">
-          <div className="space-y-1">
-            <h2 className="text-xl font-bold tracking-tight text-foreground">
-              Webhook Dispatch Endpoints
-            </h2>
-            <p className="text-xs text-muted-foreground max-w-2xl leading-relaxed">
-              Register HTTP destination endpoints to receive signed real-time
-              event payloads from AuthSphere Core without polling.
-            </p>
-          </div>
-          {!isAdding && (
-            <Button
-              onClick={() => setIsAdding(true)}
-              size="sm"
-              className="font-mono text-xs gap-1.5 h-9 px-4 cursor-pointer shadow-sm shrink-0"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              <span>New Endpoint</span>
-            </Button>
-          )}
-        </div>
-      </div>
-
-      {/* What Are Webhooks - Educational Section */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <Card className="bg-blue-500/5 border-blue-500/20">
-          <CardContent className="p-5">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-blue-500/10 shrink-0">
-                <Info className="h-5 w-5 text-blue-600" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="font-semibold text-sm">What Are Webhooks?</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Webhooks are "reverse APIs" — instead of your application
-                  requesting data from AuthSphere, we push event data to your
-                  server the moment something happens. This eliminates the need
-                  for constant polling.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-amber-500/5 border-amber-500/20">
-          <CardContent className="p-5">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-amber-500/10 shrink-0">
-                <Zap className="h-5 w-5 text-amber-600" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="font-semibold text-sm">Why Use Them?</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Build real-time integrations: sync user data to your CRM, send
-                  welcome emails instantly, update analytics dashboards, or
-                  trigger custom workflows — all with zero latency.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-emerald-500/5 border-emerald-500/20">
-          <CardContent className="p-5">
-            <div className="flex items-start gap-3">
-              <div className="p-2 rounded-lg bg-emerald-500/10 shrink-0">
-                <ShieldCheck className="h-5 w-5 text-emerald-600" />
-              </div>
-              <div className="space-y-2">
-                <h3 className="font-semibold text-sm">Security Built-In</h3>
-                <p className="text-xs text-muted-foreground leading-relaxed">
-                  Every webhook request includes an HMAC-SHA256 signature in the{" "}
-                  <code className="px-1 py-0.5 bg-muted rounded text-[10px] font-mono">
-                    X-AuthSphere-Signature
-                  </code>{" "}
-                  header. Verify it using your signing secret to ensure
-                  authenticity.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Add Webhook Form */}
-      {isAdding && (
-        <Card className="bg-card/30 border-primary/30 shadow-lg">
-          <CardHeader className="border-b bg-muted/20">
-            <CardTitle className="text-lg flex items-center gap-2">
-              <Plus className="h-5 w-5 text-primary" />
-              Register New Webhook Endpoint
-            </CardTitle>
-            <CardDescription className="text-sm mt-2">
-              Configure the URL where you want to receive event notifications
-              and select which events to subscribe to.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="pt-6">
-            <form onSubmit={handleAdd} className="space-y-6">
-              {/* URL Input */}
-              <div className="space-y-3">
-                <Label htmlFor="url" className="text-sm font-semibold">
-                  Endpoint URL
-                </Label>
-                <div className="relative">
-                  <Globe className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    id="url"
-                    placeholder="https://api.yourapp.com/webhooks/authsphere"
-                    className="pl-10 font-mono text-sm bg-background/50"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                  />
-                </div>
-                <div className="p-3 bg-blue-500/5 rounded-lg border border-blue-500/20">
-                  <p className="text-xs text-muted-foreground leading-relaxed mb-2">
-                    <span className="font-semibold text-foreground">
-                      What happens:
-                    </span>{" "}
-                    AuthSphere will send HTTP POST requests to this URL whenever
-                    subscribed events occur.
-                  </p>
-                  <Separator className="my-2 bg-blue-500/20" />
-                  <p className="text-xs text-muted-foreground leading-relaxed">
-                    <span className="font-semibold text-foreground">
-                      Requirements:
-                    </span>{" "}
-                    Must be a publicly accessible HTTPS endpoint that returns a{" "}
-                    <code className="px-1 py-0.5 bg-muted rounded font-mono text-[10px]">
-                      200 OK
-                    </code>{" "}
-                    status within 5 seconds.
-                  </p>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Event Selection */}
-              <div className="space-y-4">
-                <div>
-                  <Label className="text-sm font-semibold">
-                    Subscribe to Events
-                  </Label>
-                  <p className="text-xs text-muted-foreground mt-1">
-                    Choose which authentication events should trigger
-                    notifications to your endpoint. Select only the events your
-                    application needs to process.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 gap-3">
-                  {AVAILABLE_EVENTS.map((event) => (
-                    <div
-                      key={event.id}
-                      onClick={() => toggleEvent(event.id)}
-                      className={`group flex items-start gap-4 p-4 rounded-lg border cursor-pointer transition-all ${
-                        selectedEvents.includes(event.id)
-                          ? "bg-primary/5 border-primary/50 shadow-sm"
-                          : "hover:bg-muted/30 border-border/50"
-                      }`}
-                    >
-                      <div
-                        className={`h-5 w-5 rounded border-2 flex items-center justify-center transition-all shrink-0 mt-0.5 ${
-                          selectedEvents.includes(event.id)
-                            ? "bg-primary border-primary"
-                            : "border-muted-foreground/30 group-hover:border-primary/50"
-                        }`}
-                      >
-                        {selectedEvents.includes(event.id) && (
-                          <Check className="h-3 w-3 text-white" />
-                        )}
-                      </div>
-                      <div className="flex-1 space-y-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-lg">{event.icon}</span>
-                          <span className="text-sm font-semibold">
-                            {event.label}
-                          </span>
-                          <code className="text-[10px] font-mono px-1.5 py-0.5 bg-muted rounded text-muted-foreground">
-                            {event.id}
-                          </code>
-                        </div>
-                        <p className="text-xs text-muted-foreground leading-relaxed">
-                          {event.description}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Action Buttons */}
-              <div className="flex justify-end gap-3">
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => {
-                    setIsAdding(false);
-                    setUrl("");
-                    setSelectedEvents(["user.registered"]);
-                  }}
-                  disabled={loading}
-                >
-                  Cancel
-                </Button>
-                <Button type="submit" disabled={loading} className="gap-2">
-                  {loading ? (
-                    <>
-                      <RefreshCw className="h-4 w-4 animate-spin" />
-                      Registering...
-                    </>
-                  ) : (
-                    <>
-                      <CheckCircle2 className="h-4 w-4" />
-                      Register Webhook
-                    </>
-                  )}
-                </Button>
-              </div>
-            </form>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* One-time Signing Secret Banner */}
-      {newlyCreatedWebhook && (
-        <Card className="border-amber-500/40 bg-amber-500/5">
-          <CardHeader className="pb-3">
-            <div className="flex items-start justify-between gap-4">
-              <div className="space-y-1">
-                <CardTitle className="text-sm flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                  <Lock className="h-4 w-4" />
-                  Save your webhook signing secret
-                </CardTitle>
-                <CardDescription className="text-xs">
-                  This secret for{" "}
-                  <code className="font-mono">{newlyCreatedWebhook.url}</code>{" "}
-                  is shown only once. Copy it now before leaving this page.
-                </CardDescription>
-              </div>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={dismissWebhookSecret}
-                className="text-xs"
-              >
-                Dismiss
-              </Button>
-            </div>
-          </CardHeader>
-          <CardContent className="pt-0">
-            <div className="flex items-center justify-between gap-3 p-3 rounded-lg bg-background border">
-              <code className="text-xs font-mono break-all text-foreground">
-                {newlyCreatedWebhook.secret}
-              </code>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => copySecret(newlyCreatedWebhook.secret)}
-                className="gap-2 text-xs shrink-0"
-              >
-                <Copy className="h-3 w-3" />
-                Copy
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Active Webhooks List */}
-      <Card className="bg-card/30 border-border/50">
-        <CardHeader className="border-b">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Activity className="h-4 w-4 text-primary" />
-            Active Endpoints
-            {project.webhooks?.length > 0 && (
-              <Badge variant="secondary" className="ml-2">
-                {project.webhooks.length}
-              </Badge>
-            )}
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Manage your registered webhook endpoints and their event
-            subscriptions.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-6">
-          {project.webhooks?.length > 0 ? (
-            <div className="space-y-3">
-              {project.webhooks.map((webhook) => (
-                <div
-                  key={webhook._id}
-                  className="group p-5 rounded-xl border border-border/50 bg-background/30 hover:bg-muted/20 transition-all"
-                >
-                  <div className="space-y-4">
-                    {/* URL and Status */}
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex-1 min-w-0 space-y-2">
-                        <div className="flex items-center gap-2">
-                          <Send className="h-4 w-4 text-primary shrink-0" />
-                          <code className="font-mono text-sm font-semibold truncate text-primary">
-                            {webhook.url}
-                          </code>
-                          <Badge
-                            variant="secondary"
-                            className="text-[10px] h-5 bg-emerald-500/10 text-emerald-600 border-emerald-500/20 shrink-0"
-                          >
-                            ● Active
-                          </Badge>
-                        </div>
-
-                        {/* Events */}
-                        <div className="flex flex-wrap gap-1.5">
-                          {webhook.events.map((ev) => {
-                            const eventInfo = AVAILABLE_EVENTS.find(
-                              (e) => e.id === ev,
-                            );
-                            return (
-                              <Badge
-                                key={ev}
-                                variant="outline"
-                                className="text-[10px] font-normal px-2 py-0.5 border-primary/30 bg-primary/5"
-                              >
-                                {eventInfo?.icon} {ev}
-                              </Badge>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => openTestDialog(webhook)}
-                          className="text-muted-foreground hover:text-amber-500 hover:bg-amber-500/10 transition-colors shrink-0"
-                          title="Test Delivery"
-                        >
-                          <Play className="h-4 w-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handleDelete(webhook._id)}
-                          className="text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors shrink-0"
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-
-                    <Separator />
-
-                    {/* Signing Secret */}
-                    <div className="flex items-center justify-between p-3 bg-muted/30 rounded-lg border">
-                      <div className="flex items-center gap-3">
-                        <Lock className="h-4 w-4 text-amber-600" />
-                        <div>
-                          <p className="text-[10px] text-muted-foreground uppercase tracking-wider font-bold">
-                            Signing Secret
-                          </p>
-                          <code className="text-xs font-mono text-foreground">
-                            {webhook.secret
-                              ? `${webhook.secret.substring(0, 12)}...${webhook.secret.substring(webhook.secret.length - 4)}`
-                              : "•••••••••••• (hidden)"}
-                          </code>
-                        </div>
-                      </div>
-                      {webhook.secret && (
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => copySecret(webhook.secret)}
-                          className="gap-2 text-xs"
-                        >
-                          <Copy className="h-3 w-3" />
-                          Copy
-                        </Button>
-                      )}
-                    </div>
-
-                    <div className="p-2 bg-amber-500/5 rounded border border-amber-500/20">
-                      <p className="text-[10px] text-muted-foreground leading-relaxed">
-                        <span className="font-semibold text-foreground">
-                          Security:
-                        </span>{" "}
-                        Use this secret to verify webhook signatures. Never
-                        expose it publicly or commit it to version control.
-                      </p>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div className="py-16 flex flex-col items-center justify-center text-center">
-              <div className="h-16 w-16 rounded-full bg-muted/50 flex items-center justify-center mb-4">
-                <Webhook className="h-8 w-8 text-muted-foreground/50" />
-              </div>
-              <p className="text-sm font-medium text-muted-foreground">
-                No webhook endpoints configured
-              </p>
-              <p className="text-xs text-muted-foreground/70 mt-2 max-w-sm">
-                Register your first webhook endpoint to start receiving
-                real-time event notifications from AuthSphere.
-              </p>
-              {!isAdding && (
-                <Button
-                  onClick={() => setIsAdding(true)}
-                  variant="outline"
-                  size="sm"
-                  className="gap-2 mt-6"
-                >
-                  <Plus className="h-4 w-4" />
-                  Add Your First Webhook
-                </Button>
-              )}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Implementation Guide */}
-      <Card className="bg-card/30 border-border/50">
-        <CardHeader className="border-b">
-          <CardTitle className="text-base flex items-center gap-2">
-            <Activity className="h-4 w-4 text-primary" />
-            Implementation Guide
-          </CardTitle>
-          <CardDescription className="text-xs">
-            Step-by-step instructions for integrating webhooks into your
-            application.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="pt-6 space-y-6">
-          {/* Checklist */}
-          <div className="p-5 rounded-xl bg-primary/5 border border-primary/10">
-            <h4 className="font-semibold text-sm mb-4 flex items-center gap-2">
-              <CheckCircle2 className="h-4 w-4 text-primary" />
-              Integration Checklist
-            </h4>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[
-                {
-                  step: "Create a public HTTPS endpoint",
-                  detail: "Must accept POST requests and return 200 OK",
-                },
-                {
-                  step: "Parse the JSON payload",
-                  detail: "Extract event data from the request body",
-                },
-                {
-                  step: "Verify the signature header",
-                  detail: "Use HMAC-SHA256 with your signing secret",
-                },
-                {
-                  step: "Respond quickly (< 5 seconds)",
-                  detail: "Acknowledge receipt, then process async",
-                },
-                {
-                  step: "Handle duplicate events",
-                  detail: "Use event IDs for idempotency",
-                },
-                {
-                  step: "Subscribe to relevant events only",
-                  detail: "Reduce noise and processing overhead",
-                },
-              ].map((item, i) => (
-                <div key={i} className="flex items-start gap-3">
-                  <div className="h-6 w-6 rounded-full bg-primary/10 flex items-center justify-center shrink-0 text-[10px] font-bold text-primary">
-                    {i + 1}
-                  </div>
-                  <div>
-                    <p className="text-xs font-medium text-foreground">
-                      {item.step}
-                    </p>
-                    <p className="text-[10px] text-muted-foreground mt-0.5">
-                      {item.detail}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Payload Structure */}
-          <div className="space-y-3">
-            <h4 className="font-semibold text-sm flex items-center gap-2">
-              <Send className="h-4 w-4 text-primary" />
-              Webhook Payload Structure
-            </h4>
-            <div className="p-4 bg-muted/30 rounded-lg border font-mono text-xs">
-              <pre className="text-muted-foreground leading-relaxed">
-                {`{
-  "event": "user.registered",
-  "timestamp": "2024-02-14T10:30:00Z",
-  "data": {
-    "userId": "usr_abc123",
-    "email": "user@example.com",
-    "username": "johndoe",
-    "projectId": "proj_xyz789"
+const isDisallowedPrivateHost = (hostname) => {
+  const host = hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (
+    !host ||
+    host === "localhost" ||
+    host === "::" ||
+    host === "::1" ||
+    host.endsWith(".localhost") ||
+    host.endsWith(".local") ||
+    host.endsWith(".internal")
+  ) {
+    return true;
   }
-}`}
-              </pre>
-            </div>
-            <div className="p-3 bg-blue-500/5 rounded-lg border border-blue-500/20">
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                <span className="font-semibold text-foreground">
-                  Structure:
-                </span>{" "}
-                All webhooks include an{" "}
-                <code className="px-1 py-0.5 bg-muted rounded font-mono text-[10px]">
-                  event
-                </code>{" "}
-                type,{" "}
-                <code className="px-1 py-0.5 bg-muted rounded font-mono text-[10px]">
-                  timestamp
-                </code>
-                , and event-specific{" "}
-                <code className="px-1 py-0.5 bg-muted rounded font-mono text-[10px]">
-                  data
-                </code>{" "}
-                object.
-              </p>
-            </div>
-          </div>
 
-          <Separator />
+  const ipv4Match = host.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (ipv4Match) {
+    const octets = ipv4Match.slice(1).map(Number);
+    if (octets.some((n) => n < 0 || n > 255)) return true;
+    const [a, b] = octets;
+    return (
+      a === 0 ||
+      a === 10 ||
+      a === 127 ||
+      (a === 100 && b >= 64 && b <= 127) ||
+      (a === 169 && b === 254) ||
+      (a === 172 && b >= 16 && b <= 31) ||
+      (a === 192 && b === 168) ||
+      a >= 224
+    );
+  }
 
-          {/* Signature Verification */}
-          <div className="space-y-3">
-            <h4 className="font-semibold text-sm flex items-center gap-2">
-              <Key className="h-4 w-4 text-primary" />
-              Signature Verification (Node.js)
-            </h4>
-            <p className="text-xs text-muted-foreground leading-relaxed">
-              Verify that webhook requests are authentic by validating the HMAC
-              signature in the{" "}
-              <code className="px-1 py-0.5 bg-muted rounded font-mono text-[10px]">
-                X-AuthSphere-Signature
-              </code>{" "}
-              header.
-            </p>
+  return false;
+};
 
-            <Terminal
-              copyable
-              codeToCopy={`const crypto = require("crypto");
+const validateWebhookUrl = (raw) => {
+  const trimmed = raw.trim();
+  if (!trimmed) {
+    return "Enter a destination webhook URL.";
+  }
 
-function verifyWebhookSignature(rawBody, signature, secret) {
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return "Webhook URL must start with https:// or http://.";
+    }
+    if (isDisallowedPrivateHost(parsed.hostname)) {
+      return "Loopback and private/local hosts are blocked by SSRF policy.";
+    }
+    return "";
+  } catch {
+    return "Enter a valid URL (for example https://api.yourapp.com/webhooks/authsphere).";
+  }
+};
+
+const buildSamplePayload = (eventId, projectId) => {
+  const ts = "2026-12-31T09:20:00.000Z";
+  const pid = projectId || "6b32482ac4ef8f5985aa5c4d";
+
+  switch (eventId) {
+    case "user.login":
+      return {
+        event: "user.login",
+        timestamp: ts,
+        projectId: pid,
+        data: {
+          userId: "67a9f2d8c4ef8f5985aa9102",
+          email: "alice@example.com",
+          username: "alice",
+          provider: "google",
+          ip: "203.0.113.42",
+          timestamp: ts,
+        },
+      };
+    case "user.deleted":
+      return {
+        event: "user.deleted",
+        timestamp: ts,
+        projectId: pid,
+        data: {
+          userId: "67a9f2d8c4ef8f5985aa9102",
+          email: "alice@example.com",
+          projectId: pid,
+        },
+      };
+    case "api_key.rotated":
+      return {
+        event: "api_key.rotated",
+        timestamp: ts,
+        projectId: pid,
+        data: {
+          projectId: pid,
+          timestamp: ts,
+        },
+      };
+    case "user.registered":
+    default:
+      return {
+        event: "user.registered",
+        timestamp: ts,
+        projectId: pid,
+        data: {
+          userId: "67a9f2d8c4ef8f5985aa9102",
+          email: "alice@example.com",
+          username: "alice",
+          provider: "local",
+          timestamp: ts,
+        },
+      };
+  }
+};
+
+const VERIFY_SNIPPETS = {
+  node: `import crypto from "node:crypto";
+import express from "express";
+
+const app = express();
+
+function verifySignature(rawBody, signature, secret) {
   if (!signature || typeof signature !== "string") return false;
   const expected = crypto
     .createHmac("sha256", secret)
@@ -856,118 +243,1155 @@ function verifyWebhookSignature(rawBody, signature, secret) {
   return crypto.timingSafeEqual(sigBuf, expBuf);
 }
 
-// Mount express.raw({ type: "application/json" }) on this route
+// Preserve raw JSON bytes before middleware parses req.body
 app.post(
   "/webhooks/authsphere",
   express.raw({ type: "application/json" }),
   (req, res) => {
     const signature = req.headers["x-authsphere-signature"];
-    const secret = process.env.WEBHOOK_SECRET;
-
-    if (!verifyWebhookSignature(req.body, signature, secret)) {
+    if (!verifySignature(req.body, signature, process.env.WEBHOOK_SECRET)) {
       return res.status(401).send("Invalid signature");
     }
 
     const payload = JSON.parse(req.body.toString("utf8"));
-    console.log("Event received:", payload.event);
-    res.status(200).send("OK");
+    console.log(payload.event, payload.data);
+    return res.status(200).send("OK");
+  },
+);`,
+  webcrypto: `export async function POST(request) {
+  const rawBody = await request.text();
+  const sigHex = request.headers.get("x-authsphere-signature") || "";
+  if (!/^[0-9a-f]{64}$/i.test(sigHex)) {
+    return new Response("Invalid signature", { status: 401 });
   }
-);`}
-              className="max-w-none bg-black/90 backdrop-blur-xl border-white/10 shadow-2xl"
-              startOnView={false}
+
+  const sigBytes = new Uint8Array(
+    sigHex.match(/.{2}/g).map((byte) => parseInt(byte, 16)),
+  );
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(process.env.WEBHOOK_SECRET),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["verify"],
+  );
+
+  const valid = await crypto.subtle.verify(
+    "HMAC",
+    key,
+    sigBytes,
+    new TextEncoder().encode(rawBody),
+  );
+  if (!valid) return new Response("Invalid signature", { status: 401 });
+
+  const payload = JSON.parse(rawBody);
+  return Response.json({ received: payload.event });
+}`,
+};
+
+const formatDateLabel = (value) => {
+  if (!value) return null;
+  try {
+    return format(new Date(value), "MMM d, yyyy");
+  } catch {
+    return null;
+  }
+};
+
+const ProjectWebhooksCard = ({
+  project,
+  onUpdated,
+  newlyCreatedWebhook: controlledWebhook,
+  onWebhookCreated,
+  onDismissWebhookSecret,
+}) => {
+  const formHeadingId = useId();
+  const urlInputId = useId();
+  const urlHelpId = useId();
+  const urlErrorId = useId();
+  const eventsErrorId = useId();
+  const urlInputRef = useRef(null);
+
+  const [isAdding, setIsAdding] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [url, setUrl] = useState("");
+  const [urlTouched, setUrlTouched] = useState(false);
+  const [urlError, setUrlError] = useState("");
+  const [eventsError, setEventsError] = useState("");
+  const [selectedEvents, setSelectedEvents] = useState(["user.registered"]);
+  const [localWebhook, setLocalWebhook] = useState(null);
+
+  // Test delivery modal
+  const [testWebhookId, setTestWebhookId] = useState(null);
+  const [testEvent, setTestEvent] = useState("");
+  const [testing, setTesting] = useState(false);
+  const [testResult, setTestResult] = useState(null);
+
+  // Delete confirmation modal
+  const [webhookToDelete, setWebhookToDelete] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Docs & Contract tabs
+  const [codeTab, setCodeTab] = useState("payload");
+  const [sampleEvent, setSampleEvent] = useState("user.registered");
+  const [copiedId, setCopiedId] = useState(null);
+  const [announcement, setAnnouncement] = useState("");
+
+  const webhooks = Array.isArray(project?.webhooks) ? project.webhooks : [];
+  const activeCount = webhooks.filter((w) => w.isActive !== false).length;
+
+  const newlyCreatedWebhook =
+    controlledWebhook !== undefined ? controlledWebhook : localWebhook;
+  const setNewlyCreatedWebhook = onWebhookCreated || setLocalWebhook;
+  const dismissWebhookSecret =
+    onDismissWebhookSecret || (() => setLocalWebhook(null));
+
+  const currentTestWebhook = webhooks.find((w) => w._id === testWebhookId);
+
+  const samplePayloadText = JSON.stringify(
+    buildSamplePayload(sampleEvent, project?._id),
+    null,
+    2,
+  );
+
+  const activeCodeSnippet =
+    codeTab === "payload"
+      ? samplePayloadText
+      : codeTab === "webcrypto"
+        ? VERIFY_SNIPPETS.webcrypto
+        : VERIFY_SNIPPETS.node;
+
+  const copyText = async (text, feedbackKey, label) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedId(feedbackKey);
+      setAnnouncement(`${label} copied to clipboard`);
+      toast.success(`${label} copied to clipboard`);
+      setTimeout(() => {
+        setCopiedId((prev) => (prev === feedbackKey ? null : prev));
+      }, 1800);
+    } catch {
+      setAnnouncement("Copy to clipboard failed");
+      toast.error("Failed to copy to clipboard");
+    }
+  };
+
+  const resetForm = () => {
+    setUrl("");
+    setUrlTouched(false);
+    setUrlError("");
+    setEventsError("");
+    setSelectedEvents(["user.registered"]);
+    setIsAdding(false);
+  };
+
+  const handleUrlChange = (e) => {
+    const next = e.target.value;
+    setUrl(next);
+    if (urlError || urlTouched) {
+      const nextErr = validateWebhookUrl(next);
+      if (!nextErr) setUrlError("");
+    }
+  };
+
+  const handleUrlBlur = () => {
+    setUrlTouched(true);
+    setUrlError(validateWebhookUrl(url));
+  };
+
+  const toggleEvent = (eventId) => {
+    setSelectedEvents((prev) => {
+      const next = prev.includes(eventId)
+        ? prev.filter((id) => id !== eventId)
+        : [...prev, eventId];
+      if (next.length > 0 && eventsError) {
+        setEventsError("");
+      }
+      return next;
+    });
+  };
+
+  const handleAdd = async (e) => {
+    e.preventDefault();
+    const nextUrlError = validateWebhookUrl(url);
+    const nextEventsError =
+      selectedEvents.length === 0
+        ? "Select at least one event to subscribe."
+        : "";
+
+    setUrlTouched(true);
+    setUrlError(nextUrlError);
+    setEventsError(nextEventsError);
+
+    if (nextUrlError) {
+      urlInputRef.current?.focus();
+      return;
+    }
+    if (nextEventsError) {
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const res = await addWebhook(project._id, {
+        url: url.trim(),
+        events: selectedEvents,
+      });
+      const created = res?.data;
+      if (created?.secret) {
+        setNewlyCreatedWebhook({
+          _id: created._id,
+          url: created.url,
+          secret: created.secret,
+        });
+      }
+      toast.success("Webhook endpoint registered");
+      setAnnouncement("Webhook endpoint registered");
+      resetForm();
+      onUpdated();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const confirmDelete = async () => {
+    if (!webhookToDelete) return;
+
+    try {
+      setDeleting(true);
+      await deleteWebhook(project._id, webhookToDelete._id);
+      toast.success("Webhook endpoint deleted");
+      setAnnouncement("Webhook endpoint deleted");
+      setWebhookToDelete(null);
+      onUpdated();
+    } catch (error) {
+      toast.error(error.message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const handleTest = async () => {
+    if (!testEvent) return toast.error("Please select an event type");
+
+    try {
+      setTesting(true);
+      setTestResult(null);
+      const res = await testWebhook(project._id, testWebhookId, testEvent);
+      setTestResult({ success: true, message: res.message });
+      toast.success("Test payload delivered");
+    } catch (error) {
+      setTestResult({
+        success: false,
+        message: error.message || "Failed to deliver test payload",
+        details: error.details,
+      });
+      toast.error("Test delivery failed");
+    } finally {
+      setTesting(false);
+    }
+  };
+
+  const openTestDialog = (webhook) => {
+    setTestWebhookId(webhook._id);
+    setTestEvent(webhook.events?.[0] || "user.registered");
+    setTestResult(null);
+  };
+
+  return (
+    <div className="space-y-6">
+      <p className="sr-only" role="status" aria-live="polite">
+        {announcement}
+      </p>
+
+      {/* Top Section Header */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3">
+          <div className="h-9 w-9 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 flex items-center justify-center shrink-0 mt-0.5">
+            <Webhook className="h-4 w-4" aria-hidden="true" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <h2 className="text-xl font-bold tracking-tight text-foreground">
+                Webhook Endpoints
+              </h2>
+              <Badge
+                variant="outline"
+                className={
+                  activeCount > 0
+                    ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400"
+                    : "border-border bg-muted/50 text-muted-foreground"
+                }
+              >
+                {activeCount > 0
+                  ? `${activeCount} Active`
+                  : `${webhooks.length} Configured`}
+              </Badge>
+            </div>
+            <p className="text-xs text-muted-foreground mt-1">
+              Push HMAC-SHA256 signed POST notifications on identity and key
+              lifecycle events.
+            </p>
+          </div>
+        </div>
+
+        <Button
+          type="button"
+          size="sm"
+          variant={isAdding ? "outline" : "default"}
+          onClick={() => (isAdding ? resetForm() : setIsAdding(true))}
+          className="h-8 gap-1.5 font-mono text-xs shrink-0"
+        >
+          {isAdding ? (
+            <>
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              Cancel
+            </>
+          ) : (
+            <>
+              <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+              Add Endpoint
+            </>
+          )}
+        </Button>
+      </div>
+
+      {/* One-Time Signing Secret Banner */}
+      {newlyCreatedWebhook && (
+        <div className="rounded-xl border border-amber-500/35 bg-amber-500/5 p-4 space-y-3">
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div className="flex items-start gap-2.5">
+              <div className="h-8 w-8 rounded-lg border border-amber-500/25 bg-amber-500/10 text-amber-400 flex items-center justify-center shrink-0">
+                <Lock className="h-4 w-4" aria-hidden="true" />
+              </div>
+              <div>
+                <h3 className="text-sm font-semibold text-amber-300">
+                  Save signing secret for {newlyCreatedWebhook.url}
+                </h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Shown once at registration. Store this in your server&apos;s{" "}
+                  <code className="font-mono text-foreground/90">
+                    WEBHOOK_SECRET
+                  </code>{" "}
+                  environment variable before dismissing.
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="xs"
+              onClick={dismissWebhookSecret}
+              className="h-7 font-mono text-xs text-muted-foreground hover:text-foreground"
             >
-              <TypingAnimation className="text-cyan-400 font-bold">
-                $ node webhook-server.js
-              </TypingAnimation>
-
-              <AnimatedSpan className="text-zinc-500 italic">
-                <span># Webhook signature verification example</span>
-              </AnimatedSpan>
-
-              <AnimatedSpan className="text-slate-300">
-                <pre className="font-mono text-[12px] leading-relaxed">
-                  <span className="text-purple-400">const</span>{" "}
-                  <span className="text-blue-300">crypto</span>{" "}
-                  <span className="text-purple-400">= require</span>(
-                  <span className="text-emerald-400">"crypto"</span>);
-                  {"\n\n"}
-                  <span className="text-purple-400">function</span>{" "}
-                  <span className="text-yellow-300">
-                    verifyWebhookSignature
-                  </span>
-                  ( payload, signature, secret) {"{"}
-                  {"\n  "}
-                  <span className="text-purple-400">const</span>{" "}
-                  <span className="text-blue-300">hmac</span> =
-                  crypto.createHmac(
-                  <span className="text-emerald-400">"sha256"</span>, secret);
-                  {"\n  "}
-                  <span className="text-purple-400">const</span>{" "}
-                  <span className="text-blue-300">digest</span> =
-                  hmac.update(JSON.stringify(payload)).digest(
-                  <span className="text-emerald-400">"hex"</span>);
-                  {"\n  \n  "}
-                  <span className="text-purple-400">return</span>{" "}
-                  crypto.timingSafeEqual(
-                  {"\n    "}
-                  Buffer.from(signature),
-                  {"\n    "}
-                  Buffer.from(digest)
-                  {"\n  "});
-                  {"\n"}
-                  {"}"}
-                </pre>
-              </AnimatedSpan>
-            </Terminal>
+              Dismiss
+            </Button>
           </div>
 
-          {/* Best Practices */}
-          <div className="p-5 rounded-xl bg-amber-500/5 border border-amber-500/20">
-            <div className="flex items-start gap-3">
-              <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
-              <div className="space-y-2">
-                <h4 className="font-semibold text-sm">
-                  Security Best Practices
-                </h4>
-                <ul className="space-y-1.5 text-xs text-muted-foreground">
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-600 shrink-0">•</span>
-                    <span>
-                      Always verify the signature before processing webhook data
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-[#0a0b0e] px-3 py-2.5">
+            <code className="font-mono text-xs text-zinc-100 break-all">
+              {newlyCreatedWebhook.secret}
+            </code>
+            <Button
+              type="button"
+              variant="outline"
+              size="xs"
+              onClick={() =>
+                copyText(
+                  newlyCreatedWebhook.secret,
+                  "new-secret",
+                  "Signing secret",
+                )
+              }
+              className="h-7 gap-1.5 font-mono text-xs shrink-0"
+            >
+              {copiedId === "new-secret" ? (
+                <>
+                  <Check
+                    className="h-3 w-3 text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  Copied
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3 w-3" aria-hidden="true" />
+                  Copy
+                </>
+              )}
+            </Button>
+          </div>
+        </div>
+      )}
+
+      {/* 12-Column Layout */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        {/* Left Column: Add Endpoint Form + Registered Endpoints */}
+        <div className="lg:col-span-7 space-y-6">
+          {isAdding && (
+            <div className="border border-primary/40 bg-card rounded-xl overflow-hidden shadow-xs">
+              <div className="bg-muted/50 border-b border-border px-4 py-3 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2">
+                  <span className="h-6 w-6 rounded-md border border-sky-500/20 bg-sky-500/10 text-sky-400 flex items-center justify-center">
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <h3
+                    id={formHeadingId}
+                    className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground"
+                  >
+                    Register Destination Endpoint
+                  </h3>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-xs"
+                  onClick={resetForm}
+                  aria-label="Close registration form"
+                  className="text-muted-foreground hover:text-foreground"
+                >
+                  <X className="h-3.5 w-3.5" aria-hidden="true" />
+                </Button>
+              </div>
+
+              <form
+                onSubmit={handleAdd}
+                aria-labelledby={formHeadingId}
+                noValidate
+                className="p-5 space-y-5"
+              >
+                <div className="space-y-1.5">
+                  <Label htmlFor={urlInputId} className="text-xs font-semibold">
+                    Destination URL <span aria-hidden="true">*</span>
+                  </Label>
+                  <p id={urlHelpId} className="text-xs text-muted-foreground">
+                    Public HTTP/HTTPS endpoint responding with 2xx within 5s.
+                    Loopback and private IPs are rejected.
+                  </p>
+                  <div className="relative mt-1">
+                    <Globe
+                      className="h-4 w-4 text-muted-foreground absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
+                      aria-hidden="true"
+                    />
+                    <Input
+                      ref={urlInputRef}
+                      id={urlInputId}
+                      name="url"
+                      type="url"
+                      required
+                      autoCorrect="off"
+                      autoCapitalize="none"
+                      spellCheck={false}
+                      value={url}
+                      onChange={handleUrlChange}
+                      onBlur={handleUrlBlur}
+                      aria-invalid={Boolean(urlError)}
+                      aria-describedby={
+                        urlError ? `${urlHelpId} ${urlErrorId}` : urlHelpId
+                      }
+                      placeholder="https://api.yourapp.com/webhooks/authsphere"
+                      className="pl-9 font-mono text-xs bg-background"
+                    />
+                  </div>
+                  {urlError && (
+                    <p
+                      id={urlErrorId}
+                      className="text-xs text-rose-400 flex items-center gap-1.5 pt-0.5"
+                    >
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>{urlError}</span>
+                    </p>
+                  )}
+                </div>
+
+                <fieldset
+                  aria-describedby={eventsError ? eventsErrorId : undefined}
+                  className="space-y-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <legend className="text-xs font-semibold text-foreground">
+                      Subscribed Events <span aria-hidden="true">*</span>
+                    </legend>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="xs"
+                      onClick={() => {
+                        setEventsError("");
+                        setSelectedEvents(
+                          selectedEvents.length === AVAILABLE_EVENTS.length
+                            ? ["user.registered"]
+                            : AVAILABLE_EVENTS.map((ev) => ev.id),
+                        );
+                      }}
+                      className="h-6 px-2 font-mono text-[11px] text-muted-foreground hover:text-foreground"
+                    >
+                      {selectedEvents.length === AVAILABLE_EVENTS.length
+                        ? "Default only"
+                        : "Select all"}
+                    </Button>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    {AVAILABLE_EVENTS.map((event) => {
+                      const checkboxId = `wh-event-${event.id}`;
+                      const checked = selectedEvents.includes(event.id);
+                      const EventIcon = event.Icon;
+
+                      return (
+                        <label
+                          key={event.id}
+                          htmlFor={checkboxId}
+                          className={`flex items-start gap-3 rounded-lg border p-3 cursor-pointer transition-colors ${
+                            checked
+                              ? "border-primary/50 bg-primary/5"
+                              : "border-border bg-muted/20 hover:bg-muted/40"
+                          }`}
+                        >
+                          <input
+                            id={checkboxId}
+                            type="checkbox"
+                            name="events"
+                            value={event.id}
+                            checked={checked}
+                            onChange={() => toggleEvent(event.id)}
+                            className="mt-1 h-4 w-4 rounded border-border accent-primary shrink-0"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <div className="flex items-center gap-2">
+                              <span
+                                className={`h-5 w-5 rounded border flex items-center justify-center shrink-0 ${event.iconClass}`}
+                              >
+                                <EventIcon
+                                  className="h-3 w-3"
+                                  aria-hidden="true"
+                                />
+                              </span>
+                              <span className="text-xs font-semibold text-foreground truncate">
+                                {event.label}
+                              </span>
+                            </div>
+                            <code className="block font-mono text-[10px] text-muted-foreground">
+                              {event.id}
+                            </code>
+                            <p className="text-[11px] text-muted-foreground leading-snug">
+                              {event.description}
+                            </p>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+
+                  {eventsError && (
+                    <p
+                      id={eventsErrorId}
+                      className="text-xs text-rose-400 flex items-center gap-1.5"
+                    >
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0" />
+                      <span>{eventsError}</span>
+                    </p>
+                  )}
+                </fieldset>
+
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-border">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={resetForm}
+                    disabled={loading}
+                    className="h-8 font-mono text-xs"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="submit"
+                    size="sm"
+                    disabled={loading}
+                    className="h-8 gap-1.5 font-mono text-xs"
+                  >
+                    {loading ? (
+                      <>
+                        <RefreshCw
+                          className="h-3.5 w-3.5 animate-spin"
+                          aria-hidden="true"
+                        />
+                        Registering...
+                      </>
+                    ) : (
+                      <>
+                        <CheckCircle2
+                          className="h-3.5 w-3.5"
+                          aria-hidden="true"
+                        />
+                        Register Endpoint
+                      </>
+                    )}
+                  </Button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* Registered Endpoints Panel */}
+          <div className="border border-border bg-card rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-muted/50 border-b border-border px-4 py-3 flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <Activity
+                  className="h-4 w-4 text-emerald-400"
+                  aria-hidden="true"
+                />
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                  Registered Destinations
+                </h3>
+              </div>
+              <Badge variant="mono">{webhooks.length} total</Badge>
+            </div>
+
+            {webhooks.length > 0 ? (
+              <ul role="list" className="divide-y divide-border">
+                {webhooks.map((webhook) => {
+                  const isActive = webhook.isActive !== false;
+                  const createdLabel = formatDateLabel(webhook.createdAt);
+
+                  return (
+                    <li
+                      key={webhook._id}
+                      className="p-4 hover:bg-muted/20 transition-colors space-y-3"
+                    >
+                      <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Badge
+                              variant="outline"
+                              className={
+                                isActive
+                                  ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-400 font-mono text-[10px]"
+                                  : "border-border bg-muted text-muted-foreground font-mono text-[10px]"
+                              }
+                            >
+                              {isActive ? "Active" : "Paused"}
+                            </Badge>
+                            {createdLabel && (
+                              <span className="font-mono text-[11px] text-muted-foreground">
+                                Added {createdLabel}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="flex items-center gap-2 min-w-0">
+                            <code className="font-mono text-xs sm:text-sm font-medium text-foreground break-all">
+                              {webhook.url}
+                            </code>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                copyText(
+                                  webhook.url,
+                                  `url-${webhook._id}`,
+                                  "Endpoint URL",
+                                )
+                              }
+                              aria-label={`Copy URL ${webhook.url}`}
+                              className="text-muted-foreground hover:text-foreground p-1 rounded shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                            >
+                              {copiedId === `url-${webhook._id}` ? (
+                                <Check
+                                  className="h-3.5 w-3.5 text-emerald-400"
+                                  aria-hidden="true"
+                                />
+                              ) : (
+                                <Copy
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2 shrink-0">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            size="xs"
+                            onClick={() => openTestDialog(webhook)}
+                            className="h-7 gap-1.5 font-mono text-xs text-amber-400 border-amber-500/25 hover:bg-amber-500/10 hover:text-amber-300"
+                          >
+                            <Play className="h-3 w-3" aria-hidden="true" />
+                            Test
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-xs"
+                            onClick={() => setWebhookToDelete(webhook)}
+                            aria-label={`Delete webhook ${webhook.url}`}
+                            className="h-7 w-7 text-muted-foreground hover:text-rose-400 hover:bg-rose-500/10"
+                          >
+                            <Trash2
+                              className="h-3.5 w-3.5"
+                              aria-hidden="true"
+                            />
+                          </Button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {(webhook.events || []).map((ev) => {
+                          const info = AVAILABLE_EVENTS.find(
+                            (item) => item.id === ev,
+                          );
+                          const EvIcon = info?.Icon || Zap;
+                          return (
+                            <span
+                              key={ev}
+                              className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 font-mono text-[10px] ${
+                                info?.badgeClass ||
+                                "border-border bg-muted text-muted-foreground"
+                              }`}
+                            >
+                              <EvIcon className="h-3 w-3" aria-hidden="true" />
+                              {ev}
+                            </span>
+                          );
+                        })}
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px] font-mono text-muted-foreground">
+                        <span className="flex items-center gap-1.5">
+                          <Lock
+                            className="h-3 w-3 text-amber-400"
+                            aria-hidden="true"
+                          />
+                          {webhook.secret
+                            ? `Secret: ${webhook.secret.slice(0, 10)}...${webhook.secret.slice(-4)}`
+                            : "HMAC secret stored server-side (shown once at registration)"}
+                        </span>
+                        {webhook.secret && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              copyText(
+                                webhook.secret,
+                                `sec-${webhook._id}`,
+                                "Signing secret",
+                              )
+                            }
+                            className="text-foreground hover:underline inline-flex items-center gap-1"
+                          >
+                            <Copy className="h-3 w-3" aria-hidden="true" />
+                            Copy secret
+                          </button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            ) : (
+              <div className="py-14 px-6 flex flex-col items-center justify-center text-center">
+                <div className="h-11 w-11 rounded-full border border-border bg-muted/40 flex items-center justify-center text-muted-foreground mb-3">
+                  <Webhook className="h-5 w-5" aria-hidden="true" />
+                </div>
+                <p className="text-sm font-medium text-foreground">
+                  No webhook endpoints registered
+                </p>
+                <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+                  Add a public HTTP/HTTPS endpoint to receive signed JSON events
+                  when users register, log in, or rotate keys.
+                </p>
+                {!isAdding && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setIsAdding(true)}
+                    className="mt-4 h-8 gap-1.5 font-mono text-xs"
+                  >
+                    <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                    Add First Endpoint
+                  </Button>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right Column: Delivery Contract + Verified Examples */}
+        <div className="lg:col-span-5 space-y-6">
+          {/* Runtime Delivery & Security Contract */}
+          <div className="border border-border bg-card rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-muted/50 border-b border-border px-4 py-3 flex items-center gap-2">
+              <ShieldCheck
+                className="h-4 w-4 text-emerald-400"
+                aria-hidden="true"
+              />
+              <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                Dispatch &amp; Security Contract
+              </h3>
+            </div>
+
+            <div className="grid grid-cols-2 divide-x divide-y divide-border text-xs">
+              <div className="p-3.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Signature
+                </div>
+                <div className="font-mono font-semibold text-violet-400 mt-1">
+                  HMAC-SHA256
+                </div>
+              </div>
+              <div className="p-3.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Request Timeout
+                </div>
+                <div className="font-mono font-semibold text-sky-400 mt-1">
+                  5,000 ms
+                </div>
+              </div>
+              <div className="p-3.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  Retry Policy
+                </div>
+                <div className="font-mono font-semibold text-amber-400 mt-1">
+                  2 retries (5xx/net)
+                </div>
+              </div>
+              <div className="p-3.5">
+                <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                  SSRF Guard
+                </div>
+                <div className="font-mono font-semibold text-emerald-400 mt-1">
+                  Public IP Pinned
+                </div>
+              </div>
+            </div>
+
+            <div className="p-4 border-t border-border space-y-2">
+              <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
+                HTTP Request Headers
+              </div>
+              <div className="rounded-lg border border-border bg-[#0a0b0e] divide-y divide-[#181a22]">
+                {DELIVERY_HEADERS.map((header) => (
+                  <div
+                    key={header.name}
+                    className="px-3 py-2 flex items-center justify-between gap-2 text-[11px] font-mono"
+                  >
+                    <span className={`${header.color} truncate`}>
+                      {header.name}
                     </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-600 shrink-0">•</span>
-                    <span>
-                      Store signing secrets in environment variables, never in
-                      code
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-600 shrink-0">•</span>
-                    <span>
-                      Use HTTPS endpoints only (HTTP is not supported)
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-600 shrink-0">•</span>
-                    <span>
-                      Implement retry logic with exponential backoff for failed
-                      processing
-                    </span>
-                  </li>
-                  <li className="flex items-start gap-2">
-                    <span className="text-amber-600 shrink-0">•</span>
-                    <span>
-                      Log webhook events for debugging and audit trails
-                    </span>
-                  </li>
-                </ul>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="text-zinc-400 truncate max-w-[160px]">
+                        {header.value}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            header.name,
+                            `hdr-${header.name}`,
+                            `Header ${header.name}`,
+                          )
+                        }
+                        aria-label={`Copy header ${header.name}`}
+                        className="text-zinc-400 hover:text-zinc-100 p-0.5 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {copiedId === `hdr-${header.name}` ? (
+                          <Check
+                            className="h-3 w-3 text-emerald-400"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <Copy className="h-3 w-3" aria-hidden="true" />
+                        )}
+                      </button>
+                    </div>
+                  </div>
+                ))}
               </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          {/* Payload & Signature Verification Code */}
+          <div className="border border-border bg-card rounded-xl overflow-hidden shadow-xs">
+            <div className="bg-muted/50 border-b border-border px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <Code2 className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                <h3 className="font-mono text-xs font-semibold uppercase tracking-wider text-foreground">
+                  Payload &amp; Verify
+                </h3>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Select inspection tab"
+                className="inline-flex items-center rounded-md border border-border bg-background/60 p-0.5"
+              >
+                {[
+                  { id: "payload", label: "Payload" },
+                  { id: "node", label: "Express" },
+                  { id: "webcrypto", label: "Web Crypto" },
+                ].map((tab) => {
+                  const active = codeTab === tab.id;
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setCodeTab(tab.id)}
+                      className={`min-h-6 px-2 rounded font-mono text-[10px] transition-colors cursor-pointer ${
+                        active
+                          ? "bg-muted text-foreground font-semibold"
+                          : "text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {tab.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {codeTab === "payload" && (
+              <div className="px-4 py-2 border-b border-border bg-card flex flex-wrap items-center gap-1.5">
+                {AVAILABLE_EVENTS.map((ev) => {
+                  const active = sampleEvent === ev.id;
+                  return (
+                    <button
+                      key={ev.id}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setSampleEvent(ev.id)}
+                      className={`px-2 py-1 rounded font-mono text-[10px] border transition-colors cursor-pointer ${
+                        active
+                          ? ev.badgeClass
+                          : "border-border bg-muted/30 text-muted-foreground hover:text-foreground"
+                      }`}
+                    >
+                      {ev.id}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="relative bg-[#0a0b0e]">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() =>
+                  copyText(
+                    activeCodeSnippet,
+                    `snippet-${codeTab}`,
+                    codeTab === "payload"
+                      ? "Sample payload JSON"
+                      : "Verification snippet",
+                  )
+                }
+                className="absolute top-2.5 right-2.5 h-7 gap-1 font-mono text-[10px] bg-[#14161d] border-[#262936] text-zinc-200 hover:bg-[#1b1e28]"
+              >
+                {copiedId === `snippet-${codeTab}` ? (
+                  <>
+                    <Check
+                      className="h-3 w-3 text-emerald-400"
+                      aria-hidden="true"
+                    />
+                    Copied
+                  </>
+                ) : (
+                  <>
+                    <Copy className="h-3 w-3" aria-hidden="true" />
+                    Copy
+                  </>
+                )}
+              </Button>
+
+              <pre className="p-4 pt-11 font-mono text-[11px] leading-relaxed text-zinc-200 overflow-x-auto max-h-80">
+                <code>{activeCodeSnippet}</code>
+              </pre>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Test Webhook Delivery Modal */}
+      <Dialog
+        open={Boolean(testWebhookId)}
+        onOpenChange={(open) => !open && setTestWebhookId(null)}
+      >
+        <DialogContent className="sm:max-w-md bg-card border-border">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-base">
+              <Zap className="h-4 w-4 text-amber-400" aria-hidden="true" />
+              Test Webhook Delivery
+            </DialogTitle>
+            <DialogDescription className="text-xs">
+              Send a signed sample payload (
+              <code className="font-mono">isTest: true</code>) with header{" "}
+              <code className="font-mono">X-AuthSphere-Delivery: test</code>.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="space-y-4 py-2">
+            <div className="space-y-1.5">
+              <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground block">
+                Target Endpoint
+              </span>
+              <div className="p-2.5 rounded-lg border border-border bg-[#0a0b0e] font-mono text-xs text-zinc-200 break-all">
+                {currentTestWebhook?.url || "Unavailable"}
+              </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="test-event-select"
+                className="text-xs font-medium"
+              >
+                Event Type
+              </Label>
+              <Select value={testEvent} onValueChange={setTestEvent}>
+                <SelectTrigger
+                  id="test-event-select"
+                  className="font-mono text-xs"
+                >
+                  <SelectValue placeholder="Select event to simulate" />
+                </SelectTrigger>
+                <SelectContent>
+                  {(currentTestWebhook?.events || []).map((ev) => {
+                    const info = AVAILABLE_EVENTS.find((e) => e.id === ev);
+                    const EvIcon = info?.Icon || Zap;
+                    return (
+                      <SelectItem
+                        key={ev}
+                        value={ev}
+                        className="font-mono text-xs"
+                      >
+                        <div className="flex items-center gap-2">
+                          <EvIcon className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{ev}</span>
+                        </div>
+                      </SelectItem>
+                    );
+                  })}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {testResult && (
+              <div
+                className={`p-3.5 rounded-lg text-xs border ${
+                  testResult.success
+                    ? "bg-emerald-500/10 border-emerald-500/30 text-emerald-300"
+                    : "bg-rose-500/10 border-rose-500/30 text-rose-300"
+                }`}
+              >
+                <div className="font-semibold flex items-center gap-2">
+                  {testResult.success ? (
+                    <CheckCircle2
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <AlertCircle
+                      className="h-4 w-4 shrink-0"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span>
+                    {testResult.success
+                      ? "Delivery Succeeded"
+                      : "Delivery Failed"}
+                  </span>
+                </div>
+                <p className="mt-1.5 font-mono text-[11px] break-words text-zinc-200">
+                  {testResult.message}
+                </p>
+                {testResult.details && (
+                  <pre className="mt-2 p-2.5 rounded bg-[#0a0b0e] border border-border font-mono text-[11px] text-zinc-300 overflow-x-auto max-h-36">
+                    {typeof testResult.details === "string"
+                      ? testResult.details
+                      : JSON.stringify(testResult.details, null, 2)}
+                  </pre>
+                )}
+              </div>
+            )}
+          </div>
+
+          <DialogFooter>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => setTestWebhookId(null)}
+            >
+              Close
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              onClick={handleTest}
+              disabled={testing}
+              className="gap-1.5 font-mono text-xs"
+            >
+              {testing ? (
+                <>
+                  <RefreshCw
+                    className="h-3.5 w-3.5 animate-spin"
+                    aria-hidden="true"
+                  />
+                  Sending...
+                </>
+              ) : (
+                <>
+                  <Send className="h-3.5 w-3.5" aria-hidden="true" />
+                  Send Test Request
+                </>
+              )}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Delete Webhook Confirmation Dialog */}
+      <AlertDialog
+        open={Boolean(webhookToDelete)}
+        onOpenChange={(open) => {
+          if (!open && !deleting) setWebhookToDelete(null);
+        }}
+      >
+        <AlertDialogContent className="bg-card border-border">
+          <AlertDialogHeader>
+            <AlertDialogTitle>Delete webhook endpoint?</AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <span className="block">
+                AuthSphere will immediately stop delivering events to:
+              </span>
+              {webhookToDelete?.url && (
+                <code className="block rounded bg-[#0a0b0e] border border-border px-2.5 py-2 font-mono text-xs text-zinc-200 break-all">
+                  {webhookToDelete.url}
+                </code>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={deleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={(e) => {
+                e.preventDefault();
+                confirmDelete();
+              }}
+              disabled={deleting}
+              className="bg-destructive text-white hover:bg-destructive/90"
+            >
+              {deleting ? "Deleting..." : "Delete Endpoint"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 };

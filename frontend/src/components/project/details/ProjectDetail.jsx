@@ -116,7 +116,11 @@ const ProjectDetail = () => {
 
   return (
     <div className="w-full space-y-6 animate-in fade-in duration-300">
-      <ProjectDetailHeader project={project} />
+      <ProjectDetailHeader
+        project={project}
+        onRefresh={loadProject}
+        refreshing={loading}
+      />
 
       <Tabs defaultValue="keys" className="space-y-6">
         <div className="sticky top-16 z-20 py-2.5 bg-background/90 backdrop-blur-md border-b border-border">
@@ -206,19 +210,7 @@ const ProjectDetail = () => {
             </TabsContent>
 
             <TabsContent value="live" className="mt-0">
-              <div className="space-y-4">
-                <div className="flex flex-col gap-1">
-                  <h3 className="text-base font-semibold text-foreground flex items-center gap-2">
-                    <Terminal className="h-4 w-4 text-emerald-500" />
-                    Real-time Event Stream
-                  </h3>
-                  <p className="text-muted-foreground text-xs font-mono">
-                    Streaming live authentication and session events for this
-                    project.
-                  </p>
-                </div>
-                <LiveEventsStream projectId={projectId} />
-              </div>
+              <LiveEventsStream key={projectId} projectId={projectId} />
             </TabsContent>
 
             <TabsContent value="webhooks" className="mt-0">
