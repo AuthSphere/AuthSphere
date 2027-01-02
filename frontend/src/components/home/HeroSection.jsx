@@ -204,7 +204,7 @@ export const HeroSection = () => {
           </div>
 
           {/* Technical Specs Strip */}
-          <div className="pt-8 mt-2 border-t border-border grid grid-cols-3 gap-6 font-mono text-xs">
+          <div className="pt-8 mt-2 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 font-mono text-xs">
             <div className="flex flex-col gap-1">
               <span className="text-[11px] text-muted-foreground uppercase tracking-wider">
                 SDK Package

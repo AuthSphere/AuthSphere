@@ -25,7 +25,6 @@ import {
   Bell,
   CreditCard,
   FileText,
-  X,
   CheckCheck,
   ArrowRight,
 } from "lucide-react";
@@ -175,14 +174,14 @@ export const Navbar = () => {
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="hidden sm:inline-flex text-[13.5px] font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 transition-colors"
+                className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-[13.5px] font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 transition-colors"
               >
                 Sign in
               </Link>
 
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-[13px] font-medium px-3.5 sm:px-4 h-9 rounded-md transition-colors shadow-xs tracking-tight"
+                className="hidden sm:inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-[13px] font-medium px-3.5 sm:px-4 h-9 rounded-md transition-colors shadow-xs tracking-tight"
               >
                 <span>Get started</span>
                 <span className="text-[11px] font-mono">↗</span>
@@ -413,7 +412,7 @@ const UserMenu = ({ user, initials, logout, loggingOut, navigate }) => (
           navigate("/login");
         }}
         disabled={loggingOut}
-        className="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10"
+        className="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer text-destructive dark:text-rose-400 focus:text-destructive dark:focus:text-rose-400 hover:bg-destructive/10"
       >
         <LogOut className="h-3.5 w-3.5" />
         {loggingOut ? "Signing out…" : "Log out"}
@@ -439,22 +438,13 @@ const MobileMenu = ({
 
   return (
     <div className="flex flex-col h-full bg-transparent">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+      <div className="flex items-center px-5 py-4 border-b border-border">
         <div className="flex items-center gap-2">
           <AuthSphereLogo className="w-5 h-5 object-contain" />
           <span className="font-bold text-sm tracking-tight text-foreground">
             AuthSphere
           </span>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 rounded-md text-muted-foreground"
-          onClick={close}
-          aria-label="Close menu"
-        >
-          <X className="h-4 w-4" />
-        </Button>
       </div>
 
       {/* Nav links */}
@@ -549,7 +539,7 @@ const MobileMenu = ({
                   navigate("/login");
                 }}
                 disabled={loggingOut}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-destructive hover:bg-destructive/10 transition-colors w-full text-left"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-destructive dark:text-rose-400 hover:bg-destructive/10 transition-colors w-full text-left"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span>{loggingOut ? "Signing out…" : "Log out"}</span>

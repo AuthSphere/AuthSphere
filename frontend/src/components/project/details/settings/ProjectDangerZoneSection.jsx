@@ -24,7 +24,7 @@ export const ProjectDangerZoneSection = ({
 }) => (
   <section className="border border-destructive/30 bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
     <div className="px-6 py-3.5 border-b border-destructive/20 flex items-center justify-between text-xs font-mono bg-destructive/10">
-      <span className="font-semibold text-destructive flex items-center gap-2">
+      <span className="font-semibold text-destructive dark:text-rose-400 flex items-center gap-2">
         <AlertTriangle className="h-3.5 w-3.5" />
         <span>
           DANGER ZONE
@@ -37,7 +37,7 @@ export const ProjectDangerZoneSection = ({
     <div className="p-6">
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border border-destructive/20 rounded-xl bg-destructive/5 gap-4">
         <div className="space-y-1">
-          <h3 className="text-xs font-mono font-bold text-destructive uppercase tracking-wider">
+          <h3 className="text-xs font-mono font-bold text-destructive dark:text-rose-400 uppercase tracking-wider">
             Delete Project
           </h3>
           <p className="text-xs text-muted-foreground leading-relaxed max-w-xl">

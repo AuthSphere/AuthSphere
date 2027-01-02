@@ -124,7 +124,7 @@ const SessionCard = ({ session, onRevoke }) => (
             <Button
               variant="outline"
               size="sm"
-              className="h-8 font-mono text-xs border-destructive/30 text-destructive hover:bg-destructive/10 self-start md:self-auto cursor-pointer"
+              className="h-8 font-mono text-xs border-destructive/30 text-destructive dark:text-rose-400 hover:bg-destructive/10 self-start md:self-auto cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" />
               <span>REVOKE SESSION</span>
@@ -263,7 +263,7 @@ const SessionManagement = () => {
               </AlertDialogTrigger>
               <AlertDialogContent className="border border-border bg-card text-card-foreground">
                 <AlertDialogHeader>
-                  <AlertDialogTitle className="font-bold text-base text-center text-destructive">
+                  <AlertDialogTitle className="font-bold text-base text-center text-destructive dark:text-rose-400">
                     Emergency Revoke All Sessions?
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-xs text-muted-foreground text-center">

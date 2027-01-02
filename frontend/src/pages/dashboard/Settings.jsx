@@ -670,7 +670,7 @@ const Settings = () => {
         {/* Tab 05: Danger Zone */}
         {activeTab === "advanced" && (
           <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground overflow-hidden shadow-xs">
-            <div className="px-5 py-3 border-b border-destructive/20 bg-destructive/10 flex items-center justify-between text-xs font-mono text-destructive">
+            <div className="px-5 py-3 border-b border-destructive/20 bg-destructive/10 flex items-center justify-between text-xs font-mono text-destructive dark:text-rose-400">
               <span className="font-bold flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
                 <span>05 // DANGER ZONE // IRREVERSIBLE ACTION</span>
@@ -680,7 +680,7 @@ const Settings = () => {
             <div className="p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <h4 className="text-xs font-mono font-bold text-destructive">
+                  <h4 className="text-xs font-mono font-bold text-destructive dark:text-rose-400">
                     PERMANENTLY DELETE ACCOUNT
                   </h4>
                   <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
@@ -701,7 +701,7 @@ const Settings = () => {
                   </AlertDialogTrigger>
                   <AlertDialogContent className="border border-border bg-card text-card-foreground">
                     <AlertDialogHeader>
-                      <AlertDialogTitle className="text-base font-bold text-destructive">
+                      <AlertDialogTitle className="text-base font-bold text-destructive dark:text-rose-400">
                         Permanently Delete Account?
                       </AlertDialogTitle>
                       <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">

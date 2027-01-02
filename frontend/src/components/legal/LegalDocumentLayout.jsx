@@ -60,30 +60,6 @@ export const LegalDocumentLayout = ({
   useEffect(() => {
     if (!sections.length) return undefined;
 
-    const supportsScrollTargetGroup =
-      typeof CSS !== "undefined" &&
-      typeof CSS.supports === "function" &&
-      CSS.supports("scroll-target-group: auto");
-
-    if (supportsScrollTargetGroup) {
-      const syncAriaFromNativeTarget = () => {
-        const currentLink = navRef.current?.querySelector("a:target-current");
-        const nextHref = currentLink?.getAttribute("href");
-        if (nextHref?.startsWith("#")) {
-          setActiveId(nextHref.slice(1));
-        }
-      };
-
-      const rafId = window.requestAnimationFrame(syncAriaFromNativeTarget);
-      document.addEventListener("scrollend", syncAriaFromNativeTarget, {
-        passive: true,
-      });
-      return () => {
-        window.cancelAnimationFrame(rafId);
-        document.removeEventListener("scrollend", syncAriaFromNativeTarget);
-      };
-    }
-
     const sectionNodes = sections
       .map((s) => document.getElementById(s.id))
       .filter(Boolean);
@@ -112,14 +88,8 @@ export const LegalDocumentLayout = ({
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
-      {/* Precision Matrix Background matching Pricing & Documentation */}
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/40 dark:to-black/60" />
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-12">
+    <div className="min-h-screen text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 lg:py-16 space-y-12">
         {/* Top Metadata & Route Switcher Strip */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-4 gap-3">
           <div className="flex flex-wrap items-center gap-2.5">

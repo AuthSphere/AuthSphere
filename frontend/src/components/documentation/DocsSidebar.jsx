@@ -3,7 +3,7 @@ const DocsSidebar = ({ sections, activeSection, onNavigate, isOpen }) => {
     <aside
       className={`
       fixed inset-0 z-40 bg-background/95 md:bg-transparent backdrop-blur-md md:backdrop-blur-none
-      md:sticky md:top-28 md:h-[calc(100vh-120px)] md:block w-64 shrink-0 border-r border-border p-4 transition-transform duration-200 overflow-y-auto
+      md:inset-auto md:sticky md:top-28 md:h-[calc(100vh-120px)] md:block w-64 shrink-0 border-r border-border p-4 transition-transform duration-200 overflow-y-auto
       ${isOpen ? "translate-x-0" : "-translate-x-full md:translate-x-0"}
     `}
     >

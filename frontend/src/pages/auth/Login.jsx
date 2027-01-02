@@ -183,7 +183,7 @@ export const Login = () => {
                     id="identity-email-error"
                     role="alert"
                     aria-live="polite"
-                    className="text-xs text-destructive font-mono mt-0.5"
+                    className="text-xs text-destructive dark:text-rose-400 font-mono mt-0.5"
                   >
                     {errors.email.message}
                   </p>
@@ -228,7 +228,7 @@ export const Login = () => {
                     id="identity-pass-error"
                     role="alert"
                     aria-live="polite"
-                    className="text-xs text-destructive font-mono mt-0.5"
+                    className="text-xs text-destructive dark:text-rose-400 font-mono mt-0.5"
                   >
                     {errors.password.message}
                   </p>

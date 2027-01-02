@@ -33,10 +33,10 @@ export default function CommunityTopology() {
     };
   }, []);
 
-  // Center coordinate of mathematical visual (placed slightly right of center)
-  const cx = 580;
+  // Center coordinate of mathematical visual (shifted right to stay clear of equations)
+  const cx = 710;
   const cy = 360;
-  const scale = 265;
+  const scale = 195;
 
   // 1. Primary Full-Coupled Harmonic Curve (Vivid Emerald Green):
   // x(t) = 0.72 sin(3t) + 0.24 sin(8t + π/5 + δ) + 0.11 cos(13t)

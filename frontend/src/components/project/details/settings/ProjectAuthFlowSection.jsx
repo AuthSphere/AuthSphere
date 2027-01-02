@@ -90,7 +90,7 @@ export const ProjectAuthFlowSection = ({
                   </Button>
                 </div>
                 {fieldErrors[errKey] && (
-                  <p className="text-[11px] text-destructive">
+                  <p className="text-[11px] text-destructive dark:text-rose-400">
                     {fieldErrors[errKey]}
                   </p>
                 )}
@@ -181,7 +181,7 @@ export const ProjectAuthFlowSection = ({
                   </Button>
                 </div>
                 {fieldErrors[errKey] && (
-                  <p className="text-[11px] text-destructive">
+                  <p className="text-[11px] text-destructive dark:text-rose-400">
                     {fieldErrors[errKey]}
                   </p>
                 )}

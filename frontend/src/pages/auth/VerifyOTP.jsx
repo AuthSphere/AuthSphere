@@ -222,7 +222,7 @@ const VerifyOTP = () => {
               id="otp-error"
               role="alert"
               aria-live="polite"
-              className="font-mono text-xs text-destructive text-center mt-1"
+              className="font-mono text-xs text-destructive dark:text-rose-400 text-center mt-1"
             >
               {errors.otp.message}
             </p>

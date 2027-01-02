@@ -17,8 +17,10 @@ const DocsHeader = ({
             AUTHTOKEN
           </Link>
           <TechSeparator />
-          <span>SPECIFICATION</span>
-          <TechSeparator />
+          <span className="hidden sm:inline">SPECIFICATION</span>
+          <span className="hidden sm:inline-flex items-center">
+            <TechSeparator />
+          </span>
           <span className="font-bold text-foreground truncate uppercase">
             {sections.find((s) => s.id === activeSection)?.title}
           </span>

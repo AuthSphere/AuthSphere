@@ -36,10 +36,10 @@ export const ArchitectureSpecification = ({ className = "" }) => {
     };
   }, []);
 
-  // Center coordinate of astrodynamics coordinate frame
-  const cx = 590;
+  // Center coordinate of astrodynamics coordinate frame (shifted right to stay clear of equations)
+  const cx = 720;
   const cy = 360;
-  const scale = 255;
+  const scale = 185;
 
   // 1. Primary Resonant Three-Body Transfer Manifold (Vivid Emerald Green)
   // x(t) = 0.58 cos(t) + 0.28 cos(4t + φ₁) - 0.12 cos(7t)

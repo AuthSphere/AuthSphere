@@ -347,17 +347,13 @@
   }
 }
 
-.legal-toc-nav {
-  scroll-target-group: auto;
-}
-
-.legal-toc-link:is(:target-current, .target-current) {
+.legal-toc-link.target-current {
   background-color: var(--primary);
   color: var(--primary-foreground);
   font-weight: 600;
 }
 
-.legal-toc-link:is(:target-current, .target-current) .legal-toc-index {
+.legal-toc-link.target-current .legal-toc-index {
   color: var(--primary-foreground);
   opacity: 0.8;
 }

@@ -243,7 +243,7 @@ export const Register = () => {
                     id="fullName-error"
                     role="alert"
                     aria-live="polite"
-                    className="font-mono text-xs text-destructive mt-1"
+                    className="font-mono text-xs text-destructive dark:text-rose-400 mt-1"
                   >
                     {errors.username.message}
                   </p>
@@ -278,7 +278,7 @@ export const Register = () => {
                     id="email-error"
                     role="alert"
                     aria-live="polite"
-                    className="font-mono text-xs text-destructive mt-1"
+                    className="font-mono text-xs text-destructive dark:text-rose-400 mt-1"
                   >
                     {errors.email.message}
                   </p>
@@ -330,7 +330,7 @@ export const Register = () => {
                       id="password-error"
                       role="alert"
                       aria-live="polite"
-                      className="font-mono text-[11px] text-destructive mt-1 block"
+                      className="font-mono text-[11px] text-destructive dark:text-rose-400 mt-1 block"
                     >
                       {errors.password.message}
                     </span>
@@ -386,7 +386,7 @@ export const Register = () => {
                       id="confirmPassword-error"
                       role="alert"
                       aria-live="polite"
-                      className="font-mono text-[11px] text-destructive mt-1 block"
+                      className="font-mono text-[11px] text-destructive dark:text-rose-400 mt-1 block"
                     >
                       {errors.confirmPassword.message}
                     </span>
@@ -439,7 +439,7 @@ export const Register = () => {
                     id="termsAgree-error"
                     role="alert"
                     aria-live="polite"
-                    className="font-mono text-xs text-destructive mt-1"
+                    className="font-mono text-xs text-destructive dark:text-rose-400 mt-1"
                   >
                     {errors.terms.message}
                   </p>

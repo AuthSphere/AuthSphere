@@ -373,7 +373,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   isActive
                     ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                     : section.id === "danger"
-                      ? "text-destructive hover:bg-destructive/10"
+                      ? "text-destructive dark:text-rose-400 hover:bg-destructive/10"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
@@ -436,7 +436,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   {fieldErrors.name ? (
                     <p
                       id="project-name-error"
-                      className="text-[11px] text-destructive"
+                      className="text-[11px] text-destructive dark:text-rose-400"
                     >
                       {fieldErrors.name}
                     </p>
@@ -498,7 +498,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   {fieldErrors.logoUrl ? (
                     <p
                       id="project-logo-error"
-                      className="text-[11px] text-destructive"
+                      className="text-[11px] text-destructive dark:text-rose-400"
                     >
                       {fieldErrors.logoUrl}
                     </p>
