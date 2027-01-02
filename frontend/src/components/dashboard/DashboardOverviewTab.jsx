@@ -161,8 +161,7 @@ export function App() {
                   <CartesianGrid
                     strokeDasharray="2 3"
                     vertical={false}
-                    stroke="#eaeaea"
-                    className="dark:stroke-[#1f2026]"
+                    stroke="var(--border)"
                   />
                   <XAxis
                     dataKey="date"
@@ -171,7 +170,7 @@ export function App() {
                     tick={{
                       fontSize: 9.5,
                       fontFamily: "monospace",
-                      fill: "#888888",
+                      fill: "var(--muted-foreground)",
                     }}
                     tickFormatter={(str) => {
                       const d = new Date(str);
@@ -184,7 +183,7 @@ export function App() {
                     tick={{
                       fontSize: 9.5,
                       fontFamily: "monospace",
-                      fill: "#888888",
+                      fill: "var(--muted-foreground)",
                     }}
                   />
                   <Tooltip content={<ChartTooltip />} />

@@ -109,7 +109,7 @@ export const LogDetailDialog = ({ log, onClose }) => {
         <div className="overflow-y-auto max-h-[calc(85vh-70px)]">
           {showRaw ? (
             <div className="p-5 font-mono">
-              <div className="rounded-lg border border-neutral-800 bg-[#07080a] overflow-hidden">
+              <div className="rounded-lg border border-(--code-border) bg-(--code-bg) overflow-hidden">
                 <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 text-[10px] text-neutral-400">
                   <span>PAYLOAD_RAW // SYNTAX_JSON</span>
                   <button

@@ -8,7 +8,14 @@ import useAuthStore from "@/store/authStore";
 export const NotFound = () => {
   const { user } = useAuthStore();
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased flex flex-col justify-center items-center p-4 relative isolate selection:bg-primary selection:text-primary-foreground">
+    <div className="min-h-screen bg-background text-foreground antialiased flex flex-col justify-center items-center p-4 relative isolate selection:bg-primary selection:text-primary-foreground overflow-x-clip">
+      <div
+        aria-hidden="true"
+        className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background"
+      >
+        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
+        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-200/50 dark:to-black/60" />
+      </div>
       <div className="w-full max-w-lg space-y-4">
         <div className="rounded-xl border border-border bg-card shadow-xs overflow-hidden">
           <div className="p-8 text-center space-y-6">
@@ -17,7 +24,7 @@ export const NotFound = () => {
             </div>
 
             <div className="space-y-2">
-              <div className="text-5xl font-mono font-bold tracking-tight text-foreground">
+              <div className="text-5xl font-mono font-bold tracking-tight text-foreground tabular-nums">
                 404
               </div>
               <h1 className="text-base font-bold font-mono uppercase tracking-wider text-foreground">

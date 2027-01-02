@@ -82,7 +82,7 @@ export const Navbar = () => {
         "sticky top-0 z-50 w-full transition-colors duration-200 backdrop-blur-md",
         scrolled
           ? "bg-background/95 border-b border-border shadow-xs"
-          : "bg-background/90 border-b border-border",
+          : "bg-background/85 border-b border-border/50",
       ].join(" ")}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
@@ -238,14 +238,14 @@ const NotificationDropdown = ({
       <Button
         variant="ghost"
         size="icon"
-        className="relative h-8 w-8 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+        className="relative h-8 w-8 rounded-md text-muted-foreground hover:text-foreground"
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-neutral-900 dark:bg-neutral-100 opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-neutral-900 dark:bg-neutral-100" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-foreground opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-foreground" />
           </span>
         )}
       </Button>

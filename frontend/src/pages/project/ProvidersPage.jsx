@@ -751,7 +751,7 @@ const ProvidersPage = ({ embedded = false, onBack, onUpdated }) => {
                             label="COPY .ENV"
                           />
                         </div>
-                        <pre className="p-3 rounded-lg bg-[#0a0b0e] border border-[#22242c] text-[10px] text-emerald-400 overflow-x-auto leading-relaxed">
+                        <pre className="p-3 rounded-lg bg-(--code-bg) border border-(--code-border) text-[10px] text-emerald-400 overflow-x-auto leading-relaxed">
                           {buildEnvSnippet(selectedSpec)}
                         </pre>
                       </div>

@@ -451,7 +451,9 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
           <div className="rounded-xl border border-border bg-muted/40 p-4 flex justify-center shadow-xs">
             <div
               className={`bg-white text-neutral-900 shadow-md rounded-lg overflow-hidden transition-[width,max-width] duration-200 border border-neutral-200 ${
-                previewDevice === "mobile" ? "w-90" : "w-full max-w-xl"
+                previewDevice === "mobile"
+                  ? "w-full max-w-90"
+                  : "w-full max-w-xl"
               }`}
             >
               {/* Fake Mail Client Header */}

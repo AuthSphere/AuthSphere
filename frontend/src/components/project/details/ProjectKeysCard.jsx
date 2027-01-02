@@ -550,7 +550,7 @@ const profile = await res.json();`;
             </div>
 
             <div className="p-4">
-              <pre className="bg-[#0a0b0e] rounded-lg p-4 font-mono text-xs text-emerald-400 border border-[#22242c] overflow-x-auto leading-relaxed">
+              <pre className="bg-(--code-bg) rounded-lg p-4 font-mono text-xs text-emerald-400 border border-(--code-border) overflow-x-auto leading-relaxed">
                 {getEnvSnippet()}
               </pre>
             </div>
@@ -608,7 +608,7 @@ const profile = await res.json();`;
             </div>
 
             <div className="p-4">
-              <div className="relative bg-[#0a0b0e] rounded-lg p-4 pr-12 font-mono text-xs text-neutral-200 border border-[#22242c] overflow-x-auto">
+              <div className="relative bg-(--code-bg) rounded-lg p-4 pr-12 font-mono text-xs text-neutral-200 border border-(--code-border) overflow-x-auto">
                 <button
                   type="button"
                   onClick={() =>

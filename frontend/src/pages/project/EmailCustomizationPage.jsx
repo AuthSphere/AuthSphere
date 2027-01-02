@@ -4,7 +4,6 @@ import { getProject } from "@/api/ProjectAPI";
 import EmailTemplateEditor from "@/components/project/details/EmailTemplateEditor";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Loader2, AlertTriangle, RefreshCw } from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const EmailCustomizationPage = () => {
   const { projectId } = useParams();
@@ -95,12 +94,7 @@ const EmailCustomizationPage = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/50 dark:to-background/60" />
-      </div>
-
+    <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
           <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">

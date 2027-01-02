@@ -51,7 +51,7 @@ export const EventStreamRow = ({ event, onInspect }) => {
             {event.meta.map((entry) => (
               <span
                 key={entry.key}
-                className="inline-flex items-center gap-1 rounded bg-[#14161d] border border-[#232633] px-1.5 py-0.5 text-[11px] text-zinc-300 max-w-full"
+                className="inline-flex items-center gap-1 rounded bg-(--code-surface) border border-(--code-border) px-1.5 py-0.5 text-[11px] text-zinc-300 max-w-full"
               >
                 <span className="text-zinc-400">{entry.key}:</span>
                 <span className="truncate max-w-[180px]">{entry.value}</span>

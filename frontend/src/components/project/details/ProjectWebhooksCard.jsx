@@ -326,7 +326,7 @@ const ProjectWebhooksCard = ({
             </Button>
           </div>
 
-          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-[#0a0b0e] px-3 py-2.5">
+          <div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-(--code-bg) px-3 py-2.5">
             <code className="font-mono text-xs text-zinc-100 break-all">
               {newlyCreatedWebhook.secret}
             </code>

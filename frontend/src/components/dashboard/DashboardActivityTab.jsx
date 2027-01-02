@@ -129,14 +129,17 @@ export const DashboardActivityTab = ({
             <CartesianGrid
               strokeDasharray="3 3"
               vertical={false}
-              stroke="#eaeaea"
-              className="dark:stroke-[#222329]"
+              stroke="var(--border)"
             />
             <XAxis
               dataKey="date"
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 10, fontFamily: "monospace", fill: "#888888" }}
+              tick={{
+                fontSize: 10,
+                fontFamily: "monospace",
+                fill: "var(--muted-foreground)",
+              }}
               tickFormatter={(str) => {
                 const d = new Date(str);
                 return isValid(d) ? format(d, "MMM d") : "";
@@ -145,7 +148,11 @@ export const DashboardActivityTab = ({
             <YAxis
               axisLine={false}
               tickLine={false}
-              tick={{ fontSize: 10, fontFamily: "monospace", fill: "#888888" }}
+              tick={{
+                fontSize: 10,
+                fontFamily: "monospace",
+                fill: "var(--muted-foreground)",
+              }}
             />
             <Tooltip content={<ChartTooltip />} />
             <Area

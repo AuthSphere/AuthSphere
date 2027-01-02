@@ -246,7 +246,7 @@ const ProjectLogsCard = ({ projectId }) => {
                                 Event Telemetry Payload
                               </DialogTitle>
                             </DialogHeader>
-                            <pre className="bg-[#0a0b0e] p-4 rounded-lg text-emerald-400 text-xs overflow-auto max-h-80 border border-border">
+                            <pre className="bg-(--code-bg) p-4 rounded-lg text-emerald-400 text-xs overflow-auto max-h-80 border border-border">
                               {JSON.stringify(log.metadata, null, 2)}
                             </pre>
                           </DialogContent>

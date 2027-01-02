@@ -173,7 +173,7 @@ export const LegalDocumentLayout = ({
                 id="legal-document-title"
                 ref={articleTopRef}
                 tabIndex={-1}
-                className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12] focus:outline-none"
+                className="text-3xl sm:text-4xl lg:text-5xl font-bold tracking-tight text-foreground leading-[1.12] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm"
               >
                 {title}
               </h1>

@@ -74,6 +74,16 @@
 
 :root {
   color-scheme: light;
+  /* Motion curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Code & Telemetry Console Surfaces */
+  --code-bg: #0a0b0e;
+  --code-surface: #14161d;
+  --code-border: #22242c;
+  --code-divider: #181a22;
+
   /* Architectural 4px baseline corner radius */
   --radius: 0.25rem;
 

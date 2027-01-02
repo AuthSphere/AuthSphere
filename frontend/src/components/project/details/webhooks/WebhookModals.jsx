@@ -57,7 +57,7 @@ export const TestWebhookDialog = ({
           <span className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground block">
             Target Endpoint
           </span>
-          <div className="p-2.5 rounded-lg border border-border bg-[#0a0b0e] font-mono text-xs text-zinc-200 break-all">
+          <div className="p-2.5 rounded-lg border border-border bg-(--code-bg) font-mono text-xs text-zinc-200 break-all">
             {webhook?.url || "Unavailable"}
           </div>
         </div>
@@ -109,7 +109,7 @@ export const TestWebhookDialog = ({
               {testResult.message}
             </p>
             {testResult.details && (
-              <pre className="mt-2 p-2.5 rounded bg-[#0a0b0e] border border-border font-mono text-[11px] text-zinc-300 overflow-x-auto max-h-36">
+              <pre className="mt-2 p-2.5 rounded bg-(--code-bg) border border-border font-mono text-[11px] text-zinc-300 overflow-x-auto max-h-36">
                 {typeof testResult.details === "string"
                   ? testResult.details
                   : JSON.stringify(testResult.details, null, 2)}
@@ -170,7 +170,7 @@ export const DeleteWebhookDialog = ({
             AuthSphere will immediately stop delivering events to:
           </span>
           {webhook?.url && (
-            <code className="block rounded bg-[#0a0b0e] border border-border px-2.5 py-2 font-mono text-xs text-zinc-200 break-all">
+            <code className="block rounded bg-(--code-bg) border border-border px-2.5 py-2 font-mono text-xs text-zinc-200 break-all">
               {webhook.url}
             </code>
           )}

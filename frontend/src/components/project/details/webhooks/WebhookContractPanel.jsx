@@ -60,7 +60,7 @@ export const WebhookContractPanel = ({
         <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
           HTTP Request Headers
         </div>
-        <div className="rounded-lg border border-border bg-[#0a0b0e] divide-y divide-[#181a22]">
+        <div className="rounded-lg border border-border bg-(--code-bg) divide-y divide-(--code-divider)">
           {DELIVERY_HEADERS.map((header) => (
             <div
               key={header.name}
@@ -162,7 +162,7 @@ export const WebhookContractPanel = ({
         </div>
       )}
 
-      <div className="relative bg-[#0a0b0e]">
+      <div className="relative bg-(--code-bg)">
         <Button
           type="button"
           variant="outline"
@@ -176,7 +176,7 @@ export const WebhookContractPanel = ({
                 : "Verification snippet",
             )
           }
-          className="absolute top-2.5 right-2.5 h-7 gap-1 font-mono text-[10px] bg-[#14161d] border-[#262936] text-zinc-200 hover:bg-[#1b1e28]"
+          className="absolute top-2.5 right-2.5 h-7 gap-1 font-mono text-[10px] bg-(--code-surface) border-(--code-border) text-zinc-200 hover:bg-white/10"
         >
           {copiedId === `snippet-${codeTab}` ? (
             <>

@@ -64,10 +64,10 @@ export const CATEGORY_STYLES = {
 };
 
 export const CATEGORY_CHART_COLORS = {
-  project: "#10b981",
-  security: "#f43f5e",
-  user: "#3b82f6",
-  api: "#f59e0b",
+  project: "var(--chart-5)",
+  security: "var(--destructive)",
+  user: "var(--chart-4)",
+  api: "var(--warning)",
 };
 
 export const ALL_CATEGORIES = ["project", "security", "user", "api"];

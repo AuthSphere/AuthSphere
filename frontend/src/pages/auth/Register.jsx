@@ -150,7 +150,7 @@ export const Register = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("google")}
-                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-lg text-xs sm:text-sm font-medium transition-colors border border-input cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-md text-xs sm:text-sm font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] border border-input cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <svg
                   aria-hidden="true"
@@ -180,7 +180,7 @@ export const Register = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("github")}
-                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-lg text-xs sm:text-sm font-medium transition-colors border border-input cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-md text-xs sm:text-sm font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] border border-input cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <svg
                   aria-hidden="true"
@@ -223,16 +223,6 @@ export const Register = () => {
                   >
                     Username / Full name
                   </label>
-                  {errors.username && (
-                    <span
-                      id="fullName-error"
-                      role="alert"
-                      aria-live="polite"
-                      className="font-mono text-xs text-destructive"
-                    >
-                      {errors.username.message}
-                    </span>
-                  )}
                 </div>
                 <div className="relative">
                   <input
@@ -245,9 +235,19 @@ export const Register = () => {
                     }
                     {...register("username")}
                     placeholder="Your developer handle"
-                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
+                    className="w-full h-10 px-3.5 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                   />
                 </div>
+                {errors.username && (
+                  <p
+                    id="fullName-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="font-mono text-xs text-destructive mt-1"
+                  >
+                    {errors.username.message}
+                  </p>
+                )}
               </div>
 
               {/* Email Address */}
@@ -259,16 +259,6 @@ export const Register = () => {
                   >
                     Email address
                   </label>
-                  {errors.email && (
-                    <span
-                      id="email-error"
-                      role="alert"
-                      aria-live="polite"
-                      className="font-mono text-xs text-destructive"
-                    >
-                      {errors.email.message}
-                    </span>
-                  )}
                 </div>
                 <div className="relative">
                   <input
@@ -280,9 +270,19 @@ export const Register = () => {
                     aria-describedby={errors.email ? "email-error" : undefined}
                     {...register("email")}
                     placeholder="you@example.com"
-                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
+                    className="w-full h-10 px-3.5 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                   />
                 </div>
+                {errors.email && (
+                  <p
+                    id="email-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="font-mono text-xs text-destructive mt-1"
+                  >
+                    {errors.email.message}
+                  </p>
+                )}
               </div>
 
               {/* Password & Confirm Password (Side-by-Side Row) */}
@@ -308,7 +308,7 @@ export const Register = () => {
                       }
                       {...register("password")}
                       placeholder="Min 6 chars"
-                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
+                      className="w-full h-10 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                     />
                     <button
                       type="button"
@@ -316,7 +316,7 @@ export const Register = () => {
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }
-                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -360,7 +360,7 @@ export const Register = () => {
                       }
                       {...register("confirmPassword")}
                       placeholder="Repeat password"
-                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
+                      className="w-full h-10 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                     />
                     <button
                       type="button"
@@ -372,7 +372,7 @@ export const Register = () => {
                           ? "Hide confirmed password"
                           : "Show confirmed password"
                       }
-                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -404,8 +404,12 @@ export const Register = () => {
                     <input
                       id="termsAgree"
                       type="checkbox"
+                      aria-invalid={Boolean(errors.terms)}
+                      aria-describedby={
+                        errors.terms ? "termsAgree-error" : undefined
+                      }
                       {...register("terms")}
-                      className="w-4 h-4 rounded border-input text-primary focus:ring-0 focus:ring-offset-0 transition cursor-pointer accent-primary"
+                      className="w-4 h-4 rounded-sm border border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card transition-colors cursor-pointer accent-primary"
                     />
                   </div>
                   <span className="text-xs text-muted-foreground select-none leading-relaxed">
@@ -431,7 +435,12 @@ export const Register = () => {
                   </span>
                 </label>
                 {errors.terms && (
-                  <p className="font-mono text-xs text-destructive mt-1">
+                  <p
+                    id="termsAgree-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="font-mono text-xs text-destructive mt-1"
+                  >
                     {errors.terms.message}
                   </p>
                 )}
@@ -442,7 +451,7 @@ export const Register = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
+                  className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-md flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   <span>
                     {loading ? "Creating account…" : "Create account →"}

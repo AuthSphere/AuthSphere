@@ -153,6 +153,7 @@ export const Login = () => {
             <form
               onSubmit={handleSubmit(handleLocalLogin)}
               className="flex flex-col gap-4 mt-1"
+              noValidate
             >
               {/* Email */}
               <div className="flex flex-col gap-1.5">
@@ -202,7 +203,7 @@ export const Login = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                    className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     id="toggle-pass-btn"
                   >
                     {showPassword ? "[Hide]" : "[Show]"}
@@ -239,7 +240,7 @@ export const Login = () => {
                 type="submit"
                 disabled={isPending}
                 id="auth-submit-btn"
-                className="mt-2 w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                className="mt-2 w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
                 <span>{isPending ? "Signing in…" : "Sign in"}</span>
                 <span className="text-sm font-mono leading-none">→</span>
@@ -261,9 +262,13 @@ export const Login = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("google")}
-                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+                <svg
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                >
                   <path
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                     fill="#4285F4"
@@ -288,9 +293,10 @@ export const Login = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("github")}
-                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <svg
+                  aria-hidden="true"
                   className="w-3.5 h-3.5 shrink-0 fill-current"
                   viewBox="0 0 24 24"
                 >

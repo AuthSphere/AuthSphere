@@ -578,7 +578,7 @@ const LiveEventsStream = ({ projectId }) => {
             <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground shrink-0">
               Channel
             </span>
-            <div className="min-w-0 flex items-center gap-1.5 rounded-md border border-border bg-[#0a0b0e] px-2.5 py-1">
+            <div className="min-w-0 flex items-center gap-1.5 rounded-md border border-border bg-(--code-bg) px-2.5 py-1">
               <code className="font-mono text-[11px] text-zinc-200 truncate">
                 {wsUrl || `/ws?projectId=${projectId}`}
               </code>
@@ -714,7 +714,7 @@ const LiveEventsStream = ({ projectId }) => {
         {/* Log Stream Viewport */}
         <div
           ref={viewportRef}
-          className="bg-[#0a0b0e] h-[440px] overflow-y-auto overscroll-contain font-mono text-xs flex flex-col"
+          className="bg-(--code-bg) h-[440px] overflow-y-auto overscroll-contain font-mono text-xs flex flex-col"
         >
           {filteredEvents.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
@@ -744,7 +744,7 @@ const LiveEventsStream = ({ projectId }) => {
               )}
             </div>
           ) : (
-            <ul role="list" className="divide-y divide-[#181a22]">
+            <ul role="list" className="divide-y divide-(--code-divider)">
               {filteredEvents.map((event) => (
                 <EventStreamRow
                   key={event.id}
@@ -759,7 +759,7 @@ const LiveEventsStream = ({ projectId }) => {
           {onlySystemBootEvent &&
             filteredEvents.length > 0 &&
             connectionStatus === "connected" && (
-              <div className="mt-auto border-t border-[#181a22] bg-[#0d0e13] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 font-sans">
+              <div className="mt-auto border-t border-(--code-divider) bg-(--code-bg) px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 font-sans">
                 <div className="flex items-center gap-2">
                   <span
                     className="h-2 w-2 rounded-full bg-emerald-400 motion-safe:animate-pulse shrink-0"

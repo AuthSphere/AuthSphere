@@ -89,7 +89,7 @@ export const EventPayloadDialog = ({ event, onClose, copiedId, onCopy }) => (
                 )}
               </Button>
             </div>
-            <pre className="rounded-lg border border-border bg-[#0a0b0e] p-3.5 font-mono text-xs text-zinc-200 overflow-x-auto max-h-72">
+            <pre className="rounded-lg border border-border bg-(--code-bg) p-3.5 font-mono text-xs text-zinc-200 overflow-x-auto max-h-72">
               {JSON.stringify(event.payload, null, 2)}
             </pre>
           </div>
