@@ -1,6 +1,5 @@
 import React, { useState } from "react";
 import { Copy, Check } from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const CODE_SNIPPETS = {
   "init.ts": {
@@ -59,16 +58,24 @@ export const DeveloperExperienceSection = () => {
   const [copiedInstall, setCopiedInstall] = useState(false);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
 
-  const handleCopyInstall = () => {
-    navigator.clipboard.writeText("npm install @authsphere/sdk");
-    setCopiedInstall(true);
-    setTimeout(() => setCopiedInstall(false), 2400);
+  const handleCopyInstall = async () => {
+    try {
+      await navigator.clipboard.writeText("npm install @authsphere/sdk");
+      setCopiedInstall(true);
+      setTimeout(() => setCopiedInstall(false), 2400);
+    } catch {
+      // Clipboard API unavailable
+    }
   };
 
-  const handleCopySnippet = () => {
-    navigator.clipboard.writeText(CODE_SNIPPETS[activeTab].code);
-    setCopiedSnippet(true);
-    setTimeout(() => setCopiedSnippet(false), 2000);
+  const handleCopySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(CODE_SNIPPETS[activeTab].code);
+      setCopiedSnippet(true);
+      setTimeout(() => setCopiedSnippet(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
   };
 
   return (
@@ -124,15 +131,10 @@ export const DeveloperExperienceSection = () => {
         </svg>
       </div>
 
-      <div className="max-w-340 mx-auto px-6 lg:px-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left: Editorial Pitch */}
           <div className="lg:col-span-5 flex flex-col gap-6">
-            <div className="text-[11px] font-mono tracking-widest text-neutral-400 uppercase flex items-center">
-              <span>03</span>
-              <TechSeparator />
-              <span>Developer Experience</span>
-            </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-white leading-tight">
               Less authentication boilerplate. More building.
             </h2>
@@ -177,7 +179,7 @@ export const DeveloperExperienceSection = () => {
             </div>
 
             {/* Checklist items */}
-            <div className="flex flex-col gap-3 pt-3 text-xs font-mono text-neutral-400">
+            <div className="flex flex-col gap-3 pt-3 text-xs text-neutral-400">
               <div className="flex items-start gap-2.5">
                 <Check className="h-4 w-4 text-white shrink-0 mt-0.5" />
                 <span>
@@ -205,18 +207,13 @@ export const DeveloperExperienceSection = () => {
           <div className="lg:col-span-7 bg-neutral-900/90 border border-border rounded-lg overflow-hidden shadow-xl">
             {/* Window title bar */}
             <div className="px-4 py-3 bg-neutral-900 border-b border-border flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="w-2.5 h-2.5 rounded-full bg-neutral-600 inline-block" />
-                <span className="w-2.5 h-2.5 rounded-full bg-neutral-600 inline-block" />
-                <span className="w-2.5 h-2.5 rounded-full bg-neutral-600 inline-block" />
-                <span className="ml-3 font-mono text-[11px] text-neutral-400">
-                  {CODE_SNIPPETS[activeTab].filename}
-                </span>
-              </div>
+              <span className="font-mono text-xs text-neutral-400">
+                {CODE_SNIPPETS[activeTab].filename}
+              </span>
               <div>
                 <button
                   onClick={handleCopySnippet}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-neutral-800 font-mono text-[11px] text-neutral-300 hover:text-white transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-neutral-800 font-mono text-[11px] text-neutral-300 hover:text-white transition-colors cursor-pointer"
                   id="copy-code-btn"
                 >
                   {copiedSnippet ? (

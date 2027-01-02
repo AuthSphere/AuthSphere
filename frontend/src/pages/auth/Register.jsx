@@ -91,15 +91,15 @@ export const Register = () => {
   };
 
   return (
-    <div className="bg-background text-foreground antialiased min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-hidden">
+    <div className="bg-background text-foreground antialiased min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-clip">
       {/* Precision Engineering Architectural Matrix Background */}
       <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-200/50 dark:to-black/60" />
+        <div className="absolute inset-0 grid-matrix opacity-55 dark:opacity-20" />
+        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-300/40 dark:to-black/60" />
       </div>
 
       {/* Main Split-Screen Container */}
-      <main className="w-full min-h-screen lg:h-screen lg:max-h-screen grid grid-cols-1 lg:grid-cols-12 text-foreground antialiased relative z-10 lg:overflow-hidden">
+      <main className="w-full min-h-screen grid grid-cols-1 lg:grid-cols-12 text-foreground antialiased relative z-10">
         {/* ======================================================== */}
         {/* LEFT PANEL: REGISTRATION (lg: 6 cols, xl: 5 cols)         */}
         {/* ======================================================== */}
@@ -111,7 +111,7 @@ export const Register = () => {
           <header className="flex items-center justify-between w-full">
             <Link
               to="/"
-              className="flex items-center gap-2.5 group focus:outline-none"
+              className="flex items-center gap-2.5 group rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               aria-label="AuthSphere Home"
             >
               <div className="w-8 h-8 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
@@ -124,7 +124,7 @@ export const Register = () => {
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors focus:outline-none rounded"
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="transition-transform duration-150 group-hover:-translate-x-0.5">
                 ←
@@ -150,7 +150,7 @@ export const Register = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("google")}
-                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-lg text-xs sm:text-sm font-medium transition-colors border border-input cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-md text-xs sm:text-sm font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] border border-input cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <svg
                   aria-hidden="true"
@@ -180,7 +180,7 @@ export const Register = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("github")}
-                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-lg text-xs sm:text-sm font-medium transition-colors border border-input cursor-pointer shadow-2xs"
+                className="flex items-center justify-center gap-2.5 h-10 px-3 bg-background hover:bg-accent text-foreground rounded-md text-xs sm:text-sm font-medium transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] border border-input cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <svg
                   aria-hidden="true"
@@ -223,22 +223,31 @@ export const Register = () => {
                   >
                     Username / Full name
                   </label>
-                  {errors.username && (
-                    <span className="font-mono text-xs text-destructive">
-                      {errors.username.message}
-                    </span>
-                  )}
                 </div>
                 <div className="relative">
                   <input
                     id="fullName"
                     type="text"
                     autoComplete="username"
+                    aria-invalid={Boolean(errors.username)}
+                    aria-describedby={
+                      errors.username ? "fullName-error" : undefined
+                    }
                     {...register("username")}
                     placeholder="Your developer handle"
-                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                    className="w-full h-10 px-3.5 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                   />
                 </div>
+                {errors.username && (
+                  <p
+                    id="fullName-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="font-mono text-xs text-destructive dark:text-rose-400 mt-1"
+                  >
+                    {errors.username.message}
+                  </p>
+                )}
               </div>
 
               {/* Email Address */}
@@ -250,11 +259,6 @@ export const Register = () => {
                   >
                     Email address
                   </label>
-                  {errors.email && (
-                    <span className="font-mono text-xs text-destructive">
-                      {errors.email.message}
-                    </span>
-                  )}
                 </div>
                 <div className="relative">
                   <input
@@ -262,11 +266,23 @@ export const Register = () => {
                     type="email"
                     autoComplete="email"
                     inputMode="email"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                     {...register("email")}
                     placeholder="you@example.com"
-                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                    className="w-full h-10 px-3.5 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                   />
                 </div>
+                {errors.email && (
+                  <p
+                    id="email-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="font-mono text-xs text-destructive dark:text-rose-400 mt-1"
+                  >
+                    {errors.email.message}
+                  </p>
+                )}
               </div>
 
               {/* Password & Confirm Password (Side-by-Side Row) */}
@@ -286,9 +302,13 @@ export const Register = () => {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={
+                        errors.password ? "password-error" : undefined
+                      }
                       {...register("password")}
                       placeholder="Min 6 chars"
-                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                      className="w-full h-10 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                     />
                     <button
                       type="button"
@@ -296,7 +316,7 @@ export const Register = () => {
                       aria-label={
                         showPassword ? "Hide password" : "Show password"
                       }
-                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -306,7 +326,12 @@ export const Register = () => {
                     </button>
                   </div>
                   {errors.password && (
-                    <span className="font-mono text-[11px] text-destructive mt-1 block">
+                    <span
+                      id="password-error"
+                      role="alert"
+                      aria-live="polite"
+                      className="font-mono text-[11px] text-destructive dark:text-rose-400 mt-1 block"
+                    >
                       {errors.password.message}
                     </span>
                   )}
@@ -327,9 +352,15 @@ export const Register = () => {
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      aria-invalid={Boolean(errors.confirmPassword)}
+                      aria-describedby={
+                        errors.confirmPassword
+                          ? "confirmPassword-error"
+                          : undefined
+                      }
                       {...register("confirmPassword")}
                       placeholder="Repeat password"
-                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                      className="w-full h-10 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                     />
                     <button
                       type="button"
@@ -341,7 +372,7 @@ export const Register = () => {
                           ? "Hide confirmed password"
                           : "Show confirmed password"
                       }
-                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                      className="absolute right-2.5 p-1 text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       {showConfirmPassword ? (
                         <EyeOff className="h-4 w-4" />
@@ -351,7 +382,12 @@ export const Register = () => {
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <span className="font-mono text-[11px] text-destructive mt-1 block">
+                    <span
+                      id="confirmPassword-error"
+                      role="alert"
+                      aria-live="polite"
+                      className="font-mono text-[11px] text-destructive dark:text-rose-400 mt-1 block"
+                    >
                       {errors.confirmPassword.message}
                     </span>
                   )}
@@ -368,8 +404,12 @@ export const Register = () => {
                     <input
                       id="termsAgree"
                       type="checkbox"
+                      aria-invalid={Boolean(errors.terms)}
+                      aria-describedby={
+                        errors.terms ? "termsAgree-error" : undefined
+                      }
                       {...register("terms")}
-                      className="w-4 h-4 rounded border-input text-primary focus:ring-0 focus:ring-offset-0 transition cursor-pointer accent-primary"
+                      className="w-4 h-4 rounded-sm border border-input text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card transition-colors cursor-pointer accent-primary"
                     />
                   </div>
                   <span className="text-xs text-muted-foreground select-none leading-relaxed">
@@ -395,7 +435,12 @@ export const Register = () => {
                   </span>
                 </label>
                 {errors.terms && (
-                  <p className="font-mono text-xs text-destructive mt-1">
+                  <p
+                    id="termsAgree-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="font-mono text-xs text-destructive dark:text-rose-400 mt-1"
+                  >
                     {errors.terms.message}
                   </p>
                 )}
@@ -406,10 +451,10 @@ export const Register = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                  className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-md flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                 >
                   <span>
-                    {loading ? "Creating account..." : "Create account →"}
+                    {loading ? "Creating account…" : "Create account →"}
                   </span>
                 </button>
               </div>
@@ -430,11 +475,9 @@ export const Register = () => {
           </footer>
         </section>
 
-        {/* ======================================================== */}
-        {/* RIGHT PANEL: ASTRODYNAMICS & CELESTIAL MECHANICS          */}
-        {/* ======================================================== */}
+        {/* Right panel: SDK & security defaults */}
         <section
-          aria-label="Celestial Mechanics & Astrodynamics"
+          aria-label="AuthSphere SDK and Security Overview"
           className="lg:col-span-6 xl:col-span-7 hidden lg:flex flex-1 relative overflow-hidden bg-muted/20 border-l border-border"
         >
           <ArchitectureSpecification />

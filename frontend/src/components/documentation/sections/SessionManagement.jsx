@@ -1,32 +1,15 @@
 import React from "react";
-import {
-  KeyRound,
-  RefreshCw,
-  LogOut,
-  ShieldCheck,
-  History,
-  Zap,
-} from "lucide-react";
 import DocsCodeBlock from "../DocsCodeBlock";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const SessionManagement = () => {
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>06</span>
-          <TechSeparator />
-          <span>SESSION LIFECYCLE</span>
-          <TechSeparator />
-          <span>TOKENS &amp; ROTATION</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Session Tokens &amp; Rotation Mechanics
+          Session Tokens &amp; Rotation
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-2xl">
-          How AuthSphere combines short-lived stateless JWTs with opaque,
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+          How AuthSphere pairs short-lived JWT access tokens with opaque,
           server-revocable refresh tokens.
         </p>
       </div>
@@ -34,9 +17,8 @@ const SessionManagement = () => {
       <div className="space-y-8">
         {/* Token Specs */}
         <section className="space-y-4">
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <span>[01]</span>
-            <span>The Dual-Token Architecture</span>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Dual-Token Architecture
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div className="p-5 rounded-xl border border-border bg-card space-y-2">
@@ -74,14 +56,13 @@ const SessionManagement = () => {
 
         {/* Automatic Refresh */}
         <section className="space-y-3">
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <span>[02]</span>
-            <span>Automated Silent Refresh</span>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Automatic Silent Refresh
           </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            When <code>autoRefresh: true</code> is enabled, the SDK starts a
-            background timer that dispatches a refresh request 60 seconds before
-            the access token expires:
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            When <code>autoRefresh: true</code> is enabled, the SDK runs a
+            background timer that requests a refresh 60 seconds before the
+            access token expires:
           </p>
           <DocsCodeBlock
             id="silent-refresh-code"
@@ -99,13 +80,12 @@ try {
 
         {/* Session Revocation */}
         <section className="space-y-3">
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <span>[03]</span>
-            <span>Terminating Active Sessions</span>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Revoking Active Sessions
           </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
+          <p className="text-sm text-muted-foreground leading-relaxed">
             Calling <code>logout()</code> invalidates the active session in
-            MongoDB and purges local storage:
+            MongoDB and clears local storage:
           </p>
           <DocsCodeBlock
             id="logout-code"

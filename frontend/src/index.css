@@ -73,14 +73,25 @@
 }
 
 :root {
+  color-scheme: light;
+  /* Motion curves */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+
+  /* Code & Telemetry Console Surfaces */
+  --code-bg: #0a0b0e;
+  --code-surface: #14161d;
+  --code-border: #22242c;
+  --code-divider: #181a22;
+
   /* Architectural 4px baseline corner radius */
   --radius: 0.25rem;
 
-  /* Monochrome Editorial Canvas */
-  --background: #ffffff;
+  /* Daylight Architectural Stone Canvas (elevates #ffffff cards cleanly) */
+  --background: #f1f3f5;
   --foreground: #09090b;
 
-  /* Structured Panels */
+  /* Elevated Pure-White Technical Modules */
   --card: #ffffff;
   --card-foreground: #09090b;
   --popover: #ffffff;
@@ -89,49 +100,50 @@
   /* High-Contrast Obsidian Actions */
   --primary: #09090b;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
+  --secondary: #e5e8ed;
   --secondary-foreground: #09090b;
 
-  /* Muted & Secondary Metadata */
-  --muted: #f4f4f5;
-  --muted-foreground: #71717a;
-  --accent: #f4f4f5;
+  /* Recessed Wells & Secondary Metadata (AA+ >= 6:1 on light surfaces) */
+  --muted: #e9ecf0;
+  --muted-foreground: #52525b;
+  --accent: #e2e5eb;
   --accent-foreground: #09090b;
 
   /* Destructive & Feedback */
-  --destructive: #e11d48;
+  --destructive: #be123c;
   --destructive-foreground: #ffffff;
-  --success: #10b981;
+  --success: #047857;
   --success-foreground: #ffffff;
-  --warning: #f59e0b;
+  --warning: #b45309;
   --warning-foreground: #ffffff;
-  --info: #0284c7;
+  --info: #0369a1;
   --info-foreground: #ffffff;
 
-  /* Engineering Hairline Delimiters */
-  --border: #eaeaea;
-  --input: #eaeaea;
+  /* Crisp Engineering Hairline Delimiters */
+  --border: #cfd5df;
+  --input: #c2c9d6;
   --ring: #09090b;
 
   /* Minimal Data Charts */
   --chart-1: #09090b;
-  --chart-2: #71717a;
-  --chart-3: #a1a1aa;
-  --chart-4: #2563eb;
-  --chart-5: #10b981;
+  --chart-2: #52525b;
+  --chart-3: #71717a;
+  --chart-4: #1d4ed8;
+  --chart-5: #047857;
 
   /* Sidebar */
-  --sidebar: #fafafa;
+  --sidebar: #eaedf2;
   --sidebar-foreground: #09090b;
   --sidebar-primary: #09090b;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #f4f4f5;
+  --sidebar-accent: #e2e5eb;
   --sidebar-accent-foreground: #09090b;
-  --sidebar-border: #eaeaea;
+  --sidebar-border: #cfd5df;
   --sidebar-ring: #09090b;
 }
 
 .dark {
+  color-scheme: dark;
   /* Obsidian Base Canvas */
   --background: #09090c;
   --foreground: #fafafa;
@@ -155,7 +167,7 @@
   --accent-foreground: #fafafa;
 
   /* Destructive & Feedback */
-  --destructive: #f43f5e;
+  --destructive: #be123c;
   --destructive-foreground: #ffffff;
   --success: #10b981;
   --success-foreground: #09090c;
@@ -210,8 +222,14 @@
   h5,
   h6 {
     font-family: var(--font-sans);
-    letter-spacing: -0.03em;
     @apply font-semibold text-foreground;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
   code,
@@ -248,8 +266,8 @@
 .grid-matrix {
   background-size: 24px 24px;
   background-image:
-    linear-gradient(to right, rgba(0, 0, 0, 0.04) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(0, 0, 0, 0.04) 1px, transparent 1px);
+    linear-gradient(to right, rgba(9, 9, 11, 0.13) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(9, 9, 11, 0.13) 1px, transparent 1px);
 }
 .dark .grid-matrix {
   background-image:
@@ -329,17 +347,13 @@
   }
 }
 
-.legal-toc-nav {
-  scroll-target-group: auto;
-}
-
-.legal-toc-link:is(:target-current, .target-current) {
+.legal-toc-link.target-current {
   background-color: var(--primary);
   color: var(--primary-foreground);
   font-weight: 600;
 }
 
-.legal-toc-link:is(:target-current, .target-current) .legal-toc-index {
+.legal-toc-link.target-current .legal-toc-index {
   color: var(--primary-foreground);
   opacity: 0.8;
 }

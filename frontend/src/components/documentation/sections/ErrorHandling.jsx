@@ -1,12 +1,4 @@
 import React from "react";
-import {
-  AlertCircle,
-  Terminal,
-  ShieldAlert,
-  ArrowRight,
-  LifeBuoy,
-} from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 import DocsCodeBlock from "../DocsCodeBlock";
 
 const ErrorHandling = () => {
@@ -71,7 +63,7 @@ const ErrorHandling = () => {
       code: "RATE_LIMIT_EXCEEDED",
       status: "429 Too Many Requests",
       cause:
-        "Request velocity exceeded sliding window rate limit for IP or token.",
+        "Request rate exceeded sliding window limit for IP address or token.",
       recovery:
         "Inspect Retry-After header and display backoff countdown timer.",
     },
@@ -79,40 +71,26 @@ const ErrorHandling = () => {
 
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>11</span>
-          <TechSeparator />
-          <span>EXCEPTION SPECIFICATION</span>
-          <TechSeparator />
-          <span>ERROR CODES &amp; RECOVERY</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Structured Error Codes &amp; Recovery Workflows
+          Error Codes &amp; Handling
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-3xl">
-          Deterministic error schemas, standard HTTP status mapping, and
-          resilient client-side recovery patterns.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          Consistent JSON error schemas, HTTP status mappings, and client
+          recovery patterns.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* Error Contract */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [01]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Deterministic Error Contract
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Every failure response returned by AuthSphere adheres strictly to a
-            machine-readable JSON payload. Client applications can branch logic
-            on <code>error_code</code> instead of parsing unpredictable error
-            strings:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Error Response Shape
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Every error response returns a structured JSON payload so clients
+            can handle cases using <code>error_code</code> instead of matching
+            free-form messages:
           </p>
 
           <DocsCodeBlock
@@ -131,14 +109,9 @@ const ErrorHandling = () => {
 
         {/* Error Code Catalog */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [02]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Complete Error Code Catalog
-            </h2>
-          </div>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Error Code Reference
+          </h2>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
             <div className="px-5 py-2.5 border-b border-border bg-muted/40 text-[11px] font-mono text-muted-foreground font-semibold uppercase tracking-wider flex items-center justify-between">
@@ -173,17 +146,12 @@ const ErrorHandling = () => {
 
         {/* Client Catch Implementation */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [03]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Production Exception Catching Pattern
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Here is a resilient client-side authentication flow handling
-            unexpected states and redirecting to the OTP challenge smoothly:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Client Error Handling Example
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Example showing how to handle verification challenges, invalid
+            credentials, and rate limits in client code:
           </p>
 
           <DocsCodeBlock

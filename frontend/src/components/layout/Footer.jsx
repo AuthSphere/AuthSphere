@@ -14,20 +14,23 @@ import {
   Terminal,
   Activity,
   Code2,
-  Lock,
   Share2,
 } from "lucide-react";
-import { AUTHTSPHERE_SOCIAL_CHANNELS } from "@/constants/socialLinks";
+import { AUTHSPHERE_SOCIAL_CHANNELS } from "@/constants/socialLinks";
 
 export const Footer = () => {
   const { user } = useAuthStore();
   const [copied, setCopied] = useState(false);
 
-  const handleCopyCommand = () => {
-    navigator.clipboard.writeText("npm install @authsphere/sdk");
-    setCopied(true);
-    toast.success("Copied to clipboard: npm install @authsphere/sdk");
-    setTimeout(() => setCopied(false), 2400);
+  const handleCopyCommand = async () => {
+    try {
+      await navigator.clipboard.writeText("npm install @authsphere/sdk");
+      setCopied(true);
+      toast.success("Copied to clipboard: npm install @authsphere/sdk");
+      setTimeout(() => setCopied(false), 2400);
+    } catch {
+      toast.error("Could not copy command. Please copy it manually.");
+    }
   };
 
   return (
@@ -62,7 +65,7 @@ export const Footer = () => {
                 type="button"
                 onClick={handleCopyCommand}
                 aria-label="Copy SDK install command"
-                className="p-1.5 -mr-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
+                className="p-1.5 -mr-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-500" />
@@ -75,7 +78,7 @@ export const Footer = () => {
             {/* Primary Action Button */}
             <Link
               to={user ? "/dashboard" : "/register"}
-              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all shadow-xs focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
+              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             >
               <span>{user ? "Dashboard" : "Get Started"}</span>
               <ArrowRight className="h-4 w-4" />
@@ -102,8 +105,8 @@ export const Footer = () => {
                 "Multi-Tenant Isolation",
               ].map((item) => (
                 <li key={item}>
-                  <a
-                    href={
+                  <Link
+                    to={
                       item.includes("OAuth") || item.includes("PKCE")
                         ? "/#overview"
                         : "/#features"
@@ -111,7 +114,7 @@ export const Footer = () => {
                     className="hover:text-foreground transition-colors"
                   >
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -159,7 +162,7 @@ export const Footer = () => {
                   to="/docs"
                   className="hover:text-foreground transition-colors"
                 >
-                  Documentation &amp; API
+                  Documentation
                 </Link>
               </li>
               <li>
@@ -167,7 +170,7 @@ export const Footer = () => {
                   to="/pricing"
                   className="hover:text-foreground transition-colors"
                 >
-                  Pricing &amp; Scale Tiers
+                  Pricing &amp; Self-Hosting
                 </Link>
               </li>
               <li>
@@ -194,22 +197,6 @@ export const Footer = () => {
                   Terms of Service
                 </Link>
               </li>
-              <li className="flex items-center justify-between group cursor-default pt-1">
-                <span className="group-hover:text-foreground transition-colors">
-                  OAuth 2.0 &amp; PKCE
-                </span>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border">
-                  SUPPORTED
-                </span>
-              </li>
-              <li className="flex items-center justify-between group cursor-default">
-                <span className="group-hover:text-foreground transition-colors">
-                  Standard JWT (HS256)
-                </span>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono border border-emerald-500/20">
-                  ACTIVE
-                </span>
-              </li>
             </ul>
           </div>
 
@@ -222,7 +209,7 @@ export const Footer = () => {
               </h3>
             </div>
             <ul className="space-y-3.5 text-sm text-muted-foreground">
-              {AUTHTSPHERE_SOCIAL_CHANNELS.map((item) => (
+              {AUTHSPHERE_SOCIAL_CHANNELS.map((item) => (
                 <li key={item.name}>
                   <a
                     href={item.href}
@@ -234,7 +221,7 @@ export const Footer = () => {
                       <item.icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                       <span>{item.name}</span>
                     </span>
-                    <ExternalLink className="h-3.5 w-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                    <ExternalLink className="h-3.5 w-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform]" />
                   </a>
                 </li>
               ))}
@@ -249,26 +236,28 @@ export const Footer = () => {
         >
           <img
             src={watermarkDark}
-            alt="AuthSphere Watermark"
+            alt=""
             className="hidden dark:block w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-25 hover:opacity-35 transition-opacity"
           />
           <img
             src={watermarkLight}
-            alt="AuthSphere Watermark"
-            className="block dark:hidden w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-20 hover:opacity-30 transition-opacity"
+            alt=""
+            className="block dark:hidden w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-35 hover:opacity-50 transition-opacity"
           />
         </div>
       </div>
 
-      {/* Bottom Legal & Telemetry Bar */}
-      <div className="w-full border-t border-border bg-muted/20 backdrop-blur-md relative z-20">
+      {/* Bottom Legal Bar */}
+      <div className="w-full border-t border-border bg-muted/60 dark:bg-muted/20 backdrop-blur-md relative z-20">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 py-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
           {/* Brand & Copyright */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">
             <AuthSphereLogo className="w-5 h-5 text-foreground" />
             <span className="font-medium text-foreground">AuthSphere</span>
             <span className="text-border">|</span>
-            <span>© 2026 AuthSphere. All rights reserved.</span>
+            <span>
+              © {new Date().getFullYear()} AuthSphere. All rights reserved.
+            </span>
             <span className="text-border hidden sm:inline">·</span>
             <div className="flex items-center gap-3 text-xs">
               <Link
@@ -288,7 +277,7 @@ export const Footer = () => {
 
           {/* Official Social Channels Strip */}
           <div className="flex items-center gap-2">
-            {AUTHTSPHERE_SOCIAL_CHANNELS.map((item) => (
+            {AUTHSPHERE_SOCIAL_CHANNELS.map((item) => (
               <a
                 key={item.name}
                 href={item.href}
@@ -296,7 +285,7 @@ export const Footer = () => {
                 rel="noopener noreferrer"
                 aria-label={`${item.name} (${item.handle})`}
                 title={`${item.name} (${item.handle})`}
-                className="p-2 rounded-md border border-border bg-card hover:bg-muted/50 hover:border-border/80 transition-all shadow-xs group"
+                className="p-2 rounded-md border border-border bg-card hover:bg-muted/50 hover:border-border/80 transition-colors shadow-xs group"
               >
                 <item.icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
               </a>

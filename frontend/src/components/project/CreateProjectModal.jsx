@@ -66,11 +66,11 @@ const CreateProjectModal = ({ open, onClose, onCreated }) => {
       <DialogContent className="sm:max-w-125 bg-card border border-border p-6 shadow-lg rounded-xl text-card-foreground">
         <DialogHeader className="space-y-1">
           <DialogTitle className="text-xl font-bold tracking-tight text-foreground">
-            Create Identity Project
+            Create Project
           </DialogTitle>
           <DialogDescription className="text-xs text-muted-foreground">
-            Provision a new isolated authentication namespace and generate
-            client credentials.
+            Create a new project to configure OAuth providers, redirect URIs,
+            and API keys.
           </DialogDescription>
         </DialogHeader>
 
@@ -135,12 +135,12 @@ const CreateProjectModal = ({ open, onClose, onCreated }) => {
             {loading ? (
               <>
                 <div className="h-3.5 w-3.5 border-2 border-primary-foreground/30 border-t-primary-foreground rounded-full animate-spin" />
-                <span>Provisioning...</span>
+                <span>Creating...</span>
               </>
             ) : (
               <>
                 <FolderPlus className="h-3.5 w-3.5" />
-                <span>Create Namespace</span>
+                <span>Create Project</span>
               </>
             )}
           </Button>

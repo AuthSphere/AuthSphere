@@ -1,6 +1,4 @@
 import React from "react";
-import AuthSphereLogo from "@/components/common/AuthSphereLogo";
-import TechSeparator from "@/components/common/TechSeparator";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 
@@ -39,8 +37,8 @@ export class ErrorBoundary extends React.Component {
       return (
         <div className="min-h-screen bg-background text-foreground antialiased flex flex-col justify-center items-center p-4 relative isolate">
           <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-            <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-            <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-200/50 dark:to-black/60" />
+            <div className="absolute inset-0 grid-matrix opacity-55 dark:opacity-20" />
+            <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-300/40 dark:to-black/60" />
           </div>
 
           <div className="w-full max-w-lg space-y-4">
@@ -53,10 +51,10 @@ export class ErrorBoundary extends React.Component {
                 </div>
 
                 <div className="space-y-2">
-                  <h1 className="text-lg font-bold font-mono uppercase tracking-wider text-foreground">
+                  <h1 className="text-lg font-semibold text-foreground">
                     Something went wrong
                   </h1>
-                  <p className="text-xs text-muted-foreground font-mono max-w-sm mx-auto leading-relaxed">
+                  <p className="text-sm text-muted-foreground max-w-sm mx-auto leading-relaxed">
                     An unexpected error occurred. Please try again or return to
                     the home page.
                   </p>
@@ -65,7 +63,7 @@ export class ErrorBoundary extends React.Component {
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
                   <Button
                     onClick={this.handleReset}
-                    className="w-full sm:w-auto h-9 px-5 font-mono text-xs bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
+                    className="w-full sm:w-auto h-9 px-5 text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
                   >
                     <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
                     Try Again
@@ -75,7 +73,7 @@ export class ErrorBoundary extends React.Component {
                     onClick={() => {
                       window.location.href = "/";
                     }}
-                    className="w-full sm:w-auto h-9 px-5 font-mono text-xs border-border"
+                    className="w-full sm:w-auto h-9 px-5 text-xs font-medium border-border"
                   >
                     <Home className="h-3.5 w-3.5 mr-1.5" />
                     Return Home

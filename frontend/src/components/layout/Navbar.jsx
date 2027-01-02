@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
   LogOut,
   LayoutDashboard,
@@ -25,7 +25,6 @@ import {
   Bell,
   CreditCard,
   FileText,
-  X,
   CheckCheck,
   ArrowRight,
 } from "lucide-react";
@@ -81,15 +80,15 @@ export const Navbar = () => {
       className={[
         "sticky top-0 z-50 w-full transition-colors duration-200 backdrop-blur-md",
         scrolled
-          ? "bg-background/95 border-b border-border shadow-xs"
-          : "bg-background/90 border-b border-border",
+          ? "bg-card/95 border-b border-border shadow-xs"
+          : "bg-card/85 border-b border-border/70",
       ].join(" ")}
     >
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
           <Link
             to="/"
-            className="flex items-center gap-2.5 group focus:outline-none"
+            className="flex items-center gap-2.5 group rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
             aria-label="AuthSphere Home"
           >
             <div className="w-7 h-7 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
@@ -108,6 +107,7 @@ export const Navbar = () => {
               <Link
                 key={name}
                 to={href}
+                aria-current={active ? "page" : undefined}
                 className={[
                   "relative px-3.5 py-2 text-[13.5px] font-medium transition-colors rounded-md",
                   active
@@ -130,7 +130,7 @@ export const Navbar = () => {
             target="_blank"
             rel="noreferrer"
             aria-label="AuthSphere GitHub Repository"
-            className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-mono font-medium text-muted-foreground hover:text-foreground px-2.5 py-1.5 rounded-md hover:bg-accent transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground px-2.5 py-1.5 rounded-md hover:bg-accent transition-colors"
           >
             <Github className="h-4 w-4" />
             <span>GitHub</span>
@@ -138,7 +138,7 @@ export const Navbar = () => {
           </a>
 
           <div className="hidden sm:block h-4 w-px bg-border" />
-          <AnimatedThemeToggler />
+          <ThemeToggle />
 
           {user && (
             <NotificationDropdown
@@ -156,7 +156,7 @@ export const Navbar = () => {
             <div className="flex items-center gap-2">
               <Link
                 to="/dashboard"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium text-foreground bg-muted hover:bg-accent rounded-md transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-foreground bg-muted hover:bg-accent rounded-md transition-colors"
               >
                 <LayoutDashboard className="w-3.5 h-3.5" />
                 <span>Dashboard</span>
@@ -174,14 +174,14 @@ export const Navbar = () => {
             <div className="flex items-center gap-2">
               <Link
                 to="/login"
-                className="hidden sm:inline-flex text-[13.5px] font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 transition-colors"
+                className="hidden sm:inline-flex whitespace-nowrap shrink-0 text-[13.5px] font-medium text-muted-foreground hover:text-foreground px-3 py-1.5 transition-colors"
               >
                 Sign in
               </Link>
 
               <Link
                 to="/register"
-                className="inline-flex items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-[13px] font-medium px-3.5 sm:px-4 h-9 rounded-md transition-colors shadow-xs tracking-tight"
+                className="hidden sm:inline-flex whitespace-nowrap shrink-0 items-center gap-1.5 bg-primary hover:bg-primary/90 text-primary-foreground text-[13px] font-medium px-3.5 sm:px-4 h-9 rounded-md transition-colors shadow-xs tracking-tight"
               >
                 <span>Get started</span>
                 <span className="text-[11px] font-mono">↗</span>
@@ -237,14 +237,14 @@ const NotificationDropdown = ({
       <Button
         variant="ghost"
         size="icon"
-        className="relative h-8 w-8 rounded-md text-neutral-600 dark:text-neutral-400 hover:text-neutral-900 dark:hover:text-white"
+        className="relative h-8 w-8 rounded-md text-muted-foreground hover:text-foreground"
         aria-label="Notifications"
       >
         <Bell className="h-4 w-4" />
         {unreadCount > 0 && (
           <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-neutral-900 dark:bg-neutral-100 opacity-60" />
-            <span className="relative inline-flex h-2 w-2 rounded-full bg-neutral-900 dark:bg-neutral-100" />
+            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-foreground opacity-60" />
+            <span className="relative inline-flex h-2 w-2 rounded-full bg-foreground" />
           </span>
         )}
       </Button>
@@ -412,7 +412,7 @@ const UserMenu = ({ user, initials, logout, loggingOut, navigate }) => (
           navigate("/login");
         }}
         disabled={loggingOut}
-        className="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer text-destructive focus:text-destructive hover:bg-destructive/10"
+        className="flex items-center gap-2.5 px-2.5 py-2 rounded-md text-xs font-medium cursor-pointer text-destructive dark:text-rose-400 focus:text-destructive dark:focus:text-rose-400 hover:bg-destructive/10"
       >
         <LogOut className="h-3.5 w-3.5" />
         {loggingOut ? "Signing out…" : "Log out"}
@@ -438,22 +438,13 @@ const MobileMenu = ({
 
   return (
     <div className="flex flex-col h-full bg-transparent">
-      <div className="flex items-center justify-between px-5 py-4 border-b border-border">
+      <div className="flex items-center px-5 py-4 border-b border-border">
         <div className="flex items-center gap-2">
           <AuthSphereLogo className="w-5 h-5 object-contain" />
           <span className="font-bold text-sm tracking-tight text-foreground">
             AuthSphere
           </span>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7 rounded-md text-muted-foreground"
-          onClick={close}
-          aria-label="Close menu"
-        >
-          <X className="h-4 w-4" />
-        </Button>
       </div>
 
       {/* Nav links */}
@@ -462,9 +453,11 @@ const MobileMenu = ({
           const Icon = item.icon;
           const active = location.pathname === item.href;
           return (
-            <button
+            <Link
               key={item.name}
-              onClick={() => go(item.href)}
+              to={item.href}
+              onClick={close}
+              aria-current={active ? "page" : undefined}
               className={[
                 "flex items-center gap-3 px-3 py-2.5 rounded-md text-xs font-medium text-left w-full transition-colors",
                 active
@@ -477,7 +470,7 @@ const MobileMenu = ({
               {active && (
                 <span className="ml-auto h-1.5 w-1.5 rounded-full bg-foreground" />
               )}
-            </button>
+            </Link>
           );
         })}
 
@@ -525,14 +518,15 @@ const MobileMenu = ({
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button
+                  <Link
                     key={item.label}
-                    onClick={() => go(item.to)}
+                    to={item.to}
+                    onClick={close}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors w-full text-left"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span>{item.label}</span>
-                  </button>
+                  </Link>
                 );
               })}
 
@@ -545,7 +539,7 @@ const MobileMenu = ({
                   navigate("/login");
                 }}
                 disabled={loggingOut}
-                className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-destructive hover:bg-destructive/10 transition-colors w-full text-left"
+                className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-destructive dark:text-rose-400 hover:bg-destructive/10 transition-colors w-full text-left"
               >
                 <LogOut className="h-3.5 w-3.5 shrink-0" />
                 <span>{loggingOut ? "Signing out…" : "Log out"}</span>

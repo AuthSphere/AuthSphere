@@ -29,11 +29,10 @@ const ProjectList = () => {
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
         <div className="space-y-1.5">
           <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
-            Projects &amp; Namespaces
+            Projects
           </h2>
           <p className="text-xs text-muted-foreground leading-relaxed">
-            Manage your isolated authentication applications, callback URIs, and
-            client secrets.
+            Manage your isolated applications, callback URIs, and client keys.
           </p>
         </div>
 
@@ -59,24 +58,19 @@ const ProjectList = () => {
 
           <button
             onClick={() => setCreateOpen(true)}
-            className="group relative h-full min-h-45 rounded-lg border border-dashed border-border hover:border-primary hover:bg-accent/40 flex flex-col items-center justify-center gap-3 transition-all duration-200 cursor-pointer p-6"
+            className="group relative h-full min-h-45 rounded-lg border border-dashed border-border hover:border-primary hover:bg-accent/40 flex flex-col items-center justify-center gap-3 transition-colors duration-200 cursor-pointer p-6"
           >
-            <div className="h-10 w-10 rounded border border-border bg-muted flex items-center justify-center group-hover:scale-105 transition-all text-muted-foreground group-hover:text-foreground">
+            <div className="h-10 w-10 rounded border border-border bg-muted flex items-center justify-center group-hover:scale-105 transition-[color,transform] text-muted-foreground group-hover:text-foreground">
               <Plus className="h-5 w-5" />
             </div>
             <div className="text-center space-y-1">
-              <p className="font-semibold text-xs text-foreground uppercase tracking-wider font-mono">
-                Deploy New Project
+              <p className="font-semibold text-xs text-foreground">
+                Create New Project
               </p>
-              <p className="text-[11px] text-muted-foreground">
-                Fresh identity namespace &amp; keys
+              <p className="text-xs text-muted-foreground">
+                Generate isolated app keys &amp; OAuth config
               </p>
             </div>
-
-            <div className="absolute top-2 left-2 h-1.5 w-1.5 border-t border-l border-border group-hover:border-primary transition-colors" />
-            <div className="absolute top-2 right-2 h-1.5 w-1.5 border-t border-r border-border group-hover:border-primary transition-colors" />
-            <div className="absolute bottom-2 left-2 h-1.5 w-1.5 border-b border-l border-border group-hover:border-primary transition-colors" />
-            <div className="absolute bottom-2 right-2 h-1.5 w-1.5 border-b border-r border-border group-hover:border-primary transition-colors" />
           </button>
         </div>
       )}

@@ -1,5 +1,4 @@
 import React, { useState } from "react";
-import TechSeparator from "@/components/common/TechSeparator";
 
 export const CapabilityMatrixSection = () => {
   const [revoked, setRevoked] = useState(false);
@@ -21,31 +20,24 @@ export const CapabilityMatrixSection = () => {
   return (
     <section
       id="features"
-      className="w-full max-w-340 mx-auto px-6 lg:px-12 py-20 border-b border-border bg-background isolate"
+      className="w-full max-w-7xl mx-auto px-6 lg:px-12 py-20 border-b border-border bg-background/85 dark:bg-background isolate"
     >
       <div className="max-w-2xl mb-12">
-        <div className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground mb-2 flex items-center">
-          <span>02</span>
-          <TechSeparator />
-          <span>Capability Matrix</span>
-        </div>
         <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Everything your authentication layer needs.
         </h2>
         <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
           Open-source protocols implemented with strict adherence to RFC
-          standards, full developer control, and zero proprietary lock-in.
+          standards, full developer control, and no proprietary lock-in.
         </p>
       </div>
 
-      {/* 4 Asymmetric Blocks */}
-      <div className="border-t border-border font-mono">
+      {/* Capabilities */}
+      <div className="border-t border-border">
         {/* Block 1: Providers */}
         <div className="py-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-baseline">
-          <div className="lg:col-span-3 text-xs text-muted-foreground flex items-center">
-            <span>01</span>
-            <TechSeparator />
-            <span>PROVIDERS</span>
+          <div className="lg:col-span-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Providers
           </div>
           <div className="lg:col-span-4">
             <h3 className="text-lg font-bold font-sans text-foreground mb-1.5">
@@ -59,7 +51,7 @@ export const CapabilityMatrixSection = () => {
           </div>
           <div className="lg:col-span-5 text-xs bg-card p-4 border border-border flex flex-col gap-2 shadow-xs">
             {/* Diagram SVG: OAuth Providers to Normalized Token Pipeline */}
-            <div className="w-full min-h-26 mb-2 border border-border bg-muted/40 p-2.5 flex items-center justify-center">
+            <div className="w-full min-h-26 mb-2 border border-border bg-muted/80 dark:bg-muted/40 p-2.5 flex items-center justify-center">
               <svg
                 className="w-full h-auto max-h-24"
                 fill="none"
@@ -193,7 +185,7 @@ export const CapabilityMatrixSection = () => {
                 />
                 <polygon points="298,39 304,42 298,45" fill="currentColor" />
 
-                {/* Right: Normalized Token Matrix */}
+                {/* Right: User Profile */}
                 <g
                   stroke="currentColor"
                   strokeOpacity="0.35"
@@ -244,10 +236,8 @@ export const CapabilityMatrixSection = () => {
 
         {/* Block 2: Cryptography */}
         <div className="py-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-baseline">
-          <div className="lg:col-span-3 text-xs text-muted-foreground flex items-center">
-            <span>02</span>
-            <TechSeparator />
-            <span>CRYPTOGRAPHY</span>
+          <div className="lg:col-span-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Cryptography
           </div>
           <div className="lg:col-span-4">
             <h3 className="text-lg font-bold font-sans text-foreground mb-1.5">
@@ -260,7 +250,7 @@ export const CapabilityMatrixSection = () => {
           </div>
           <div className="lg:col-span-5 text-xs bg-card p-4 border border-border flex flex-col gap-2 shadow-xs">
             {/* Diagram SVG: PKCE S256 Challenge Flow */}
-            <div className="w-full min-h-26 mb-2 border border-border bg-muted/40 p-2.5 flex items-center justify-center">
+            <div className="w-full min-h-26 mb-2 border border-border bg-muted/80 dark:bg-muted/40 p-2.5 flex items-center justify-center">
               <svg
                 className="w-full h-auto max-h-24"
                 fill="none"
@@ -419,40 +409,38 @@ export const CapabilityMatrixSection = () => {
                 </g>
               </svg>
             </div>
-            <div className="flex justify-between text-muted-foreground">
+            <div className="flex justify-between font-mono text-muted-foreground">
               <span>CODE CHALLENGE</span>
               <span>S256 METHOD</span>
             </div>
-            <div className="text-foreground select-all truncate text-[11px]">
+            <div className="font-mono text-foreground select-all truncate text-[11px]">
               E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM
             </div>
-            <div className="flex justify-between text-[11px] text-muted-foreground pt-1 border-t border-border">
+            <div className="flex justify-between font-mono text-[11px] text-muted-foreground pt-1 border-t border-border">
               <span>ROTATION: SINGLE-USE</span>
               <span>REPLAY PROTECTION: YES</span>
             </div>
           </div>
         </div>
 
-        {/* Block 3: Concurrency / Real-Time Invalidation Bus */}
+        {/* Block 3: Sessions */}
         <div className="py-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-baseline">
-          <div className="lg:col-span-3 text-xs text-muted-foreground flex items-center">
-            <span>03</span>
-            <TechSeparator />
-            <span>SESSIONS</span>
+          <div className="lg:col-span-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Sessions
           </div>
           <div className="lg:col-span-4">
             <h3 className="text-lg font-bold font-sans text-foreground mb-1.5">
               Real-Time Session Revocation
             </h3>
             <p className="text-xs font-sans text-muted-foreground leading-relaxed">
-              Native WebSocket telemetry and database-backed session management.
-              Dropping a session revokes active database tokens while live
-              project events stream to connected dashboard clients.
+              WebSocket live updates paired with database-backed session
+              management. Dropping a session invalidates stored refresh tokens
+              and pushes disconnect events to connected clients immediately.
             </p>
           </div>
           <div className="lg:col-span-5 text-xs bg-card p-4 border border-border flex flex-col gap-2 shadow-xs">
             {/* Diagram SVG: WebSocket Real-Time Invalidation */}
-            <div className="w-full min-h-26 mb-2 border border-border bg-muted/40 p-2.5 flex items-center justify-center">
+            <div className="w-full min-h-26 mb-2 border border-border bg-muted/80 dark:bg-muted/40 p-2.5 flex items-center justify-center">
               <svg
                 className="w-full h-auto max-h-24"
                 fill="none"
@@ -636,12 +624,10 @@ export const CapabilityMatrixSection = () => {
           </div>
         </div>
 
-        {/* Block 4: Specification / Zero-Dependency SDK */}
+        {/* Block 4: Client SDK */}
         <div className="py-8 border-b border-border grid grid-cols-1 lg:grid-cols-12 gap-6 items-baseline">
-          <div className="lg:col-span-3 text-xs text-muted-foreground flex items-center">
-            <span>04</span>
-            <TechSeparator />
-            <span>SPECIFICATION</span>
+          <div className="lg:col-span-3 text-xs font-medium uppercase tracking-wider text-muted-foreground">
+            Client SDK
           </div>
           <div className="lg:col-span-4">
             <h3 className="text-lg font-bold font-sans text-foreground mb-1.5">
@@ -655,7 +641,7 @@ export const CapabilityMatrixSection = () => {
           </div>
           <div className="lg:col-span-5 flex flex-col gap-2">
             {/* Diagram SVG: Universal Client SDK Architecture */}
-            <div className="w-full min-h-26 mb-2 border border-border bg-muted/40 p-2.5 flex items-center justify-center">
+            <div className="w-full min-h-26 mb-2 border border-border bg-muted/80 dark:bg-muted/40 p-2.5 flex items-center justify-center">
               <svg
                 className="w-full h-auto max-h-24"
                 fill="none"

@@ -43,7 +43,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const ProjectUsersCard = ({ projectId }) => {
   const [users, setUsers] = useState([]);
@@ -134,24 +133,21 @@ const ProjectUsersCard = ({ projectId }) => {
     return (
       <div className="flex flex-col items-center justify-center py-24 gap-3">
         <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
-        <p className="font-mono text-xs text-muted-foreground">
-          QUERYING DIRECTORY USERS...
-        </p>
+        <p className="text-xs text-muted-foreground">Loading users…</p>
       </div>
     );
   }
 
   return (
     <div className="space-y-6 mt-2">
-      {/* ─── SECTION HEADER ─── */}
+      {/* Section Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2">
         <div>
           <h2 className="text-xl font-bold tracking-tight text-foreground">
-            Identity Directory Management
+            Project Users
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5">
-            Audit registered identities, grant verified credentials, and enforce
-            access blocks.
+            Manage registered users, verification status, and account blocks.
           </p>
         </div>
 
@@ -171,27 +167,27 @@ const ProjectUsersCard = ({ projectId }) => {
             size="icon"
             className="h-9 w-9 border-border bg-card hover:bg-accent text-foreground cursor-pointer"
             onClick={fetchUsers}
-            title="Refresh directory"
+            title="Refresh users"
           >
             <RefreshCw className="h-3.5 w-3.5" />
           </Button>
         </div>
       </div>
 
-      {/* ─── METRIC TILES ─── */}
+      {/* Metric Tiles */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           {
             index: "01",
-            label: "TOTAL DIRECTORY",
+            label: "Total Users",
             value: users.length,
-            desc: "Active user records enrolled",
+            desc: "Registered project accounts",
             icon: Users,
             color: "text-foreground",
           },
           {
             index: "02",
-            label: "VERIFIED CREDENTIALS",
+            label: "Verified Users",
             value: verifiedCount,
             desc: `${users.length ? Math.round((verifiedCount / users.length) * 100) : 0}% verification rate`,
             icon: ShieldCheck,
@@ -199,9 +195,9 @@ const ProjectUsersCard = ({ projectId }) => {
           },
           {
             index: "03",
-            label: "ENFORCED BLOCKS",
+            label: "Blocked Users",
             value: blockedCount,
-            desc: "Prohibited by firewall policy",
+            desc: "Blocked from signing in",
             icon: Ban,
             color:
               blockedCount > 0 ? "text-destructive" : "text-muted-foreground",
@@ -211,29 +207,27 @@ const ProjectUsersCard = ({ projectId }) => {
             key={m.index}
             className="border border-border bg-card text-card-foreground rounded-xl p-5 shadow-xs flex flex-col justify-between"
           >
-            <div className="flex items-center justify-between font-mono text-xs">
-              <span className="text-[10px] text-muted-foreground tracking-wider">
+            <div className="flex items-center justify-between text-xs">
+              <span className="font-medium text-muted-foreground">
                 {m.label}
               </span>
               <m.icon className={`h-4 w-4 ${m.color}`} />
             </div>
             <div className="mt-3">
-              <span className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground">
+              <span className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground tabular-nums">
                 {m.value}
               </span>
-              <p className="text-[11px] font-mono text-muted-foreground mt-1">
-                {m.desc}
-              </p>
+              <p className="text-xs text-muted-foreground mt-1">{m.desc}</p>
             </div>
           </div>
         ))}
       </div>
 
-      {/* ─── USERS DIRECTORY TABLE ─── */}
+      {/* Users Table */}
       <div className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
-        <div className="px-5 py-3 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+        <div className="px-5 py-3 border-b border-border flex items-center justify-between text-xs bg-muted/50">
           <span className="font-semibold text-foreground">
-            REGISTERED PRINCIPALS ({filteredUsers.length})
+            Registered Users ({filteredUsers.length})
           </span>
         </div>
 
@@ -241,11 +235,11 @@ const ProjectUsersCard = ({ projectId }) => {
           <div className="text-center py-16 px-4">
             <Users className="h-10 w-10 mx-auto mb-3 text-muted-foreground/40" />
             <h3 className="font-bold text-base text-foreground mb-1">
-              Empty Identity Directory
+              No users yet
             </h3>
-            <p className="text-xs font-mono text-muted-foreground max-w-sm mx-auto">
-              Users will appear in this registry once they authenticate through
-              your connected providers or passwordless flow.
+            <p className="text-xs text-muted-foreground max-w-sm mx-auto">
+              Users will appear here once they sign up or sign in through your
+              configured providers.
             </p>
           </div>
         ) : (
@@ -253,9 +247,7 @@ const ProjectUsersCard = ({ projectId }) => {
             <table className="w-full text-left font-mono text-xs">
               <thead>
                 <tr className="border-b border-border text-[11px] text-muted-foreground bg-muted/30">
-                  <th className="px-6 py-3 font-semibold uppercase">
-                    Principal User
-                  </th>
+                  <th className="px-6 py-3 font-semibold uppercase">User</th>
                   <th className="px-4 py-3 font-semibold uppercase">
                     Verification
                   </th>
@@ -388,19 +380,18 @@ const ProjectUsersCard = ({ projectId }) => {
                               <AlertDialogTrigger asChild>
                                 <div className="flex items-center gap-2 px-2 py-1.5 text-destructive hover:bg-destructive/10 rounded cursor-pointer">
                                   <Trash2 className="h-3.5 w-3.5" />
-                                  <span>Purge User Record</span>
+                                  <span>Delete User</span>
                                 </div>
                               </AlertDialogTrigger>
                               <AlertDialogContent className="border border-border bg-card text-card-foreground font-mono text-xs">
                                 <AlertDialogHeader>
-                                  <AlertDialogTitle className="text-base text-foreground">
-                                    Purge User Account?
+                                  <AlertDialogTitle className="text-base text-foreground font-sans">
+                                    Delete User Account?
                                   </AlertDialogTitle>
-                                  <AlertDialogDescription className="text-muted-foreground">
-                                    This action permanently deletes the user's
-                                    sessions and identity records from the
-                                    namespace. This operation cannot be
-                                    reversed.
+                                  <AlertDialogDescription className="text-muted-foreground font-sans">
+                                    This permanently deletes the user and their
+                                    active sessions from this project. This
+                                    action cannot be undone.
                                   </AlertDialogDescription>
                                 </AlertDialogHeader>
                                 <AlertDialogFooter className="mt-3">
@@ -409,7 +400,7 @@ const ProjectUsersCard = ({ projectId }) => {
                                     onClick={() => handleDelete(user._id)}
                                     className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
                                   >
-                                    Confirm Purge
+                                    Delete User
                                   </AlertDialogAction>
                                 </AlertDialogFooter>
                               </AlertDialogContent>

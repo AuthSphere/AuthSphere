@@ -1,914 +1,377 @@
-/* eslint-disable no-unused-vars */
-import React, { useState, useEffect, useMemo, useCallback } from "react";
-import { formatDistanceToNow, format, isToday, isYesterday } from "date-fns";
-import { AnimatePresence, motion as _motion } from "framer-motion";
+import React, { useCallback, useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   Activity,
-  Shield,
-  Users,
-  Key,
-  PlusCircle,
-  Trash2,
-  RefreshCw,
-  Globe,
   AlertTriangle,
-  ChevronLeft,
-  Loader2,
-  Clock,
-  MapPin,
-  ShieldAlert,
-  BarChart2,
-  Search,
-  X,
-  ChevronDown,
+  ArrowLeft,
+  ArrowUpRight,
   Download,
-  Fingerprint,
-  Monitor,
-  Hash,
-  Calendar,
-  SlidersHorizontal,
-  CheckCircle2,
-  FileText,
-  Eye,
-  EyeOff,
-  Cpu,
+  Globe,
+  RefreshCw,
+  Search,
+  Shield,
+  X,
 } from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  Tooltip as RechartsTooltip,
-  ResponsiveContainer,
-  Cell,
-} from "recharts";
-import { getGlobalLogs } from "@/api/AuditLogAPI";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { useNavigate, Link } from "react-router-dom";
+import { useGlobalAuditLogs } from "@/hooks/queries/useAuditLogs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  ALL_CATEGORIES,
+  CATEGORY_CHART_COLORS,
+  CATEGORY_LABELS,
+  downloadCSV,
+  downloadJSON,
+  groupByDate,
+  normalizeIp,
+} from "@/components/audit/auditConstants";
 import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuCheckboxItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import TechSeparator from "@/components/common/TechSeparator";
-
-/* ══════════════════════════════════════════════════════════════════
-   CONSTANTS & CONFIG
-   ══════════════════════════════════════════════════════════════════ */
-
-const EVENT_META = {
-  PROJECT_CREATED: {
-    icon: PlusCircle,
-    color: "#10b981",
-    bg: "bg-emerald-500/10",
-    text: "text-emerald-600 dark:text-emerald-400",
-  },
-  PROJECT_DELETED: {
-    icon: Trash2,
-    color: "#f43f5e",
-    bg: "bg-rose-500/10",
-    text: "text-rose-600 dark:text-rose-400",
-  },
-  API_KEY_ROTATED: {
-    icon: Key,
-    color: "#f59e0b",
-    bg: "bg-amber-500/10",
-    text: "text-amber-600 dark:text-amber-400",
-  },
-  USER_REGISTERED: {
-    icon: Users,
-    color: "#3b82f6",
-    bg: "bg-blue-500/10",
-    text: "text-blue-600 dark:text-blue-400",
-  },
-  SESSION_REVOKED: {
-    icon: Shield,
-    color: "#f43f5e",
-    bg: "bg-rose-500/10",
-    text: "text-rose-600 dark:text-rose-400",
-  },
-  OTHER_SESSIONS_REVOKED: {
-    icon: RefreshCw,
-    color: "#f43f5e",
-    bg: "bg-rose-500/10",
-    text: "text-rose-600 dark:text-rose-400",
-  },
-  ALL_SESSIONS_REVOKED: {
-    icon: AlertTriangle,
-    color: "#ef4444",
-    bg: "bg-red-500/10",
-    text: "text-red-600 dark:text-red-400",
-  },
-};
-
-const CATEGORY_STYLES = {
-  project:
-    "bg-emerald-500/10 text-emerald-600 border border-emerald-500/20 dark:text-emerald-400 font-mono",
-  security:
-    "bg-rose-500/10 text-rose-600 border border-rose-500/20 dark:text-rose-400 font-mono",
-  user: "bg-blue-500/10 text-blue-600 border border-blue-500/20 dark:text-blue-400 font-mono",
-  api: "bg-amber-500/10 text-amber-600 border border-amber-500/20 dark:text-amber-400 font-mono",
-};
-
-const CATEGORY_CHART_COLORS = {
-  project: "#10b981",
-  security: "#f43f5e",
-  user: "#3b82f6",
-  api: "#f59e0b",
-};
-
-const ALL_CATEGORIES = ["project", "security", "user", "api"];
-
-/* ══════════════════════════════════════════════════════════════════
-   UTILITY HELPERS
-   ══════════════════════════════════════════════════════════════════ */
-
-const groupLabel = (dateStr) => {
-  const d = new Date(dateStr);
-  if (isToday(d)) return "Today";
-  if (isYesterday(d)) return "Yesterday";
-  return format(d, "MMMM d, yyyy");
-};
-
-const groupByDate = (logs) => {
-  const map = new Map();
-  logs.forEach((log) => {
-    const label = groupLabel(log.createdAt);
-    if (!map.has(label)) map.set(label, []);
-    map.get(label).push(log);
-  });
-  return Array.from(map.entries());
-};
-
-const downloadJSON = (logs) => {
-  const blob = new Blob([JSON.stringify(logs, null, 2)], {
-    type: "application/json",
-  });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = url;
-  a.download = `audit-logs-${format(new Date(), "yyyy-MM-dd")}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
-};
-
-/* ══════════════════════════════════════════════════════════════════
-   SUB-COMPONENTS
-   ══════════════════════════════════════════════════════════════════ */
-
-const LoadingScreen = () => (
-  <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 font-mono text-xs">
-    <div className="w-6 h-6 border-2 border-black dark:border-white border-t-transparent animate-spin rounded-full" />
-    <span className="text-neutral-500">QUERYING IMMUTABLE AUDIT LEDGER...</span>
-  </div>
-);
-
-const ChartTooltip = ({ active, payload }) => {
-  if (!active || !payload?.length) return null;
-  return (
-    <div className="bg-white dark:bg-[#15161b] border border-neutral-200 dark:border-[#2a2b33] rounded-lg px-3 py-2 shadow-sm text-xs font-mono">
-      <p className="font-semibold text-neutral-900 dark:text-white">
-        {payload[0].payload.name}
-      </p>
-      <p className="text-neutral-500 mt-0.5">
-        {payload[0].value} event{payload[0].value !== 1 ? "s" : ""}
-      </p>
-    </div>
-  );
-};
-
-const EventIcon = ({ action, size = "md" }) => {
-  const meta = EVENT_META[action];
-  const Icon = meta?.icon ?? Activity;
-  const s = size === "sm" ? "h-6 w-6" : "h-8 w-8";
-  const ic = size === "sm" ? "h-3 w-3" : "h-3.5 w-3.5";
-  return (
-    <div
-      className={`${s} rounded-lg border flex items-center justify-center shrink-0`}
-      style={{
-        backgroundColor: meta ? `${meta.color}14` : undefined,
-        borderColor: meta ? `${meta.color}28` : undefined,
-      }}
-    >
-      <Icon className={ic} style={{ color: meta?.color ?? "currentColor" }} />
-    </div>
-  );
-};
-
-const CategoryBadge = ({ category, className = "" }) => (
-  <Badge
-    variant="outline"
-    className={`text-[9px] px-1.5 py-0 uppercase font-semibold tracking-wider ${CATEGORY_STYLES[category] ?? ""} ${className}`}
-  >
-    {category}
-  </Badge>
-);
-
-const DateDivider = ({ label }) => (
-  <div className="flex items-center gap-3 px-5 py-2 bg-neutral-50 dark:bg-[#14151a] border-y border-neutral-200 dark:border-[#222329] sticky top-0 z-10 font-mono">
-    <Calendar className="h-3 w-3 text-neutral-400 shrink-0" />
-    <span className="text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
-      {label}
-    </span>
-  </div>
-);
-
-const LogRow = ({ log, onClick }) => (
-  <_motion.div
-    layout
-    initial={{ opacity: 0, y: 4 }}
-    animate={{ opacity: 1, y: 0 }}
-    exit={{ opacity: 0 }}
-    transition={{ duration: 0.15 }}
-    onClick={() => onClick(log)}
-    className="flex items-start gap-3.5 px-5 py-3 cursor-pointer hover:bg-neutral-50 dark:hover:bg-[#14151a] transition-colors group border-b border-neutral-100 dark:border-[#1e2026] last:border-0"
-  >
-    <EventIcon action={log.action} />
-
-    <div className="flex-1 min-w-0 space-y-1">
-      <div className="flex items-center justify-between gap-2">
-        <div className="flex items-center gap-2 min-w-0">
-          <span className="text-xs font-mono font-semibold text-neutral-900 dark:text-white truncate">
-            {log.action.replace(/_/g, " ")}
-          </span>
-          <CategoryBadge category={log.category} />
-        </div>
-        <div className="flex items-center gap-1 shrink-0 text-[10px] font-mono text-neutral-400">
-          <Clock className="h-2.5 w-2.5" />
-          <span>
-            {formatDistanceToNow(new Date(log.createdAt), { addSuffix: true })}
-          </span>
-        </div>
-      </div>
-
-      <p className="text-xs text-neutral-600 dark:text-neutral-400 truncate leading-snug">
-        {log.description}
-      </p>
-
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-0.5 text-[10px] text-neutral-400 font-mono">
-        <span className="flex items-center gap-1">
-          <MapPin className="h-2.5 w-2.5" />
-          {log.metadata?.ip ?? "Unknown"}
-        </span>
-        <span className="flex items-center gap-1">
-          <Clock className="h-2.5 w-2.5" />
-          {format(new Date(log.createdAt), "HH:mm:ss")}
-        </span>
-        {log.metadata?.details?.deviceInfo && (
-          <span className="hidden md:flex items-center gap-1">
-            <Monitor className="h-2.5 w-2.5" />
-            {log.metadata.details.deviceInfo.os} /{" "}
-            {log.metadata.details.deviceInfo.browser}
-          </span>
-        )}
-        <span className="ml-auto text-neutral-400 group-hover:text-black dark:group-hover:text-white transition-colors flex items-center gap-1">
-          <Eye className="h-2.5 w-2.5" />
-          <span className="hidden sm:inline">INSPECT →</span>
-        </span>
-      </div>
-    </div>
-  </_motion.div>
-);
-
-const EmptyState = ({ hasFilter, onClear }) => (
-  <div className="flex flex-col items-center justify-center py-16 px-4 text-center font-mono">
-    <div className="h-10 w-10 rounded-lg bg-neutral-100 dark:bg-[#181920] border border-neutral-200 dark:border-[#2a2b33] flex items-center justify-center mb-3">
-      {hasFilter ? (
-        <Search className="h-4 w-4 text-neutral-400" />
-      ) : (
-        <Activity className="h-4 w-4 text-neutral-400" />
-      )}
-    </div>
-    <p className="text-xs font-semibold text-neutral-900 dark:text-white mb-1">
-      {hasFilter ? "No matching audit records" : "No audit events recorded"}
-    </p>
-    <p className="text-[11px] text-neutral-500 mb-4 max-w-xs leading-relaxed">
-      {hasFilter
-        ? "Try adjusting query parameters or category selection filters."
-        : "Audit events will appear here as activity occurs in your projects."}
-    </p>
-    {hasFilter && (
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-8 text-xs font-mono rounded"
-        onClick={onClear}
-      >
-        <X className="h-3 w-3 mr-1.5" />
-        Reset Filters
-      </Button>
-    )}
-  </div>
-);
-
-const SectionLabel = ({ children }) => (
-  <p className="text-[9px] font-mono font-bold uppercase tracking-widest text-neutral-400 mb-2">
-    {children}
-  </p>
-);
-
-const MetaRow = ({ label, value, mono = false, copyable = false }) => {
-  const [copied, setCopied] = useState(false);
-
-  const copy = () => {
-    navigator.clipboard.writeText(String(value));
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1500);
-  };
-
-  return (
-    <div className="space-y-0.5 font-mono text-xs">
-      <p className="text-[9px] uppercase tracking-wider text-neutral-400">
-        {label}
-      </p>
-      <div className="flex items-center gap-1.5 group/copy">
-        <p
-          className={`text-neutral-900 dark:text-white break-all leading-snug ${mono ? "font-mono text-[11px]" : "font-sans text-xs"}`}
-        >
-          {value ?? <span className="text-neutral-400 italic">—</span>}
-        </p>
-        {copyable && value && (
-          <button
-            onClick={copy}
-            className="opacity-0 group-hover/copy:opacity-100 transition-opacity ml-1 text-neutral-400 hover:text-black dark:hover:text-white cursor-pointer"
-          >
-            {copied ? (
-              <CheckCircle2 className="h-3 w-3 text-emerald-500" />
-            ) : (
-              <Hash className="h-3 w-3" />
-            )}
-          </button>
-        )}
-      </div>
-    </div>
-  );
-};
-
-const LogDetailDialog = ({ log, onClose }) => {
-  const [showRaw, setShowRaw] = useState(false);
-
-  if (!log) return null;
-
-  const device = log.metadata?.details?.deviceInfo;
-  const rawPayload = JSON.stringify(log.metadata?.details ?? {}, null, 2);
-
-  return (
-    <Dialog open={!!log} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent className="w-[92vw]! max-w-3xl! max-h-[85vh]! p-0 overflow-hidden rounded-xl border border-neutral-200 dark:border-[#222329] bg-white dark:bg-[#121316] shadow-xl">
-        <div className="flex items-center justify-between px-6 py-3 border-b border-neutral-200 dark:border-[#222329] bg-neutral-50/80 dark:bg-[#15161b]">
-          <div className="flex items-center gap-3">
-            <EventIcon action={log.action} size="sm" />
-            <div>
-              <DialogTitle className="text-xs font-mono font-bold tracking-tight text-neutral-900 dark:text-white">
-                {log.action.replace(/_/g, " ")}
-              </DialogTitle>
-              <div className="flex items-center gap-2 mt-0.5">
-                <CategoryBadge category={log.category} />
-                <span className="text-[10px] text-neutral-400 font-mono">
-                  ID: {log._id}
-                </span>
-              </div>
-            </div>
-          </div>
-
-          <Button
-            variant="outline"
-            size="sm"
-            className="h-7 text-xs font-mono gap-1.5 border-neutral-200 dark:border-[#2a2b33]"
-            onClick={() => setShowRaw((v) => !v)}
-          >
-            {showRaw ? (
-              <EyeOff className="h-3.5 w-3.5" />
-            ) : (
-              <Eye className="h-3.5 w-3.5" />
-            )}
-            {showRaw ? "FORMATTED" : "RAW JSON"}
-          </Button>
-        </div>
-
-        <div className="overflow-y-auto max-h-[calc(85vh-70px)]">
-          {showRaw ? (
-            <div className="p-5 font-mono">
-              <div className="rounded-lg border border-neutral-800 bg-[#07080a] overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 text-[10px] text-neutral-400">
-                  <span>PAYLOAD_RAW // SYNTAX_JSON</span>
-                  <button
-                    onClick={() => {
-                      navigator.clipboard.writeText(rawPayload);
-                      toast.success("JSON copied to clipboard");
-                    }}
-                    className="text-emerald-400 hover:underline cursor-pointer"
-                  >
-                    COPY ALL
-                  </button>
-                </div>
-                <pre className="p-4 text-[11px] font-mono leading-relaxed text-emerald-400 overflow-auto max-h-[50vh] whitespace-pre-wrap">
-                  {rawPayload}
-                </pre>
-              </div>
-            </div>
-          ) : (
-            <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-neutral-200 dark:divide-[#222329]">
-              <div className="p-6 space-y-5">
-                <div>
-                  <SectionLabel>EVENT DESCRIPTION</SectionLabel>
-                  <p className="text-xs text-neutral-800 dark:text-neutral-200 leading-relaxed font-mono">
-                    {log.description}
-                  </p>
-                </div>
-
-                <div>
-                  <SectionLabel>TEMPORAL COORDINATES</SectionLabel>
-                  <div className="space-y-3">
-                    <MetaRow
-                      label="Timestamp"
-                      value={format(
-                        new Date(log.createdAt),
-                        "yyyy-MM-dd HH:mm:ss 'UTC'",
-                      )}
-                      mono
-                    />
-                    <MetaRow
-                      label="Relative Velocity"
-                      value={formatDistanceToNow(new Date(log.createdAt), {
-                        addSuffix: true,
-                      })}
-                      mono
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <SectionLabel>NETWORK INGRESS</SectionLabel>
-                  <div className="space-y-3">
-                    <MetaRow
-                      label="IP Address"
-                      value={log.metadata?.ip ?? "Unknown"}
-                      mono
-                      copyable
-                    />
-                    <MetaRow
-                      label="Project ID"
-                      value={log.projectId ?? "SYSTEM_GLOBAL"}
-                      mono
-                      copyable
-                    />
-                    <MetaRow
-                      label="Subject / Developer ID"
-                      value={log.developerId ?? "ROOT"}
-                      mono
-                      copyable
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <div className="p-6 space-y-5">
-                {device ? (
-                  <div>
-                    <SectionLabel>DEVICE FINGERPRINT</SectionLabel>
-                    <div className="space-y-3">
-                      <MetaRow label="Platform OS" value={device.os} mono />
-                      <MetaRow
-                        label="Client Browser"
-                        value={device.browser}
-                        mono
-                      />
-                      <MetaRow
-                        label="Raw User-Agent"
-                        value={device.ua}
-                        mono
-                        copyable
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <SectionLabel>DEVICE FINGERPRINT</SectionLabel>
-                    <p className="text-[11px] text-neutral-400 font-mono italic">
-                      No device information recorded.
-                    </p>
-                  </div>
-                )}
-
-                <div>
-                  <SectionLabel>RECORD INTEGRITY</SectionLabel>
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-neutral-50 dark:bg-[#15161b] border border-neutral-200 dark:border-[#222329] font-mono text-[11px] text-neutral-600 dark:text-neutral-400">
-                    <Fingerprint className="h-4 w-4 text-emerald-500 shrink-0" />
-                    <span>Verified audit log entry.</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-};
-
-/* ── Filter dropdown ── */
-const FilterDropdown = ({ activeCategories, onChange }) => (
-  <DropdownMenu>
-    <DropdownMenuTrigger asChild>
-      <Button
-        variant="outline"
-        size="sm"
-        className="h-9 gap-1.5 text-xs font-mono border-border bg-card hover:bg-accent text-foreground"
-      >
-        <SlidersHorizontal className="h-3.5 w-3.5" />
-        <span>FILTER</span>
-        {activeCategories.length < ALL_CATEGORIES.length && (
-          <span className="ml-1 h-4 px-1 rounded bg-primary text-primary-foreground text-[9px] font-bold">
-            {activeCategories.length}
-          </span>
-        )}
-        <ChevronDown className="h-3 w-3 text-muted-foreground ml-0.5" />
-      </Button>
-    </DropdownMenuTrigger>
-    <DropdownMenuContent
-      align="end"
-      className="w-44 font-mono text-xs border-border bg-popover text-popover-foreground"
-    >
-      <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-        CATEGORIES
-      </DropdownMenuLabel>
-      <DropdownMenuSeparator />
-      {ALL_CATEGORIES.map((cat) => (
-        <DropdownMenuCheckboxItem
-          key={cat}
-          checked={activeCategories.includes(cat)}
-          onCheckedChange={(checked) =>
-            onChange(
-              checked
-                ? [...activeCategories, cat]
-                : activeCategories.filter((c) => c !== cat),
-            )
-          }
-          className="text-xs capitalize font-mono"
-        >
-          <span
-            className="mr-2 h-2 w-2 rounded-full inline-block"
-            style={{ backgroundColor: CATEGORY_CHART_COLORS[cat] }}
-          />
-          {cat}
-        </DropdownMenuCheckboxItem>
-      ))}
-      <DropdownMenuSeparator />
-      <DropdownMenuCheckboxItem
-        checked={activeCategories.length === ALL_CATEGORIES.length}
-        onCheckedChange={(checked) => onChange(checked ? ALL_CATEGORIES : [])}
-        className="text-xs font-mono"
-      >
-        ALL CATEGORIES
-      </DropdownMenuCheckboxItem>
-    </DropdownMenuContent>
-  </DropdownMenu>
-);
-
-/* ══════════════════════════════════════════════════════════════════
-   MAIN COMPONENT
-   ══════════════════════════════════════════════════════════════════ */
+  AuditLogsSkeleton,
+  DateDivider,
+  EmptyState,
+  LogRow,
+} from "@/components/audit/AuditLogParts";
+import LogDetailDialog from "@/components/audit/LogDetailDialog";
 
 const AuditLogs = () => {
-  const [logs, setLogs] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [selectedLog, setSelectedLog] = useState(null);
-  const [activeCategories, setActiveCategories] = useState(ALL_CATEGORIES);
-  const navigate = useNavigate();
+  const {
+    data: rawLogs,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useGlobalAuditLogs();
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const res = await getGlobalLogs();
-        if (res.success) setLogs(res.data);
-      } catch {
-        toast.error("Failed to fetch activity logs");
-      } finally {
-        setLoading(false);
+  const logs = useMemo(
+    () => (Array.isArray(rawLogs) ? rawLogs : []),
+    [rawLogs],
+  );
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("all");
+  const [selectedIp, setSelectedIp] = useState("");
+  const [selectedLog, setSelectedLog] = useState(null);
+
+  const stats = useMemo(() => {
+    const categoryCounts = new Map();
+    const ipCounts = new Map();
+
+    for (const log of logs) {
+      const cat = log.category || "project";
+      categoryCounts.set(cat, (categoryCounts.get(cat) || 0) + 1);
+
+      const ip = normalizeIp(log.metadata?.ip);
+      if (ip) {
+        ipCounts.set(ip, (ipCounts.get(ip) || 0) + 1);
       }
-    })();
-  }, []);
+    }
+
+    const categories = ALL_CATEGORIES.map((cat) => ({
+      id: cat,
+      label: CATEGORY_LABELS[cat] || cat,
+      count: categoryCounts.get(cat) || 0,
+      color: CATEGORY_CHART_COLORS[cat],
+    })).filter((c) => c.count > 0);
+
+    const topIps = Array.from(ipCounts.entries())
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5);
+
+    return {
+      total: logs.length,
+      securityCount: categoryCounts.get("security") || 0,
+      uniqueIps: ipCounts.size,
+      categoryCounts,
+      categories,
+      topIps,
+    };
+  }, [logs]);
 
   const filteredLogs = useMemo(() => {
-    const q = searchQuery.toLowerCase();
+    const q = searchQuery.trim().toLowerCase();
     return logs.filter((log) => {
-      const matchesSearch =
-        !q ||
-        log.description.toLowerCase().includes(q) ||
-        log.action.toLowerCase().includes(q) ||
-        log.metadata?.ip?.includes(q);
-      const matchesCategory = activeCategories.includes(log.category);
-      return matchesSearch && matchesCategory;
+      if (selectedCategory !== "all" && log.category !== selectedCategory) {
+        return false;
+      }
+      const logIp = normalizeIp(log.metadata?.ip);
+      if (selectedIp && logIp !== selectedIp) {
+        return false;
+      }
+      if (!q) return true;
+      const haystack = [
+        log.action,
+        log.description,
+        log.category,
+        log.actor?.name,
+        log.actor?.type,
+        logIp,
+        log.projectId,
+        log._id,
+      ]
+        .filter(Boolean)
+        .join(" ")
+        .toLowerCase();
+      return haystack.includes(q);
     });
-  }, [logs, searchQuery, activeCategories]);
+  }, [logs, searchQuery, selectedCategory, selectedIp]);
 
   const groupedLogs = useMemo(() => groupByDate(filteredLogs), [filteredLogs]);
 
-  const stats = useMemo(
-    () => ({
-      total: logs.length,
-      security: logs.filter((l) => l.category === "security").length,
-      uniqueIps: new Set(logs.map((l) => l.metadata?.ip).filter(Boolean)).size,
-      byCategory: ALL_CATEGORIES.map((cat) => ({
-        name: cat.charAt(0).toUpperCase() + cat.slice(1),
-        value: logs.filter((l) => l.category === cat).length,
-        color: CATEGORY_CHART_COLORS[cat],
-      })).filter((c) => c.value > 0),
-    }),
-    [logs],
-  );
-
   const clearFilters = useCallback(() => {
     setSearchQuery("");
-    setActiveCategories(ALL_CATEGORIES);
+    setSelectedCategory("all");
+    setSelectedIp("");
   }, []);
 
   const hasActiveFilter =
-    searchQuery.length > 0 || activeCategories.length < ALL_CATEGORIES.length;
+    searchQuery.trim().length > 0 ||
+    selectedCategory !== "all" ||
+    selectedIp.length > 0;
 
-  if (loading) return <LoadingScreen />;
+  if (isLoading) {
+    return <AuditLogsSkeleton />;
+  }
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
-      {/* Precision Engineering Matrix Background */}
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-200/50 dark:to-black/60" />
-      </div>
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Engineering Eyebrow */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
-          <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
+    <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Top Breadcrumb Bar */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <nav
+            aria-label="Breadcrumb"
+            className="flex items-center gap-2 text-xs text-muted-foreground"
+          >
             <Link
               to="/dashboard"
-              className="hover:text-foreground inline-flex items-center gap-1.5"
+              className="hover:text-foreground inline-flex items-center gap-1.5 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <ChevronLeft className="h-3.5 w-3.5" />
-              <span>DASHBOARD</span>
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span>Dashboard</span>
             </Link>
-            <TechSeparator />
-            <span>GLOBAL AUDIT &amp; COMPLIANCE LEDGER</span>
+            <span className="text-border" aria-hidden="true">
+              /
+            </span>
+            <span className="font-medium text-foreground">Audit Logs</span>
+          </nav>
+
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => refetch()}
+            disabled={isFetching}
+            className="h-8 px-2.5 text-xs text-muted-foreground hover:text-foreground cursor-pointer"
+          >
+            <RefreshCw
+              className={`h-3.5 w-3.5 mr-1.5 ${isFetching ? "animate-spin" : ""}`}
+            />
+            <span>{isFetching ? "Refreshing…" : "Refresh"}</span>
+          </Button>
+        </div>
+
+        {/* Page Header & Exports */}
+        <header className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-6 border-b border-border">
+          <div className="space-y-1">
+            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
+              Audit Logs
+            </h1>
+            <p className="text-xs sm:text-sm text-muted-foreground max-w-2xl">
+              Review security actions, project changes, API key events, and
+              session activity across your developer workspace.
+            </p>
           </div>
-          <div className="inline-flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-              <span>RFC-6962 IMMUTABLE TRAIL</span>
-            </div>
+
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
             <Button
+              type="button"
               variant="outline"
               size="sm"
-              className="h-7 text-xs font-mono border-border bg-card hover:bg-accent text-foreground gap-1.5"
+              disabled={filteredLogs.length === 0}
+              onClick={() => {
+                downloadCSV(filteredLogs);
+                toast.success(
+                  `Exported ${filteredLogs.length} audit log${filteredLogs.length === 1 ? "" : "s"} as CSV`,
+                );
+              }}
+              className="h-9 px-3.5 text-xs font-medium border-border bg-card hover:bg-accent cursor-pointer gap-1.5"
+            >
+              <Download className="h-3.5 w-3.5" />
+              <span>Export CSV</span>
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              disabled={filteredLogs.length === 0}
               onClick={() => {
                 downloadJSON(filteredLogs);
-                toast.success("Audit ledger exported as JSON");
+                toast.success(
+                  `Exported ${filteredLogs.length} audit log${filteredLogs.length === 1 ? "" : "s"} as JSON`,
+                );
               }}
+              className="h-9 px-3.5 text-xs font-medium border-border bg-card hover:bg-accent cursor-pointer gap-1.5"
             >
-              <Download className="h-3 w-3" />
-              <span>EXPORT JSON</span>
+              <Download className="h-3.5 w-3.5" />
+              <span>Export JSON</span>
             </Button>
           </div>
-        </div>
+        </header>
 
-        {/* Page Title */}
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-            Audit Logs
-          </h1>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            Event ledger tracking security, administrative, and authentication
-            activity across your projects.
-          </p>
-        </div>
-
-        {/* 4 Precision Metric Tiles */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              01 // TOTAL EVENTS
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono text-foreground">
-                {stats.total}
-              </span>
-              <span className="text-[10px] font-mono text-muted-foreground/80">
-                ({filteredLogs.length} VISIBLE)
-              </span>
+        {/* Error Recovery */}
+        {isError ? (
+          <div className="rounded-xl border border-destructive/30 bg-card p-8 text-center space-y-3 shadow-xs">
+            <div className="h-10 w-10 rounded-lg bg-destructive/10 text-destructive dark:text-rose-400 flex items-center justify-center mx-auto">
+              <AlertTriangle className="h-5 w-5" />
             </div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              02 // SECURITY ALERTS
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400">
-                {stats.security}
-              </span>
-              <span className="text-[10px] font-mono text-muted-foreground/80">
-                FLAGGED
-              </span>
+            <div className="space-y-1">
+              <h2 className="text-base font-semibold text-foreground">
+                Unable to load audit logs
+              </h2>
+              <p className="text-xs sm:text-sm text-muted-foreground max-w-md mx-auto">
+                There was an error fetching your recent workspace events.
+              </p>
             </div>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => refetch()}
+              className="h-8 text-xs font-medium cursor-pointer"
+            >
+              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
+              Try again
+            </Button>
           </div>
-
-          <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              03 // UNIQUE INGRESS IPS
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-2xl font-bold font-mono text-foreground">
-                {stats.uniqueIps}
-              </span>
-              <span className="text-[10px] font-mono text-muted-foreground/80">
-                ORIGINS
-              </span>
-            </div>
-          </div>
-
-          <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              04 // RECORDED EVENTS
-            </span>
-            <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-foreground">
-                {logs.length}
-              </span>
-              <span className="text-[10px] font-mono text-muted-foreground">
-                LOADED
-              </span>
-            </div>
-          </div>
-        </div>
-
-        {/* Main Split Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* Left Column: Category Distribution & Origin Analytics */}
-          <div className="lg:col-span-4 space-y-6">
-            <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-foreground">
-                  EVENT DISTRIBUTION
-                </span>
-                <span className="text-muted-foreground text-[10px]">
-                  CATEGORY SHARE
-                </span>
-              </div>
-              <div className="p-5">
-                {stats.byCategory.length > 0 ? (
-                  <div className="h-32">
-                    <ResponsiveContainer width="100%" height="100%">
-                      <BarChart
-                        data={stats.byCategory}
-                        layout="vertical"
-                        margin={{ left: -24, right: 8, top: 4, bottom: 4 }}
-                      >
-                        <XAxis type="number" hide />
-                        <YAxis
-                          dataKey="name"
-                          type="category"
-                          axisLine={false}
-                          tickLine={false}
-                          tick={{
-                            fontSize: 10,
-                            fontFamily: "monospace",
-                            fill: "currentColor",
-                          }}
-                          width={68}
-                        />
-                        <RechartsTooltip
-                          cursor={{ fill: "rgba(0,0,0,0.05)" }}
-                          content={<ChartTooltip />}
-                        />
-                        <Bar dataKey="value" radius={[0, 4, 4, 0]} barSize={12}>
-                          {stats.byCategory.map((entry, i) => (
-                            <Cell key={i} fill={entry.color} />
-                          ))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+            {/* Primary Column: Searchable Audit Stream */}
+            <section
+              aria-label="Audit activity stream"
+              className="lg:col-span-8 rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden"
+            >
+              {/* Stream Header & Controls */}
+              <div className="p-4 sm:p-5 border-b border-border bg-muted/40 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div className="flex items-center gap-2.5">
+                    <Activity className="h-4 w-4 text-muted-foreground" />
+                    <h2 className="text-sm font-semibold text-foreground">
+                      Event Stream
+                    </h2>
+                    <span className="px-2 py-0.5 rounded-full text-xs font-mono bg-background border border-border text-muted-foreground tabular-nums">
+                      {filteredLogs.length}
+                      {hasActiveFilter ? ` of ${logs.length}` : ""}
+                    </span>
                   </div>
-                ) : (
-                  <div className="h-32 flex items-center justify-center font-mono text-xs text-muted-foreground">
-                    NO CATEGORY DATA
-                  </div>
-                )}
-              </div>
-            </div>
 
-            {/* Top Origins IP Box */}
-            {stats.uniqueIps > 0 && (
-              <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-                <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                  <span className="font-bold text-foreground">
-                    TOP ORIGIN IPS
-                  </span>
-                  <span className="text-muted-foreground text-[10px]">
-                    GEO_IP
-                  </span>
+                  {hasActiveFilter && (
+                    <button
+                      type="button"
+                      onClick={clearFilters}
+                      className="inline-flex items-center gap-1 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors self-start sm:self-auto cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                      <span>Clear all filters</span>
+                    </button>
+                  )}
                 </div>
-                <div className="p-5 space-y-2.5 font-mono text-xs">
-                  {Array.from(
-                    logs.reduce((acc, l) => {
-                      const ip = l.metadata?.ip ?? "Unknown";
-                      acc.set(ip, (acc.get(ip) ?? 0) + 1);
-                      return acc;
-                    }, new Map()),
-                  )
-                    .sort((a, b) => b[1] - a[1])
-                    .slice(0, 5)
-                    .map(([ip, count]) => (
-                      <div
-                        key={ip}
-                        className="flex items-center justify-between gap-3 text-xs"
-                      >
-                        <span className="text-foreground truncate">{ip}</span>
-                        <div className="flex items-center gap-2 shrink-0">
-                          <div className="h-1 w-16 bg-muted rounded-full overflow-hidden">
-                            <div
-                              className="h-full bg-primary rounded-full"
-                              style={{
-                                width: `${(count / logs.length) * 100}%`,
-                              }}
-                            />
-                          </div>
-                          <span className="text-muted-foreground text-[10px] w-4 text-right">
-                            {count}
-                          </span>
-                        </div>
-                      </div>
-                    ))}
-                </div>
-              </div>
-            )}
-          </div>
 
-          {/* Right Column: Activity Stream */}
-          <div className="lg:col-span-8 space-y-4">
-            {/* Search and Filter Command Bar */}
-            <div className="flex items-center gap-2">
-              <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
-                <Input
-                  placeholder="Filter events by description, action, or IP..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-9 h-9 text-xs font-mono bg-background border-input rounded-md focus:border-ring text-foreground"
-                />
-                {searchQuery && (
-                  <button
-                    onClick={() => setSearchQuery("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground"
-                  >
-                    <X className="h-3.5 w-3.5" />
-                  </button>
-                )}
-              </div>
-              <FilterDropdown
-                activeCategories={activeCategories}
-                onChange={setActiveCategories}
-              />
-            </div>
-
-            {/* Stream Shell */}
-            <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <div className="flex items-center gap-2">
-                  <Activity className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="font-bold text-foreground">
-                    CHRONOLOGICAL ACTIVITY STREAM
-                  </span>
-                </div>
-                <span className="text-muted-foreground text-[11px]">
-                  {filteredLogs.length} RECORD
-                  {filteredLogs.length !== 1 ? "S" : ""}
-                </span>
-              </div>
-
-              <div className="divide-y divide-border max-h-160 overflow-y-auto">
-                {filteredLogs.length === 0 ? (
-                  <EmptyState
-                    hasFilter={hasActiveFilter}
-                    onClear={clearFilters}
+                {/* Search Input */}
+                <div className="relative">
+                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-muted-foreground" />
+                  <Input
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Search events by action, description, actor, IP, or project ID…"
+                    aria-label="Search audit events"
+                    className="pl-9 pr-8 h-9 text-xs bg-background border-input text-foreground"
                   />
-                ) : (
-                  <AnimatePresence mode="popLayout">
-                    {groupedLogs.map(([label, group]) => (
-                      <React.Fragment key={label}>
-                        <DateDivider label={label} />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => setSearchQuery("")}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground cursor-pointer"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
+
+                {/* Quick Category Tabs + Active IP Filter Chip */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCategory("all")}
+                    className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                      selectedCategory === "all"
+                        ? "bg-primary text-primary-foreground"
+                        : "bg-background border border-border text-muted-foreground hover:text-foreground"
+                    }`}
+                  >
+                    All ({logs.length})
+                  </button>
+
+                  {ALL_CATEGORIES.map((cat) => {
+                    const count = stats.categoryCounts.get(cat) || 0;
+                    if (count === 0 && selectedCategory !== cat) return null;
+                    const active = selectedCategory === cat;
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() =>
+                          setSelectedCategory((prev) =>
+                            prev === cat ? "all" : cat,
+                          )
+                        }
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-medium transition-colors cursor-pointer ${
+                          active
+                            ? "bg-primary text-primary-foreground"
+                            : "bg-background border border-border text-muted-foreground hover:text-foreground"
+                        }`}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full shrink-0"
+                          style={{
+                            backgroundColor: active
+                              ? "currentColor"
+                              : CATEGORY_CHART_COLORS[cat],
+                          }}
+                        />
+                        <span>{CATEGORY_LABELS[cat]}</span>
+                        <span className="font-mono text-[11px] opacity-80 tabular-nums">
+                          {count}
+                        </span>
+                      </button>
+                    );
+                  })}
+
+                  {selectedIp && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIp("")}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-muted border border-border text-foreground hover:bg-accent cursor-pointer ml-auto"
+                    >
+                      <Globe className="h-3 w-3 text-muted-foreground" />
+                      <span>IP: {selectedIp}</span>
+                      <X className="h-3 w-3 text-muted-foreground" />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Feed Rows */}
+              {filteredLogs.length === 0 ? (
+                <EmptyState
+                  hasFilter={hasActiveFilter}
+                  onClear={clearFilters}
+                />
+              ) : (
+                <div className="divide-y divide-border">
+                  {groupedLogs.map(([label, group]) => (
+                    <div key={label}>
+                      <DateDivider label={label} count={group.length} />
+                      <ul className="divide-y divide-border">
                         {group.map((log) => (
                           <LogRow
                             key={log._id}
@@ -916,14 +379,191 @@ const AuditLogs = () => {
                             onClick={setSelectedLog}
                           />
                         ))}
-                      </React.Fragment>
-                    ))}
-                  </AnimatePresence>
-                )}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            {/* Right Sidebar: Workspace Summary & Quick Filters */}
+            <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
+              {/* Summary & Category Breakdown Card */}
+              <div className="rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden">
+                <div className="grid grid-cols-3 divide-x divide-border border-b border-border bg-muted/35 text-center">
+                  <div className="p-3.5">
+                    <div className="text-lg font-bold font-mono text-foreground tabular-nums">
+                      {stats.total}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                      Events
+                    </div>
+                  </div>
+                  <div className="p-3.5">
+                    <div className="text-lg font-bold font-mono text-rose-600 dark:text-rose-400 tabular-nums">
+                      {stats.securityCount}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                      Security
+                    </div>
+                  </div>
+                  <div className="p-3.5">
+                    <div className="text-lg font-bold font-mono text-foreground tabular-nums">
+                      {stats.uniqueIps}
+                    </div>
+                    <div className="text-[11px] text-muted-foreground mt-0.5">
+                      Unique IPs
+                    </div>
+                  </div>
+                </div>
+
+                <div className="p-5 space-y-4">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-foreground">
+                      Category Breakdown
+                    </span>
+                    <span className="text-muted-foreground">
+                      Click to filter
+                    </span>
+                  </div>
+
+                  {stats.categories.length > 0 ? (
+                    <>
+                      {/* Proportional stacked bar */}
+                      <div
+                        className="h-2 w-full rounded-full overflow-hidden flex bg-muted"
+                        aria-hidden="true"
+                      >
+                        {stats.categories.map((cat) => (
+                          <div
+                            key={cat.id}
+                            style={{
+                              width: `${(cat.count / stats.total) * 100}%`,
+                              backgroundColor: cat.color,
+                            }}
+                          />
+                        ))}
+                      </div>
+
+                      <div className="space-y-1.5">
+                        {stats.categories.map((cat) => {
+                          const pct = Math.round(
+                            (cat.count / stats.total) * 100,
+                          );
+                          const active = selectedCategory === cat.id;
+                          return (
+                            <button
+                              key={cat.id}
+                              type="button"
+                              onClick={() =>
+                                setSelectedCategory((prev) =>
+                                  prev === cat.id ? "all" : cat.id,
+                                )
+                              }
+                              className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                                active
+                                  ? "bg-muted text-foreground font-semibold"
+                                  : "hover:bg-muted/50 text-muted-foreground hover:text-foreground"
+                              }`}
+                            >
+                              <span className="flex items-center gap-2">
+                                <span
+                                  className="h-2 w-2 rounded-full shrink-0"
+                                  style={{ backgroundColor: cat.color }}
+                                />
+                                <span className="text-foreground font-medium">
+                                  {cat.label}
+                                </span>
+                              </span>
+                              <span className="font-mono tabular-nums text-muted-foreground">
+                                {cat.count} ({pct}%)
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  ) : (
+                    <p className="text-xs text-muted-foreground">
+                      No category breakdown available yet.
+                    </p>
+                  )}
+                </div>
               </div>
-            </div>
+
+              {/* Top Source IP Addresses (Click to Filter) */}
+              {stats.topIps.length > 0 && (
+                <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-3">
+                  <div className="flex items-center justify-between text-xs">
+                    <span className="font-semibold text-foreground flex items-center gap-2">
+                      <Globe className="h-3.5 w-3.5 text-muted-foreground" />
+                      <span>Top IP Addresses</span>
+                    </span>
+                    <span className="text-muted-foreground">
+                      Click to filter
+                    </span>
+                  </div>
+
+                  <div className="space-y-1.5">
+                    {stats.topIps.map(([ip, count]) => {
+                      const active = selectedIp === ip;
+                      return (
+                        <button
+                          key={ip}
+                          type="button"
+                          onClick={() =>
+                            setSelectedIp((prev) => (prev === ip ? "" : ip))
+                          }
+                          className={`w-full flex items-center justify-between gap-3 px-2.5 py-1.5 rounded-md text-xs transition-colors cursor-pointer ${
+                            active
+                              ? "bg-muted text-foreground font-semibold"
+                              : "hover:bg-muted/50"
+                          }`}
+                        >
+                          <span className="font-mono text-foreground truncate tabular-nums">
+                            {ip}
+                          </span>
+                          <div className="flex items-center gap-2.5 shrink-0">
+                            <div className="h-1.5 w-14 bg-muted rounded-full overflow-hidden">
+                              <div
+                                className="h-full bg-foreground/75 rounded-full"
+                                style={{
+                                  width: `${(count / stats.total) * 100}%`,
+                                }}
+                              />
+                            </div>
+                            <span className="font-mono text-[11px] text-muted-foreground w-5 text-right tabular-nums">
+                              {count}
+                            </span>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Cross-link to Sessions */}
+              <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-2.5">
+                <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                  <Shield className="h-4 w-4 text-emerald-500" />
+                  <span>Unfamiliar activity?</span>
+                </div>
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  Review your signed-in browsers and revoke unrecognized refresh
+                  tokens immediately.
+                </p>
+                <Link
+                  to="/settings/sessions"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline underline-offset-4"
+                >
+                  <span>Manage active sessions</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
+                </Link>
+              </div>
+            </aside>
           </div>
-        </div>
+        )}
       </div>
 
       <LogDetailDialog log={selectedLog} onClose={() => setSelectedLog(null)} />
