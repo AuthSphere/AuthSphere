@@ -73,6 +73,7 @@
 }
 
 :root {
+  color-scheme: light;
   /* Architectural 4px baseline corner radius */
   --radius: 0.25rem;
 
@@ -101,7 +102,7 @@
   /* Destructive & Feedback */
   --destructive: #e11d48;
   --destructive-foreground: #ffffff;
-  --success: #10b981;
+  --success: #047857;
   --success-foreground: #ffffff;
   --warning: #f59e0b;
   --warning-foreground: #ffffff;
@@ -132,6 +133,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   /* Obsidian Base Canvas */
   --background: #09090c;
   --foreground: #fafafa;
@@ -155,7 +157,7 @@
   --accent-foreground: #fafafa;
 
   /* Destructive & Feedback */
-  --destructive: #f43f5e;
+  --destructive: #be123c;
   --destructive-foreground: #ffffff;
   --success: #10b981;
   --success-foreground: #09090c;

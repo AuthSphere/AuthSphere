@@ -111,7 +111,7 @@ export const Register = () => {
           <header className="flex items-center justify-between w-full">
             <Link
               to="/"
-              className="flex items-center gap-2.5 group focus:outline-none"
+              className="flex items-center gap-2.5 group rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               aria-label="AuthSphere Home"
             >
               <div className="w-8 h-8 flex items-center justify-center shrink-0 transition-transform duration-200 group-hover:scale-105">
@@ -124,7 +124,7 @@ export const Register = () => {
 
             <Link
               to="/"
-              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors focus:outline-none rounded"
+              className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground font-medium transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <span className="transition-transform duration-150 group-hover:-translate-x-0.5">
                 ←
@@ -236,7 +236,7 @@ export const Register = () => {
                     autoComplete="username"
                     {...register("username")}
                     placeholder="Your developer handle"
-                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                   />
                 </div>
               </div>
@@ -264,7 +264,7 @@ export const Register = () => {
                     inputMode="email"
                     {...register("email")}
                     placeholder="you@example.com"
-                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                    className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                   />
                 </div>
               </div>
@@ -288,7 +288,7 @@ export const Register = () => {
                       autoComplete="new-password"
                       {...register("password")}
                       placeholder="Min 6 chars"
-                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                     />
                     <button
                       type="button"
@@ -329,7 +329,7 @@ export const Register = () => {
                       autoComplete="new-password"
                       {...register("confirmPassword")}
                       placeholder="Repeat password"
-                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors shadow-2xs"
+                      className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
                     />
                     <button
                       type="button"

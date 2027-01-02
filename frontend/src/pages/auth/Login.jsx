@@ -27,7 +27,6 @@ export const Login = () => {
   const { mutate, isPending } = useLogin();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
 
   const {
     register,
@@ -191,7 +190,7 @@ export const Login = () => {
                   inputMode="email"
                   {...register("email")}
                   placeholder="name@company.com"
-                  className="w-full h-10 px-3 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors"
+                  className="w-full h-10 px-3 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors"
                 />
 
                 {errors.email && (
@@ -227,7 +226,7 @@ export const Login = () => {
                   autoComplete="current-password"
                   {...register("password")}
                   placeholder="Enter your password"
-                  className="w-full h-10 px-3 bg-background text-foreground font-sans text-sm rounded-md border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors"
+                  className="w-full h-10 px-3 bg-background text-foreground font-sans text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors"
                 />
 
                 {errors.password && (
@@ -237,37 +236,14 @@ export const Login = () => {
                 )}
               </div>
 
-              {/* Remember Me & Forgot Password */}
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none group">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-0 focus:ring-offset-0 cursor-pointer accent-primary"
-                  />
-
-                  <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">
-                    Remember me
-                  </span>
-                </label>
-
-                <span
-                  className="text-xs text-muted-foreground/60 cursor-not-allowed select-none"
-                  title="Password recovery is currently disabled"
-                >
-                  Forgot password?
-                </span>
-              </div>
-
               {/* Submit */}
               <button
                 type="submit"
                 disabled={isPending}
                 id="auth-submit-btn"
-                className="mt-2 w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                className="mt-2 w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
-                <span>{isPending ? "Signing in..." : "Sign in"}</span>
+                <span>{isPending ? "Signing in…" : "Sign in"}</span>
                 <span className="text-sm font-mono leading-none">→</span>
               </button>
             </form>

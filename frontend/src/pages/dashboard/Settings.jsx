@@ -13,6 +13,17 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   User,
   Mail,
   Bell,
@@ -44,7 +55,7 @@ import {
 import TechSeparator from "@/components/common/TechSeparator";
 
 const Settings = () => {
-  const { user, setUser, logout } = useAuthStore();
+  const { user, setUser } = useAuthStore();
   const [loading, setLoading] = useState(false);
   const [settingsLoading, setSettingsLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("profile");
@@ -161,20 +172,13 @@ const Settings = () => {
   };
 
   const handleDeleteAccount = async () => {
-    if (
-      !window.confirm(
-        "CRITICAL WARNING: This will permanently delete your AuthSphere account and ALL associated projects. This action cannot be undone. Are you absolutely sure?",
-      )
-    ) {
-      return;
-    }
-
     try {
       setLoading(true);
       const res = await deleteAccount();
       if (res.success) {
         toast.success("Account deleted. We're sorry to see you go.");
-        logout();
+        localStorage.removeItem("auth-storage");
+        setUser(null);
         navigate("/");
       }
     } catch (error) {
@@ -675,15 +679,43 @@ const Settings = () => {
                     sessions, and permanently deletes your projects and users.
                   </p>
                 </div>
-                <Button
-                  variant="destructive"
-                  onClick={handleDeleteAccount}
-                  disabled={loading}
-                  className="h-9 px-4 text-xs font-mono shrink-0 cursor-pointer"
-                >
-                  <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                  {loading ? "DELETING..." : "DELETE ACCOUNT"}
-                </Button>
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="destructive"
+                      disabled={loading}
+                      className="h-9 px-4 text-xs font-mono shrink-0 cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5 mr-1.5" />
+                      {loading ? "DELETING…" : "DELETE ACCOUNT"}
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent className="border border-border bg-card text-card-foreground">
+                    <AlertDialogHeader>
+                      <AlertDialogTitle className="text-base font-bold text-destructive">
+                        Permanently Delete Account?
+                      </AlertDialogTitle>
+                      <AlertDialogDescription className="text-xs text-muted-foreground leading-relaxed">
+                        This will permanently delete your AuthSphere account,
+                        revoke all API keys, terminate active sessions, and
+                        remove all associated projects and users. This action
+                        cannot be undone.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel className="font-mono text-xs">
+                        CANCEL
+                      </AlertDialogCancel>
+                      <AlertDialogAction
+                        onClick={handleDeleteAccount}
+                        disabled={loading}
+                        className="font-mono text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                      >
+                        {loading ? "DELETING…" : "DELETE PERMANENTLY"}
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
               </div>
             </div>
           </div>

@@ -18,7 +18,7 @@ export const Home = () => {
 
       <Navbar />
 
-      <main className="w-full pt-16 relative z-10 isolate">
+      <main className="w-full relative z-10 isolate">
         <HeroSection />
 
         <BlueprintSection />

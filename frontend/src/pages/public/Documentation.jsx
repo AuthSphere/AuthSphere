@@ -156,7 +156,7 @@ const Documentation = () => {
           isOpen={isSidebarOpen}
         />
 
-        <main className="flex-1 px-4 sm:px-8 lg:px-12 py-8 min-w-0">
+        <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 min-w-0">
           <DocsProjectSelector
             user={user}
             projects={projects}
@@ -203,7 +203,7 @@ const Documentation = () => {
               </button>
             )}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

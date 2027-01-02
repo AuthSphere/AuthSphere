@@ -21,7 +21,7 @@ const MainLayout = ({ children, showNavAndFooter = true }) => {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col relative z-0 overflow-hidden bg-background font-sans">
+    <div className="min-h-screen flex flex-col relative z-0 overflow-x-clip bg-background font-sans">
       {isOffline && (
         <div className="fixed top-0 left-0 right-0 z-50 bg-destructive text-destructive-foreground py-1 text-center text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2">
           <WifiOff className="h-3 w-3" />
@@ -34,7 +34,7 @@ const MainLayout = ({ children, showNavAndFooter = true }) => {
 
       <div className="relative z-10 flex flex-col min-h-screen bg-transparent">
         {showNavAndFooter && <Navbar />}
-        <main className="flex-1 pb-20 md:pb-0">{children || <Outlet />}</main>
+        <main className="flex-1">{children || <Outlet />}</main>
         {showNavAndFooter && <Footer />}
       </div>
     </div>

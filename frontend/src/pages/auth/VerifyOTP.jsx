@@ -143,7 +143,7 @@ const VerifyOTP = () => {
               </span>
             </div>
             <span className="text-[10px] text-muted-foreground/80 font-mono">
-              SPEC: RFC-6238
+              EMAIL VERIFICATION
             </span>
           </div>
 

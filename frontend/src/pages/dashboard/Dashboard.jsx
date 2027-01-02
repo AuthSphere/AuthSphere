@@ -196,7 +196,7 @@ export function App() {
       <div className="min-h-screen bg-white dark:bg-[#09090c] flex flex-col items-center justify-center">
         <div className="w-8 h-8 border-2 border-neutral-300 dark:border-neutral-700 border-t-black dark:border-t-white rounded-full animate-spin mb-3" />
         <p className="font-mono text-xs text-neutral-500 dark:text-neutral-400">
-          INITIALIZING RUNTIME CONSOLE...
+          Loading console…
         </p>
       </div>
     );
@@ -458,9 +458,10 @@ export function App() {
                               fontFamily: "monospace",
                               fill: "#888888",
                             }}
-                            tickFormatter={(str) =>
-                              format(new Date(str), "MMM d")
-                            }
+                            tickFormatter={(str) => {
+                              const d = new Date(str);
+                              return isValid(d) ? format(d, "MMM d") : "";
+                            }}
                           />
                           <YAxis
                             axisLine={false}
@@ -656,9 +657,17 @@ export function App() {
                         Connected Providers
                       </h3>
                     </div>
-                    <span className="text-[10px] font-mono text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                      <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                      ONLINE
+                    <span className="text-[10px] font-mono text-muted-foreground">
+                      {
+                        ["google", "github", "discord", "local"].filter((key) =>
+                          projects.some((p) =>
+                            (p.providers || [])
+                              .map((x) => x.toLowerCase())
+                              .includes(key),
+                          ),
+                        ).length
+                      }
+                      /4 ENABLED
                     </span>
                   </div>
 

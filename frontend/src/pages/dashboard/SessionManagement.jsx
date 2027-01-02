@@ -66,8 +66,8 @@ const SessionCard = ({ session, onRevoke }) => (
         </span>
       </div>
       {session.current ? (
-        <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-widest bg-emerald-500/20 text-emerald-300 dark:text-emerald-400 px-2 py-0.5 rounded">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+        <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-widest bg-emerald-500/20 text-emerald-300 dark:bg-emerald-900/15 dark:text-emerald-800 px-2 py-0.5 rounded">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-700 animate-pulse" />
           CURRENT SESSION
         </span>
       ) : (
@@ -157,13 +157,17 @@ const SessionCard = ({ session, onRevoke }) => (
 );
 
 const SessionManagement = () => {
-  const { sessions, isLoading, revokeSession, revokeOthers, revokeAll } =
+  const { sessions, isLoading, revokeSession, revokeOthers, revokeAllAsync } =
     useSessions();
   const navigate = useNavigate();
 
   const handleRevokeAll = async () => {
-    revokeAll();
-    navigate("/login");
+    try {
+      await revokeAllAsync();
+      navigate("/login");
+    } catch {
+      // Error toast is handled by useSessions mutation onError
+    }
   };
 
   if (isLoading) {

@@ -50,6 +50,7 @@ export const useSessions = () => {
     revokeSession: (id) => revokeMutation.mutate(id),
     revokeOthers: () => revokeOthersMutation.mutate(),
     revokeAll: () => revokeAllMutation.mutate(),
+    revokeAllAsync: () => revokeAllMutation.mutateAsync(),
     isRevoking:
       revokeMutation.isPending ||
       revokeOthersMutation.isPending ||
