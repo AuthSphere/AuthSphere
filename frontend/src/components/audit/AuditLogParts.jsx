@@ -135,7 +135,9 @@ export const LogRow = ({ log, onClick }) => {
             {actorLabel && (
               <span className="inline-flex items-center gap-1.5">
                 <User className="h-3 w-3 shrink-0" />
-                <span className="capitalize">{actorLabel}</span>
+                <span className={log.actor?.name ? "" : "capitalize"}>
+                  {actorLabel}
+                </span>
               </span>
             )}
 
