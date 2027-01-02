@@ -2,76 +2,31 @@ import { useState, useMemo } from "react";
 import {
   Save,
   Settings,
-  Plus,
-  Trash2,
   Globe,
   ShieldCheck,
   Lock,
   AlertTriangle,
-  Clock,
-  Mail,
-  ExternalLink,
   Copy,
   Check,
+  ExternalLink,
   RotateCcw,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { updateProject, deleteProject } from "@/api/ProjectAPI";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import { allProvidersList } from "@/lib/providers";
-import TechSeparator from "@/components/common/TechSeparator";
-
-const isValidHttpUrl = (value) => {
-  try {
-    const parsed = new URL(value);
-    return parsed.protocol === "http:" || parsed.protocol === "https:";
-  } catch {
-    return false;
-  }
-};
-
-const validateOrigin = (value) => {
-  try {
-    const parsed = new URL(value);
-    if (parsed.protocol !== "http:" && parsed.protocol !== "https:") {
-      return "Origin must start with http:// or https://";
-    }
-    if (
-      parsed.pathname !== "/" ||
-      value.endsWith("/") ||
-      parsed.search ||
-      parsed.hash
-    ) {
-      return "Use scheme + host (+ port) only, with no path or trailing slash";
-    }
-    return "";
-  } catch {
-    return "Enter a valid origin (e.g. https://app.example.com)";
-  }
-};
-
-const cleanList = (items) => items.map((s) => s.trim()).filter(Boolean);
+import {
+  cleanList,
+  isValidHttpUrl,
+  validateOrigin,
+} from "./settings/settingsHelpers";
+import { ProjectAuthFlowSection } from "./settings/ProjectAuthFlowSection";
+import { ProjectSecuritySection } from "./settings/ProjectSecuritySection";
+import { ProjectDangerZoneSection } from "./settings/ProjectDangerZoneSection";
 
 const ProjectSettings = ({ project, onUpdated }) => {
   const navigate = useNavigate();
@@ -417,7 +372,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   isActive
                     ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                     : section.id === "danger"
-                      ? "text-destructive hover:bg-destructive/10"
+                      ? "text-destructive dark:text-rose-400 hover:bg-destructive/10"
                       : "text-muted-foreground hover:bg-muted hover:text-foreground"
                 }`}
               >
@@ -480,7 +435,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   {fieldErrors.name ? (
                     <p
                       id="project-name-error"
-                      className="text-[11px] text-destructive"
+                      className="text-[11px] text-destructive dark:text-rose-400"
                     >
                       {fieldErrors.name}
                     </p>
@@ -542,7 +497,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   {fieldErrors.logoUrl ? (
                     <p
                       id="project-logo-error"
-                      className="text-[11px] text-destructive"
+                      className="text-[11px] text-destructive dark:text-rose-400"
                     >
                       {fieldErrors.logoUrl}
                     </p>
@@ -596,7 +551,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   </button>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Immutable project identifier. Pass as{" "}
+                  Project identifier. Pass as{" "}
                   <code className="px-1 py-0.5 rounded bg-muted text-foreground font-mono text-[10px]">
                     AUTH_SPHERE_PROJECT_ID
                   </code>{" "}
@@ -613,486 +568,50 @@ const ProjectSettings = ({ project, onUpdated }) => {
 
         {/* 2. AUTH FLOW */}
         {activeSection === "auth" && (
-          <section className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
-            <div className="px-6 py-3.5 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
-              <span className="font-semibold text-foreground flex items-center gap-2">
-                <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>REDIRECT URIS &amp; CORS ORIGINS</span>
-              </span>
-            </div>
-
-            <div className="p-6 space-y-8">
-              {/* OAuth Redirect URIs */}
-              <div className="space-y-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground">
-                    OAuth Redirect URIs
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Exact callback URLs accepted by{" "}
-                    <code className="font-mono text-[11px] text-foreground">
-                      /sdk/authorize
-                    </code>
-                    . Incoming{" "}
-                    <code className="font-mono text-[11px] text-foreground">
-                      redirect_uri
-                    </code>{" "}
-                    values must match an entry verbatim, including scheme and
-                    path.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5">
-                  {redirectUris.map((uri, index) => {
-                    const errKey = `redirect:${index}`;
-                    return (
-                      <div key={index} className="space-y-1">
-                        <div className="flex gap-2">
-                          <Input
-                            id={`redirect-uri-${index}`}
-                            aria-label={`OAuth Redirect URI ${index + 1}`}
-                            type="url"
-                            autoCorrect="off"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            placeholder="https://app.example.com/callback"
-                            value={uri}
-                            onChange={(e) =>
-                              updateList(
-                                redirectUris,
-                                setRedirectUris,
-                                index,
-                                e.target.value,
-                                "redirect",
-                              )
-                            }
-                            onBlur={(e) =>
-                              validateSingleField(errKey, e.target.value)
-                            }
-                            aria-invalid={Boolean(fieldErrors[errKey])}
-                            className="font-mono text-xs bg-background/50"
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Remove Redirect URI ${index + 1}`}
-                            onClick={() =>
-                              removeFromList(
-                                redirectUris,
-                                setRedirectUris,
-                                index,
-                                "redirect",
-                              )
-                            }
-                            disabled={redirectUris.length === 1}
-                            className="hover:bg-destructive/10 hover:text-destructive shrink-0 cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        {fieldErrors[errKey] && (
-                          <p className="text-[11px] text-destructive">
-                            {fieldErrors[errKey]}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => addToList(redirectUris, setRedirectUris)}
-                    className="gap-1.5 text-xs font-mono border-dashed cursor-pointer"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    Add Redirect URI
-                  </Button>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Allowed Web Origins */}
-              <div className="space-y-3">
-                <div>
-                  <h3 className="text-sm font-semibold text-foreground">
-                    Allowed Web Origins (CORS)
-                  </h3>
-                  <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                    Restricts browser calls to{" "}
-                    <code className="font-mono text-[11px] text-foreground">
-                      /sdk/*
-                    </code>{" "}
-                    endpoints. When empty, all origins are permitted; once at
-                    least one origin is configured, unlisted origins receive{" "}
-                    <code className="font-mono text-[11px] text-foreground">
-                      403
-                    </code>
-                    . Updates invalidate the CORS cache immediately.
-                  </p>
-                </div>
-
-                <div className="space-y-2.5">
-                  {allowedOrigins.map((origin, index) => {
-                    const errKey = `origin:${index}`;
-                    return (
-                      <div key={index} className="space-y-1">
-                        <div className="flex gap-2">
-                          <Input
-                            id={`allowed-origin-${index}`}
-                            aria-label={`Allowed Web Origin ${index + 1}`}
-                            type="url"
-                            autoCorrect="off"
-                            autoCapitalize="none"
-                            spellCheck={false}
-                            placeholder="https://app.example.com"
-                            value={origin}
-                            onChange={(e) =>
-                              updateList(
-                                allowedOrigins,
-                                setAllowedOrigins,
-                                index,
-                                e.target.value,
-                                "origin",
-                              )
-                            }
-                            onBlur={(e) =>
-                              validateSingleField(errKey, e.target.value)
-                            }
-                            aria-invalid={Boolean(fieldErrors[errKey])}
-                            className="font-mono text-xs bg-background/50"
-                          />
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon"
-                            aria-label={`Remove Origin ${index + 1}`}
-                            onClick={() =>
-                              removeFromList(
-                                allowedOrigins,
-                                setAllowedOrigins,
-                                index,
-                                "origin",
-                              )
-                            }
-                            disabled={
-                              allowedOrigins.length === 1 &&
-                              allowedOrigins[0] === ""
-                            }
-                            className="hover:bg-destructive/10 hover:text-destructive shrink-0 cursor-pointer"
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </div>
-                        {fieldErrors[errKey] && (
-                          <p className="text-[11px] text-destructive">
-                            {fieldErrors[errKey]}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                  <div className="flex items-center justify-between gap-3 flex-wrap">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="sm"
-                      onClick={() =>
-                        addToList(allowedOrigins, setAllowedOrigins)
-                      }
-                      className="gap-1.5 text-xs font-mono border-dashed cursor-pointer"
-                    >
-                      <Plus className="h-3.5 w-3.5" />
-                      Add Origin
-                    </Button>
-                    <span className="text-[11px] font-mono text-muted-foreground">
-                      Format: scheme + host (+ port), no trailing slash
-                    </span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
+          <ProjectAuthFlowSection
+            redirectUris={redirectUris}
+            setRedirectUris={setRedirectUris}
+            allowedOrigins={allowedOrigins}
+            setAllowedOrigins={setAllowedOrigins}
+            fieldErrors={fieldErrors}
+            updateList={updateList}
+            addToList={addToList}
+            removeFromList={removeFromList}
+            validateSingleField={validateSingleField}
+          />
         )}
 
         {/* 3. SECURITY */}
         {activeSection === "security" && (
-          <section className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
-            <div className="px-6 py-3.5 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
-              <span className="font-semibold text-foreground flex items-center gap-2">
-                <Lock className="h-3.5 w-3.5 text-muted-foreground" />
-                <span>SECURITY &amp; SESSION POLICY</span>
-              </span>
-            </div>
-
-            <div className="p-6 space-y-8">
-              {/* Verification & MFA */}
-              <div className="space-y-4">
-                <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                  Authentication Controls
-                </h3>
-
-                <div className="grid gap-4 md:grid-cols-2">
-                  <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4 bg-background/40">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <Mail className="h-4 w-4 text-muted-foreground" />
-                        <Label
-                          htmlFor="require-email-switch"
-                          className="text-sm font-semibold cursor-pointer"
-                        >
-                          Require Email Verification
-                        </Label>
-                      </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Unverified users are sent a 6-digit OTP and blocked from
-                        completing local login until verified.
-                      </p>
-                      {requireEmail && (
-                        <div className="pt-1">
-                          <Link
-                            to={`/projects/${project._id}/email-customization`}
-                            className="inline-flex items-center gap-1.5 text-[11px] font-mono text-foreground underline underline-offset-4 hover:text-primary"
-                          >
-                            <span>Customize verification email</span>
-                            <ExternalLink className="h-3 w-3" />
-                          </Link>
-                        </div>
-                      )}
-                    </div>
-                    <Switch
-                      id="require-email-switch"
-                      checked={requireEmail}
-                      onCheckedChange={setRequireEmail}
-                      className="cursor-pointer shrink-0"
-                    />
-                  </div>
-
-                  <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4 bg-background/40">
-                    <div className="space-y-1.5">
-                      <div className="flex items-center gap-2">
-                        <ShieldCheck className="h-4 w-4 text-muted-foreground" />
-                        <Label
-                          htmlFor="mfa-enabled-switch"
-                          className="text-sm font-semibold cursor-pointer"
-                        >
-                          MFA Policy Flag
-                        </Label>
-                        <span className="text-[10px] font-mono px-1.5 py-0.5 rounded border border-border bg-muted text-muted-foreground">
-                          PREVIEW
-                        </span>
-                      </div>
-                      <p className="text-xs text-muted-foreground leading-relaxed">
-                        Stores TOTP multi-factor preference on the project
-                        record for upcoming runtime enforcement.
-                      </p>
-                    </div>
-                    <Switch
-                      id="mfa-enabled-switch"
-                      checked={mfaEnabled}
-                      onCheckedChange={setMfaEnabled}
-                      className="cursor-pointer shrink-0"
-                    />
-                  </div>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Session Token Lifetimes */}
-              <div className="space-y-4">
-                <div className="flex items-center justify-between gap-4 flex-wrap">
-                  <div className="flex items-center gap-2">
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                    <h3 className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-                      Session Token Lifetimes
-                    </h3>
-                  </div>
-                  <span className="text-[11px] font-mono text-muted-foreground">
-                    Applied on /sdk/token and /sdk/refresh
-                  </span>
-                </div>
-
-                <div className="grid gap-6 md:grid-cols-2">
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="access-token-ttl"
-                      className="text-xs font-semibold text-foreground"
-                    >
-                      Access Token TTL (JWT)
-                    </Label>
-                    <Select
-                      value={accessTokenVal}
-                      onValueChange={setAccessTokenVal}
-                    >
-                      <SelectTrigger
-                        id="access-token-ttl"
-                        className="bg-background/50 font-mono text-xs"
-                      >
-                        <SelectValue placeholder="Select duration" />
-                      </SelectTrigger>
-                      <SelectContent className="font-mono text-xs">
-                        <SelectItem value="300">5 Minutes (300s)</SelectItem>
-                        <SelectItem value="900">
-                          15 Minutes (900s · Default)
-                        </SelectItem>
-                        <SelectItem value="3600">1 Hour (3600s)</SelectItem>
-                        <SelectItem value="14400">4 Hours (14400s)</SelectItem>
-                        <SelectItem value="86400">24 Hours (86400s)</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      Signed bearer JWT used for API calls. Keep short; the SDK
-                      refreshes expired tokens automatically via{" "}
-                      <code className="font-mono text-[10px]">
-                        fetchWithAuth()
-                      </code>
-                      .
-                    </p>
-                  </div>
-
-                  <div className="space-y-2">
-                    <Label
-                      htmlFor="refresh-token-ttl"
-                      className="text-xs font-semibold text-foreground"
-                    >
-                      Refresh Token TTL (Session)
-                    </Label>
-                    <Select
-                      value={refreshTokenVal}
-                      onValueChange={setRefreshTokenVal}
-                    >
-                      <SelectTrigger
-                        id="refresh-token-ttl"
-                        className="bg-background/50 font-mono text-xs"
-                      >
-                        <SelectValue placeholder="Select duration" />
-                      </SelectTrigger>
-                      <SelectContent className="font-mono text-xs">
-                        <SelectItem value="86400">24 Hours (1d)</SelectItem>
-                        <SelectItem value="604800">7 Days (Default)</SelectItem>
-                        <SelectItem value="2592000">30 Days</SelectItem>
-                        <SelectItem value="7776000">90 Days</SelectItem>
-                      </SelectContent>
-                    </Select>
-                    <p className="text-[11px] text-muted-foreground leading-relaxed">
-                      Opaque session token hashed in MongoDB and rotated
-                      atomically per refresh. Reusing a rotated token revokes
-                      the session family.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              <Separator />
-
-              {/* Brute-Force Policy */}
-              <div className="space-y-4">
-                <div className="flex items-start justify-between gap-4 rounded-xl border border-border p-4 bg-background/40">
-                  <div className="space-y-1">
-                    <Label
-                      htmlFor="bruteforce-switch"
-                      className="text-sm font-semibold cursor-pointer"
-                    >
-                      Brute-Force Protection Policy
-                    </Label>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      Configures threshold and lockout values on the project
-                      settings object alongside AuthSphere&apos;s active route
-                      rate limiters.
-                    </p>
-                  </div>
-                  <Switch
-                    id="bruteforce-switch"
-                    checked={bruteForceEnabled}
-                    onCheckedChange={setBruteForceEnabled}
-                    className="cursor-pointer shrink-0"
-                  />
-                </div>
-
-                {bruteForceEnabled && (
-                  <div className="grid gap-6 md:grid-cols-2 pl-4 border-l-2 border-border">
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="max-attempts-select"
-                        className="text-xs font-semibold text-foreground"
-                      >
-                        Max Failed Attempts
-                      </Label>
-                      <Select
-                        value={maxAttempts}
-                        onValueChange={setMaxAttempts}
-                      >
-                        <SelectTrigger
-                          id="max-attempts-select"
-                          className="bg-background/50 font-mono text-xs"
-                        >
-                          <SelectValue placeholder="Attempts" />
-                        </SelectTrigger>
-                        <SelectContent className="font-mono text-xs">
-                          <SelectItem value="3">3 Attempts</SelectItem>
-                          <SelectItem value="5">
-                            5 Attempts (Default)
-                          </SelectItem>
-                          <SelectItem value="10">10 Attempts</SelectItem>
-                          <SelectItem value="20">20 Attempts</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label
-                        htmlFor="lockout-duration-select"
-                        className="text-xs font-semibold text-foreground"
-                      >
-                        Lockout Duration
-                      </Label>
-                      <Select
-                        value={lockoutDuration}
-                        onValueChange={setLockoutDuration}
-                      >
-                        <SelectTrigger
-                          id="lockout-duration-select"
-                          className="bg-background/50 font-mono text-xs"
-                        >
-                          <SelectValue placeholder="Duration" />
-                        </SelectTrigger>
-                        <SelectContent className="font-mono text-xs">
-                          <SelectItem value="300">5 Minutes (300s)</SelectItem>
-                          <SelectItem value="900">
-                            15 Minutes (900s · Default)
-                          </SelectItem>
-                          <SelectItem value="1800">
-                            30 Minutes (1800s)
-                          </SelectItem>
-                          <SelectItem value="3600">1 Hour (3600s)</SelectItem>
-                          <SelectItem value="86400">
-                            24 Hours (86400s)
-                          </SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </section>
+          <ProjectSecuritySection
+            projectId={project._id}
+            requireEmail={requireEmail}
+            setRequireEmail={setRequireEmail}
+            mfaEnabled={mfaEnabled}
+            setMfaEnabled={setMfaEnabled}
+            accessTokenVal={accessTokenVal}
+            setAccessTokenVal={setAccessTokenVal}
+            refreshTokenVal={refreshTokenVal}
+            setRefreshTokenVal={setRefreshTokenVal}
+            bruteForceEnabled={bruteForceEnabled}
+            setBruteForceEnabled={setBruteForceEnabled}
+            maxAttempts={maxAttempts}
+            setMaxAttempts={setMaxAttempts}
+            lockoutDuration={lockoutDuration}
+            setLockoutDuration={setLockoutDuration}
+          />
         )}
 
         {/* 4. IDENTITY PROVIDERS */}
         {activeSection === "providers" && (
           <section className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
             <div className="px-6 py-3.5 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
-              <span className="font-semibold text-foreground flex items-center gap-2">
+              <span className="font-semibold text-foreground flex items-center gap-2 font-sans">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                <span>ENROLLED IDENTITY PROVIDERS</span>
+                <span>Enabled Identity Providers</span>
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {activeProvidersList.length} ACTIVE
+                {activeProvidersList.length} enabled
               </span>
             </div>
 
@@ -1176,106 +695,15 @@ const ProjectSettings = ({ project, onUpdated }) => {
 
         {/* 5. DANGER ZONE */}
         {activeSection === "danger" && (
-          <section className="border border-destructive/30 bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
-            <div className="px-6 py-3.5 border-b border-destructive/20 flex items-center justify-between text-xs font-mono bg-destructive/10">
-              <span className="font-semibold text-destructive flex items-center gap-2">
-                <AlertTriangle className="h-3.5 w-3.5" />
-                <span>
-                  DANGER ZONE
-                  <TechSeparator />
-                  IRREVERSIBLE
-                </span>
-              </span>
-            </div>
-
-            <div className="p-6">
-              <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between p-4 border border-destructive/20 rounded-xl bg-destructive/5 gap-4">
-                <div className="space-y-1">
-                  <h3 className="text-xs font-mono font-bold text-destructive uppercase tracking-wider">
-                    Delete Project
-                  </h3>
-                  <p className="text-xs text-muted-foreground leading-relaxed max-w-xl">
-                    Permanently deletes this project, invalidates its API keys,
-                    and removes all associated settings and configuration.
-                  </p>
-                </div>
-
-                <Dialog
-                  open={deleteDialogOpen}
-                  onOpenChange={(open) => {
-                    setDeleteDialogOpen(open);
-                    if (!open) setConfirmName("");
-                  }}
-                >
-                  <DialogTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="destructive"
-                      size="sm"
-                      className="gap-2 font-mono text-xs cursor-pointer shrink-0"
-                    >
-                      <Trash2 className="h-3.5 w-3.5" />
-                      Delete Project
-                    </Button>
-                  </DialogTrigger>
-
-                  <DialogContent className="sm:max-w-md border border-border bg-card text-card-foreground font-mono text-xs">
-                    <DialogHeader>
-                      <div className="h-11 w-11 rounded-xl bg-destructive/10 text-destructive flex items-center justify-center mx-auto mb-2">
-                        <AlertTriangle className="h-5 w-5" />
-                      </div>
-                      <DialogTitle className="text-center text-base font-bold text-foreground font-sans">
-                        Delete &ldquo;{project.name}&rdquo;?
-                      </DialogTitle>
-                      <DialogDescription className="text-center text-muted-foreground leading-relaxed text-xs font-sans">
-                        This action cannot be undone. Type{" "}
-                        <strong className="text-foreground font-mono">
-                          {project.name}
-                        </strong>{" "}
-                        below to confirm deletion.
-                      </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="py-2">
-                      <Label htmlFor="confirm-delete-name" className="sr-only">
-                        Confirm project name
-                      </Label>
-                      <Input
-                        id="confirm-delete-name"
-                        autoCorrect="off"
-                        autoCapitalize="none"
-                        spellCheck={false}
-                        placeholder={project.name}
-                        value={confirmName}
-                        onChange={(e) => setConfirmName(e.target.value)}
-                        className="text-center h-9 font-mono text-xs font-semibold border-input bg-background"
-                      />
-                    </div>
-
-                    <DialogFooter className="sm:flex-col gap-2">
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        disabled={confirmName !== project.name || deleting}
-                        onClick={handleDeleteProject}
-                        className="w-full h-9 font-mono text-xs cursor-pointer"
-                      >
-                        {deleting ? "Deleting..." : "Confirm Permanent Delete"}
-                      </Button>
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        onClick={() => setDeleteDialogOpen(false)}
-                        className="w-full h-9 font-mono text-xs cursor-pointer"
-                      >
-                        Cancel
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
-          </section>
+          <ProjectDangerZoneSection
+            projectName={project.name}
+            deleteDialogOpen={deleteDialogOpen}
+            setDeleteDialogOpen={setDeleteDialogOpen}
+            confirmName={confirmName}
+            setConfirmName={setConfirmName}
+            deleting={deleting}
+            onDeleteProject={handleDeleteProject}
+          />
         )}
       </form>
 
@@ -1283,7 +711,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-12 lg:translate-x-0 z-30">
         <div
           role="status"
-          className={`flex items-center gap-3 p-2.5 pl-4 rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-2xl transition-all duration-200 font-mono ${
+          className={`flex items-center gap-3 p-2.5 pl-4 rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-2xl transition-[opacity,transform] duration-200 font-mono ${
             hasChanges
               ? "scale-100 opacity-100 translate-y-0"
               : "scale-95 opacity-0 translate-y-10 pointer-events-none"
@@ -1314,7 +742,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
             className="rounded-lg px-4 h-8 font-mono text-xs font-semibold cursor-pointer shadow-xs gap-1.5"
           >
             <Save className="h-3 w-3" />
-            <span>{saving ? "Saving..." : "Save Changes"}</span>
+            <span>{saving ? "Saving…" : "Save Changes"}</span>
           </Button>
         </div>
       </div>

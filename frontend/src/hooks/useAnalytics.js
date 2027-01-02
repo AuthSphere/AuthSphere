@@ -27,6 +27,13 @@ export const useAnalytics = (projectId) => {
     refetchInterval: 1000 * 30, // Refetch every 30 seconds for real-time feel
   });
 
+  const refetch = () =>
+    Promise.all([
+      overviewQuery.refetch(),
+      chartsQuery.refetch(),
+      activityQuery.refetch(),
+    ]);
+
   return {
     overview: {
       data: overviewQuery.data?.data,
@@ -47,7 +54,12 @@ export const useAnalytics = (projectId) => {
       overviewQuery.isLoading ||
       chartsQuery.isLoading ||
       activityQuery.isLoading,
+    isFetching:
+      overviewQuery.isFetching ||
+      chartsQuery.isFetching ||
+      activityQuery.isFetching,
     isError:
       overviewQuery.isError || chartsQuery.isError || activityQuery.isError,
+    refetch,
   };
 };

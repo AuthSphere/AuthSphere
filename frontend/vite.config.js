@@ -57,9 +57,31 @@ export default defineConfig({
     rollupOptions: {
       output: {
         manualChunks(id) {
+          if (!id.includes("node_modules/")) return undefined;
           if (id.includes("node_modules/recharts")) {
             return "vendor-recharts";
           }
+          if (
+            /node_modules\/(react|react-dom|scheduler|react-router|react-router-dom)\//.test(
+              id,
+            )
+          ) {
+            return "vendor-react";
+          }
+          if (
+            /node_modules\/(@radix-ui|@floating-ui|react-remove-scroll)\//.test(
+              id,
+            )
+          ) {
+            return "vendor-radix";
+          }
+          if (id.includes("node_modules/@tanstack/")) {
+            return "vendor-tanstack";
+          }
+          if (id.includes("node_modules/axios/")) {
+            return "vendor-http";
+          }
+          return undefined;
         },
       },
       onwarn(warning, warn) {

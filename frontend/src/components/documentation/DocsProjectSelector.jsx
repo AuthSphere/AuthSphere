@@ -8,7 +8,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const DocsProjectSelector = ({
   user,
@@ -25,17 +24,12 @@ const DocsProjectSelector = ({
           <Code2 className="h-4 w-4" />
         </div>
         <div>
-          <div className="flex items-center text-[10px] font-mono text-muted-foreground uppercase tracking-wider">
-            <span>PROJECT CONTEXT</span>
-            <TechSeparator />
-            <span>LIVE CODE SAMPLES</span>
-          </div>
-          <h3 className="text-xs font-mono font-bold text-foreground mt-0.5">
-            Personalized Project Variables
+          <h3 className="text-xs font-semibold text-foreground">
+            Personalized Project Examples
           </h3>
-          <p className="text-[11px] text-muted-foreground font-mono">
-            Code snippets below are populated with your selected project's
-            public keys.
+          <p className="text-xs text-muted-foreground mt-0.5">
+            Code examples below use the public key and project ID of the
+            selected project.
           </p>
         </div>
       </div>

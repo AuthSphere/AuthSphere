@@ -21,8 +21,12 @@ function App() {
       <BrowserRouter>
         <Suspense
           fallback={
-            <div className="flex h-screen w-screen items-center justify-center font-mono text-xs text-muted-foreground">
-              INITIALIZING ENCLAVE...
+            <div
+              role="status"
+              aria-live="polite"
+              className="flex h-screen w-screen items-center justify-center font-mono text-xs text-muted-foreground"
+            >
+              Loading AuthSphere…
             </div>
           }
         >

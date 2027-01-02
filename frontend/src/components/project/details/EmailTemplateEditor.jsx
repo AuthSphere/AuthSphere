@@ -22,7 +22,6 @@ import { Switch } from "@/components/ui/switch";
 import { updateProject, sendTestEmail } from "@/api/ProjectAPI";
 import { toast } from "sonner";
 import useAuthStore from "@/store/authStore";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const EmailTemplateEditor = ({ project, onUpdated }) => {
   const { user } = useAuthStore();
@@ -114,7 +113,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
         },
       });
       if (res?.success) {
-        toast.success("Email template synchronized with delivery gateway");
+        toast.success("Email template saved");
         onUpdated();
       }
     } catch (err) {
@@ -131,8 +130,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
     try {
       setSendingTest(true);
       const res = await sendTestEmail(project._id, testEmail);
-      if (res?.success)
-        toast.success(`Sample test transmission dispatched to ${testEmail}`);
+      if (res?.success) toast.success(`Test email sent to ${testEmail}`);
     } catch (err) {
       toast.error(err.message || "Failed to send test email");
     } finally {
@@ -414,35 +412,35 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
 
         {/* Live Preview Panel (7 cols) */}
         <div className="lg:col-span-7 space-y-3">
-          <div className="flex items-center justify-between text-xs font-mono">
+          <div className="flex items-center justify-between text-xs">
             <div className="flex items-center gap-2 text-muted-foreground">
               <Eye className="h-3.5 w-3.5" />
-              <span className="font-semibold text-foreground uppercase">
-                RENDERED RECIPIENT PREVIEW
+              <span className="font-semibold text-foreground">
+                Email Preview
               </span>
             </div>
             <div className="flex items-center gap-1 bg-muted p-0.5 rounded border border-border">
               <button
                 onClick={() => setPreviewDevice("desktop")}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
                   previewDevice === "desktop"
-                    ? "bg-primary text-primary-foreground font-bold shadow-xs"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Laptop className="h-3 w-3" />
-                <span>DESKTOP</span>
+                <span>Desktop</span>
               </button>
               <button
                 onClick={() => setPreviewDevice("mobile")}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded text-xs transition-colors flex items-center gap-1.5 cursor-pointer ${
                   previewDevice === "mobile"
-                    ? "bg-primary text-primary-foreground font-bold shadow-xs"
+                    ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 <Smartphone className="h-3 w-3" />
-                <span>MOBILE</span>
+                <span>Mobile</span>
               </button>
             </div>
           </div>
@@ -450,20 +448,15 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
           {/* Email Preview Frame */}
           <div className="rounded-xl border border-border bg-muted/40 p-4 flex justify-center shadow-xs">
             <div
-              className={`bg-white text-neutral-900 shadow-md rounded-lg overflow-hidden transition-all duration-200 border border-neutral-200 ${
-                previewDevice === "mobile" ? "w-90" : "w-full max-w-xl"
+              className={`bg-white text-neutral-900 shadow-md rounded-lg overflow-hidden transition-[width,max-width] duration-200 border border-neutral-200 ${
+                previewDevice === "mobile"
+                  ? "w-full max-w-90"
+                  : "w-full max-w-xl"
               }`}
             >
-              {/* Fake Mail Client Header */}
-              <div className="bg-neutral-100 border-b border-neutral-200 px-4 py-2 flex items-center gap-2 text-xs font-mono text-neutral-500">
-                <div className="flex gap-1.5">
-                  <div className="h-2 w-2 rounded-full bg-neutral-300" />
-                  <div className="h-2 w-2 rounded-full bg-neutral-300" />
-                  <div className="h-2 w-2 rounded-full bg-neutral-300" />
-                </div>
-                <div className="flex-1 text-center truncate px-2 font-medium text-neutral-700">
-                  {subjectLine}
-                </div>
+              {/* Email Subject Header */}
+              <div className="bg-neutral-100 border-b border-neutral-200 px-4 py-2 text-xs text-neutral-700 font-medium truncate text-center">
+                {subjectLine}
               </div>
 
               {/* Email Content Container */}
@@ -516,7 +509,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
                     </div>
                   </div>
 
-                  {/* Metadata telemetry */}
+                  {/* Request metadata */}
                   {showMetadata && (
                     <div className="text-[11px] font-mono text-neutral-500 border-t border-neutral-100 pt-3 space-y-1">
                       <div className="flex justify-between">
@@ -530,7 +523,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
                         </span>
                       </div>
                       <div className="flex justify-between">
-                        <span className="text-neutral-400">Security Gate</span>
+                        <span className="text-neutral-400">Verification</span>
                         <span>PKCE S256 / SHA-256</span>
                       </div>
                       <div className="flex justify-between">

@@ -2,15 +2,14 @@ import React from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import useAuthStore from "@/store/authStore";
-import TechSeparator from "@/components/common/TechSeparator";
 
 export const HeroSection = () => {
   const { user } = useAuthStore();
 
   return (
-    <section className="relative w-full max-w-340 mx-auto px-6 lg:px-12 pt-16 lg:pt-24 pb-20 border-b border-border bg-transparent isolate">
+    <section className="relative w-full max-w-7xl mx-auto px-6 lg:px-12 pt-16 lg:pt-24 pb-20 border-b border-border bg-transparent isolate">
       {/* Background Architectural Grid with Transit-Flow SVG */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-20 dark:opacity-15">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-35 dark:opacity-15">
         <svg
           className="w-full h-full object-cover"
           fill="none"
@@ -112,52 +111,12 @@ export const HeroSection = () => {
             <circle cx="860" cy="400" fill="currentColor" r="3.5" />
             <circle cx="1260" cy="520" fill="currentColor" r="3" />
           </g>
-          <g
-            fill="currentColor"
-            fontFamily="monospace"
-            fontSize="8.5"
-            opacity="0.65"
-          >
-            <text x="145" y="110">
-              OIDC_PROVIDER
-            </text>
-            <text x="485" y="230">
-              AUTH_GATEWAY
-            </text>
-            <text x="785" y="230">
-              TOKEN_ENGINE
-            </text>
-            <text x="1185" y="130">
-              CLIENT_APP
-            </text>
-            <text x="225" y="555">
-              WEBSOCKET_SYNC
-            </text>
-            <text x="865" y="415">
-              SESSION_STORE
-            </text>
-          </g>
-          <g stroke="currentColor" strokeWidth="0.75">
-            <path d="M 40 40 L 60 40 M 50 30 L 50 50" />
-            <path d="M 1340 40 L 1360 40 M 1350 30 L 1350 50" />
-            <path d="M 40 640 L 60 640 M 50 630 L 50 650" />
-            <path d="M 1340 640 L 1360 640 M 1350 630 L 1350 650" />
-          </g>
         </svg>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center relative">
         {/* Left Column: Editorial Hero Pitch */}
         <div className="lg:col-span-7 flex flex-col gap-6">
-          <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground tracking-wider uppercase">
-            <span className="inline-block w-2 h-2 bg-primary" />
-            <span>OPEN SOURCE AUTHENTICATION</span>
-            <TechSeparator />
-            <span className="text-foreground font-semibold">
-              OAUTH 2.0 &amp; PKCE
-            </span>
-          </div>
-
           <h1 className="text-4xl sm:text-5xl lg:text-[56px] font-semibold tracking-tight text-foreground leading-[1.08] text-balance">
             Authentication infrastructure.
             <br />
@@ -175,8 +134,8 @@ export const HeroSection = () => {
           {/* CTA Cluster */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
-              to={user ? "/dashboard" : "/login"}
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-sm bg-primary text-primary-foreground text-xs font-mono font-medium hover:bg-primary/90 transition-colors shadow-sm"
+              to={user ? "/dashboard" : "/register"}
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-sm bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors shadow-sm"
             >
               <span>Get Started</span>
               <ArrowRight className="h-4 w-4" />
@@ -186,7 +145,7 @@ export const HeroSection = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-sm bg-card border border-border text-foreground hover:border-foreground/40 transition-all text-xs font-mono font-medium"
+              className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-sm bg-card border border-border text-foreground hover:border-foreground/40 transition-colors text-xs font-medium"
             >
               <svg
                 aria-hidden="true"
@@ -204,7 +163,7 @@ export const HeroSection = () => {
           </div>
 
           {/* Technical Specs Strip */}
-          <div className="pt-8 mt-2 border-t border-border grid grid-cols-3 gap-6 font-mono text-xs">
+          <div className="pt-8 mt-2 border-t border-border grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6 font-mono text-xs">
             <div className="flex flex-col gap-1">
               <span className="text-[11px] text-muted-foreground uppercase tracking-wider">
                 SDK Package
@@ -243,7 +202,7 @@ export const HeroSection = () => {
             >
               {/* Radar Circles and Crosshair Axes */}
               <circle
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 cx="260"
                 cy="260"
                 r="200"
@@ -251,14 +210,14 @@ export const HeroSection = () => {
                 strokeWidth="1"
               />
               <circle
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 cx="260"
                 cy="260"
                 r="130"
                 strokeWidth="0.75"
               />
               <line
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 strokeWidth="0.75"
                 x1="260"
                 x2="260"
@@ -266,7 +225,7 @@ export const HeroSection = () => {
                 y2="490"
               />
               <line
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 strokeWidth="0.75"
                 x1="30"
                 x2="490"
@@ -291,7 +250,7 @@ export const HeroSection = () => {
                   />
                 </polygon>
                 <polygon
-                  className="fill-muted stroke-border"
+                  className="fill-secondary stroke-foreground/40 dark:fill-muted dark:stroke-border"
                   points="260,70 90,170 140,360 260,260"
                   strokeWidth="1.5"
                 >
@@ -305,7 +264,7 @@ export const HeroSection = () => {
                   />
                 </polygon>
                 <polygon
-                  className="fill-muted/50 stroke-border"
+                  className="fill-secondary/65 stroke-foreground/35 dark:fill-muted/50 dark:stroke-border"
                   points="140,360 260,450 380,360 260,260"
                   strokeWidth="1.5"
                 >

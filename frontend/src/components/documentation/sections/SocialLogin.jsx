@@ -1,42 +1,31 @@
 import React from "react";
-import { Globe, ArrowRightLeft, ShieldCheck, GitMerge } from "lucide-react";
+import { GitMerge } from "lucide-react";
 import DocsCodeBlock from "../DocsCodeBlock";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const SocialLogin = () => {
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>04</span>
-          <TechSeparator />
-          <span>FEDERATED IDENTITY</span>
-          <TechSeparator />
-          <span>SOCIAL &amp; OIDC LOGIN</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           Social Login &amp; OAuth 2.0
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-2xl">
-          Authenticate users via Google, GitHub, and Discord with automated PKCE
-          S256 code challenges, CSRF state verification, and normalized user
-          profiles.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+          Authenticate users via Google, GitHub, and Discord with PKCE S256
+          challenges, CSRF state verification, and normalized user profiles.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* Triggering Login */}
         <section className="space-y-3">
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <span>[01]</span>
-            <span>Initiating the Social Handshake</span>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Starting OAuth Login
           </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Call <code>redirectToLogin(provider)</code>. The SDK automatically
-            generates a cryptographic <code>code_verifier</code> and{" "}
-            <code>code_challenge</code> (PKCE S256), stores the state token to
-            prevent CSRF, and redirects the browser to the identity provider:
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Call <code>redirectToLogin(provider)</code>. The SDK creates a{" "}
+            <code>code_verifier</code> and <code>code_challenge</code> (PKCE
+            S256), saves the CSRF state nonce, and redirects the browser to the
+            provider:
           </p>
           <DocsCodeBlock
             id="social-login-call"
@@ -52,15 +41,14 @@ const handleDiscord = () => AuthSphere.redirectToLogin('discord');`}
 
         {/* Normalized User Object */}
         <section className="space-y-3">
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <span>[02]</span>
-            <span>Normalized User Profile Schema</span>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Normalized User Profile
           </h2>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Different providers return different claims (e.g. GitHub uses{" "}
-            <code>avatar_url</code> and <code>login</code>, while Google uses{" "}
-            <code>picture</code> and <code>email_verified</code>). AuthSphere
-            normalizes all of them into a consistent structure:
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Different providers return different claims (for example, GitHub
+            uses <code>avatar_url</code> and <code>login</code>, while Google
+            uses <code>picture</code> and <code>email_verified</code>).
+            AuthSphere normalizes these into a single shape:
           </p>
           <DocsCodeBlock
             id="normalized-user-schema"
@@ -81,16 +69,15 @@ const handleDiscord = () => AuthSphere.redirectToLogin('discord');`}
 
         {/* Account Linking & Collisions */}
         <section className="space-y-3">
-          <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground flex items-center gap-2">
-            <span>[03]</span>
-            <span>Email Collision &amp; Provider Linking</span>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Email Collisions &amp; Account Linking
           </h2>
-          <div className="rounded-xl border border-border bg-card p-5 space-y-2 text-xs font-mono">
-            <div className="flex items-center gap-2 font-bold text-foreground">
+          <div className="rounded-xl border border-border bg-card p-5 space-y-2 text-xs">
+            <div className="flex items-center gap-2 font-semibold text-foreground">
               <GitMerge className="h-4 w-4 text-emerald-500" />
-              <span>DETERMINISTIC LINKING POLICY</span>
+              <span>Automatic Account Linking</span>
             </div>
-            <p className="text-muted-foreground leading-relaxed font-sans">
+            <p className="text-muted-foreground leading-relaxed">
               If a user signs in with Google using{" "}
               <code>alice@company.com</code> after previously registering with
               password auth using the same email, AuthSphere automatically links

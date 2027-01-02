@@ -1,42 +1,30 @@
 import React from "react";
-import { Link } from "react-router-dom";
-import { Terminal, Globe, ShieldCheck, Code2, AlertCircle } from "lucide-react";
 import DocsCodeBlock from "../DocsCodeBlock";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const QuickStart = ({ publicKey, projectId }) => {
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>02</span>
-          <TechSeparator />
-          <span>IMPLEMENTATION GUIDE</span>
-          <TechSeparator />
-          <span>QUICK START</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Client Integration in 4 Steps
+          Quick Start
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-2xl">
-          Integrate AuthSphere into your web application, configure your CORS
-          allowlist, and start authenticating users with PKCE S256.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-2xl">
+          Integrate AuthSphere into your web application, configure allowed
+          origins, and start authenticating users with PKCE S256 in four steps.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* Step 1: Install SDK */}
         <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-foreground uppercase tracking-wider">
-            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center text-[10px]">
-              01
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
+            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center font-mono text-xs tabular-nums">
+              1
             </span>
             <span>Install the Client SDK</span>
           </div>
-          <p className="text-xs text-muted-foreground font-mono">
-            Install the official lightweight JavaScript SDK via your preferred
-            package manager:
+          <p className="text-sm text-muted-foreground">
+            Install the JavaScript SDK with your package manager:
           </p>
           <DocsCodeBlock
             id="install-cmd"
@@ -47,16 +35,16 @@ const QuickStart = ({ publicKey, projectId }) => {
 
         {/* Step 2: Configure Origin in Dashboard */}
         <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-foreground uppercase tracking-wider">
-            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center text-[10px]">
-              02
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
+            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center font-mono text-xs tabular-nums">
+              2
             </span>
-            <span>Whitelist Allowed Frontend Origin</span>
+            <span>Add Allowed Frontend Origins</span>
           </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            AuthSphere enforces strict CORS matching. Ensure your local dev
-            server and production domain are added to your project's allowed
-            origins:
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            AuthSphere validates request origins against your project&apos;s
+            CORS allowlist. Add your local dev server and production domain in
+            project settings:
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 font-mono text-xs">
             <div className="p-3 rounded-lg border border-border bg-muted/30">
@@ -80,14 +68,14 @@ const QuickStart = ({ publicKey, projectId }) => {
 
         {/* Step 3: Initialize the SDK */}
         <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-foreground uppercase tracking-wider">
-            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center text-[10px]">
-              03
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
+            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center font-mono text-xs tabular-nums">
+              3
             </span>
-            <span>Initialize Client in Entrypoint</span>
+            <span>Initialize the SDK</span>
           </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Call <code>initAuth()</code> once at the root of your application
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Call <code>initAuth()</code> once at your application entrypoint
             (e.g. <code>main.jsx</code> or <code>App.jsx</code>):
           </p>
           <DocsCodeBlock
@@ -110,15 +98,15 @@ AuthSphere.initAuth({
 
         {/* Step 4: Handle the Redirect Callback */}
         <section className="space-y-3">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-foreground uppercase tracking-wider">
-            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center text-[10px]">
-              04
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-foreground">
+            <span className="w-5 h-5 rounded border border-border bg-muted flex items-center justify-center font-mono text-xs tabular-nums">
+              4
             </span>
-            <span>Handle OAuth / Magic Link Callback</span>
+            <span>Handle the Redirect Callback</span>
           </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Mount a dedicated route matching your <code>redirectUri</code> (e.g.{" "}
-            <code>/callback</code>) to complete the token exchange:
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Add a route matching your <code>redirectUri</code> (e.g.{" "}
+            <code>/callback</code>) to finish the PKCE token exchange:
           </p>
           <DocsCodeBlock
             id="quickstart-callback"
@@ -133,14 +121,14 @@ export const Callback = () => {
         console.log('Logged in as:', user.email);
         window.location.href = '/dashboard';
       } catch (err) {
-        console.error('Handshake failed:', err.message);
+        console.error('Authentication callback failed:', err.message);
         window.location.href = '/login?error=' + encodeURIComponent(err.message);
       }
     }
     exchange();
   }, []);
 
-  return <div>Authenticating session...</div>;
+  return <div>Signing you in...</div>;
 };`}
             language="javascript"
           />

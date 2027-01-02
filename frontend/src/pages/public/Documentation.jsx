@@ -135,12 +135,7 @@ const Documentation = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/40 dark:to-black/60" />
-      </div>
-
+    <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
       <DocsHeader
         sections={sections}
         activeSection={activeSection}
@@ -156,7 +151,7 @@ const Documentation = () => {
           isOpen={isSidebarOpen}
         />
 
-        <main className="flex-1 px-4 sm:px-8 lg:px-12 py-8 min-w-0">
+        <div className="flex-1 px-4 sm:px-8 lg:px-12 py-8 min-w-0">
           <DocsProjectSelector
             user={user}
             projects={projects}
@@ -172,9 +167,13 @@ const Documentation = () => {
           {/* Navigation Controls */}
           <div className="mt-8 pt-6 border-t border-border grid grid-cols-1 sm:grid-cols-2 gap-4">
             {prevSection ? (
-              <button
-                onClick={() => navigateTo(prevSection.id)}
-                className="flex flex-col items-start p-4 rounded-xl border border-border bg-card hover:border-foreground/40 transition-all text-left group cursor-pointer shadow-xs"
+              <Link
+                to={`/docs#${prevSection.id}`}
+                onClick={() => {
+                  setIsSidebarOpen(false);
+                  window.scrollTo({ top: 0 });
+                }}
+                className="flex flex-col items-start p-4 rounded-xl border border-border bg-card hover:border-foreground/40 transition-colors text-left group shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1.5">
                   <ArrowLeft className="h-3 w-3 group-hover:-translate-x-1 transition-transform" />
@@ -183,15 +182,19 @@ const Documentation = () => {
                 <span className="font-mono text-xs font-bold text-foreground">
                   {prevSection.title}
                 </span>
-              </button>
+              </Link>
             ) : (
               <div />
             )}
 
             {nextSection && (
-              <button
-                onClick={() => navigateTo(nextSection.id)}
-                className="flex flex-col items-end p-4 rounded-xl border border-border bg-card hover:border-foreground/40 transition-all text-right group cursor-pointer shadow-xs"
+              <Link
+                to={`/docs#${nextSection.id}`}
+                onClick={() => {
+                  setIsSidebarOpen(false);
+                  window.scrollTo({ top: 0 });
+                }}
+                className="flex flex-col items-end p-4 rounded-xl border border-border bg-card hover:border-foreground/40 transition-colors text-right group shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground mb-1 flex items-center gap-1.5">
                   NEXT SECTION
@@ -200,10 +203,10 @@ const Documentation = () => {
                 <span className="font-mono text-xs font-bold text-foreground">
                   {nextSection.title}
                 </span>
-              </button>
+              </Link>
             )}
           </div>
-        </main>
+        </div>
       </div>
     </div>
   );

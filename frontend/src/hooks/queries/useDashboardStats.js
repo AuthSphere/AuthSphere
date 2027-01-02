@@ -12,7 +12,7 @@ export const useDashboardStats = (options = {}) => {
     queryFn: async () => {
       const res = await getDashboardStats();
       if (!res?.success) {
-        throw new Error(res?.message || "Failed to load dashboard telemetry");
+        throw new Error(res?.message || "Failed to load dashboard stats");
       }
       return res.data;
     },

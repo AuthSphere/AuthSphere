@@ -21,7 +21,7 @@ const MainLayout = ({ children, showNavAndFooter = true }) => {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col relative z-0 overflow-hidden bg-background font-sans">
+    <div className="min-h-screen flex flex-col relative z-0 overflow-x-clip bg-background font-sans">
       {isOffline && (
         <div className="fixed top-0 left-0 right-0 z-50 bg-destructive text-destructive-foreground py-1 text-center text-[10px] font-bold uppercase tracking-widest flex items-center justify-center gap-2">
           <WifiOff className="h-3 w-3" />
@@ -29,12 +29,24 @@ const MainLayout = ({ children, showNavAndFooter = true }) => {
         </div>
       )}
 
-      {/* High-performance static grid background (0 CPU/GPU animation overhead) */}
-      <div className="fixed inset-0 z-0 pointer-events-none opacity-25 dark:opacity-35 bg-[radial-gradient(circle_at_center,rgba(99,102,241,0.15)_1px,transparent_1px)] bg-size-[24px_24px] mask-[radial-gradient(ellipse_at_center,black_40%,transparent_85%)]" />
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-100 focus:px-4 focus:py-2 focus:rounded-md focus:bg-primary focus:text-primary-foreground focus:text-xs focus:font-mono focus:shadow-md focus:outline-none focus:ring-2 focus:ring-ring"
+      >
+        Skip to main content
+      </a>
+
+      {/* Unified monochrome grid background (single layer for all MainLayout routes) */}
+      <div className="fixed inset-0 z-0 pointer-events-none bg-background">
+        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
+        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/40 dark:to-black/60" />
+      </div>
 
       <div className="relative z-10 flex flex-col min-h-screen bg-transparent">
         {showNavAndFooter && <Navbar />}
-        <main className="flex-1 pb-20 md:pb-0">{children || <Outlet />}</main>
+        <main id="main-content" tabIndex={-1} className="flex-1 outline-none">
+          {children || <Outlet />}
+        </main>
         {showNavAndFooter && <Footer />}
       </div>
     </div>

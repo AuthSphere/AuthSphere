@@ -1,14 +1,13 @@
 import React from "react";
-import TechSeparator from "@/components/common/TechSeparator";
 
 export const BlueprintSection = () => {
   return (
     <section
       id="overview"
-      className="w-full max-w-340 mx-auto px-6 lg:px-12 py-20 border-b border-border bg-muted/20 relative isolate"
+      className="w-full max-w-7xl mx-auto px-6 lg:px-12 py-20 border-b border-border bg-muted/70 dark:bg-muted/20 relative isolate"
     >
       {/* Background Architectural Watermark SVG */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-20 dark:opacity-10">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-35 dark:opacity-10">
         <svg
           className="w-full h-full"
           fill="none"
@@ -42,26 +41,20 @@ export const BlueprintSection = () => {
         </svg>
       </div>
 
-      {/* Header and Eyebrow */}
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-12 relative z-10">
         <div className="max-w-2xl">
-          <div className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground mb-2 flex items-center">
-            <span>01</span>
-            <TechSeparator />
-            <span>Architectural Blueprint</span>
-          </div>
           <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
             Identity should be simple. Infrastructure should be reliable.
           </h2>
           <p className="text-sm text-muted-foreground mt-2.5 leading-relaxed">
-            Authentication is a fundamental part of every application.
-            AuthSphere aims to make implementing authentication and OAuth more
-            straightforward for developers without compromising on enterprise
-            security specs.
+            Authentication is fundamental to every application. AuthSphere makes
+            implementing local login, OAuth, and session tracking
+            straightforward without compromising on security standards.
           </p>
         </div>
         <div className="self-start md:self-auto">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-border bg-card text-[11px] font-mono text-foreground">
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-border bg-card text-xs font-mono text-foreground">
             <span className="w-1.5 h-1.5 rounded-full bg-primary" />
             OAuth 2.0 &amp; PKCE Enforced
           </span>
@@ -137,11 +130,8 @@ export const BlueprintSection = () => {
                 </span>
                 <span className="text-muted-foreground">Node.js + MongoDB</span>
               </div>
-              <div className="space-y-3 font-mono text-xs mt-4">
+              <div className="space-y-3 text-xs mt-4">
                 <div className="p-3 border border-border bg-card">
-                  <div className="text-[11px] text-muted-foreground mb-0.5">
-                    MODULE 01
-                  </div>
                   <div className="font-medium text-foreground">
                     PKCE Verifier
                   </div>
@@ -151,9 +141,6 @@ export const BlueprintSection = () => {
                   </div>
                 </div>
                 <div className="p-3 border border-border bg-card">
-                  <div className="text-[11px] text-muted-foreground mb-0.5">
-                    MODULE 02
-                  </div>
                   <div className="font-medium text-foreground">
                     Token Refresh &amp; Rotation
                   </div>
@@ -163,9 +150,6 @@ export const BlueprintSection = () => {
                   </div>
                 </div>
                 <div className="p-3 border border-border bg-card">
-                  <div className="text-[11px] text-muted-foreground mb-0.5">
-                    MODULE 03
-                  </div>
                   <div className="font-medium text-foreground">
                     Real-time Session Revocation
                   </div>

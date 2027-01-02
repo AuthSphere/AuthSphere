@@ -1,15 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { format } from "date-fns";
 import {
-  AlertTriangle,
   ArrowDownToLine,
-  ArrowUpRight,
   Check,
-  CheckCircle2,
   Copy,
-  Eye,
-  Info,
-  KeyRound,
   Pause,
   Play,
   Radio,
@@ -17,236 +10,24 @@ import {
   RotateCcw,
   Search,
   Trash2,
-  Wifi,
-  WifiOff,
   X,
-  XCircle,
 } from "lucide-react";
 import { toast } from "sonner";
 import { refreshDeveloperSession } from "@/api/axios";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-
-const MAX_BUFFER = 100;
-const MAX_TRANSIENT_RETRIES = 5;
-
-const buildWsUrl = (backendUrl, projectId) => {
-  try {
-    const url = new URL("/ws", backendUrl);
-    url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-    url.searchParams.set("projectId", projectId);
-    return url.toString();
-  } catch {
-    return `ws://localhost:8000/ws?projectId=${encodeURIComponent(projectId)}`;
-  }
-};
-
-const formatEventTime = (isoString) => {
-  try {
-    return format(new Date(isoString), "HH:mm:ss.SSS");
-  } catch {
-    return "--:--:--.---";
-  }
-};
-
-const LEVEL_STYLES = {
-  OK: {
-    badge: "border-emerald-500/30 bg-emerald-500/10 text-emerald-300",
-    eventText: "text-emerald-300",
-    Icon: CheckCircle2,
-  },
-  INFO: {
-    badge: "border-sky-500/30 bg-sky-500/10 text-sky-300",
-    eventText: "text-sky-300",
-    Icon: Info,
-  },
-  WARN: {
-    badge: "border-amber-500/30 bg-amber-500/10 text-amber-300",
-    eventText: "text-amber-300",
-    Icon: AlertTriangle,
-  },
-  ERR: {
-    badge: "border-rose-500/30 bg-rose-500/10 text-rose-300",
-    eventText: "text-rose-300",
-    Icon: XCircle,
-  },
-};
-
-const CATEGORY_BADGES = {
-  AUTH: "border-sky-500/25 bg-sky-500/10 text-sky-300",
-  TOKEN: "border-violet-500/25 bg-violet-500/10 text-violet-300",
-  SYS: "border-zinc-700 bg-zinc-800/80 text-zinc-300",
-  EVENT: "border-zinc-700 bg-zinc-800/80 text-zinc-300",
-};
-
-const PIPELINE_METRICS = [
-  {
-    eventName: "AUTH_REQUEST",
-    label: "Authorize Starts",
-    source: "GET /sdk/authorize",
-    category: "AUTH",
-    iconBg: "bg-sky-500/10 border-sky-500/20 text-sky-400",
-    activeRing: "border-sky-500/50 bg-sky-500/5",
-    Icon: ArrowUpRight,
-  },
-  {
-    eventName: "AUTH_CODE_ISSUED",
-    label: "Codes Issued",
-    source: "Identity verified",
-    category: "AUTH",
-    iconBg: "bg-emerald-500/10 border-emerald-500/20 text-emerald-400",
-    activeRing: "border-emerald-500/50 bg-emerald-500/5",
-    Icon: CheckCircle2,
-  },
-  {
-    eventName: "TOKEN_EXCHANGED",
-    label: "Token Exchanges",
-    source: "POST /sdk/token",
-    category: "TOKEN",
-    iconBg: "bg-violet-500/10 border-violet-500/20 text-violet-400",
-    activeRing: "border-violet-500/50 bg-violet-500/5",
-    Icon: KeyRound,
-  },
-  {
-    eventName: "TOKEN_REFRESHED",
-    label: "Token Refreshes",
-    source: "POST /sdk/refresh",
-    category: "TOKEN",
-    iconBg: "bg-amber-500/10 border-amber-500/20 text-amber-400",
-    activeRing: "border-amber-500/50 bg-amber-500/5",
-    Icon: RefreshCw,
-  },
-];
-
-const CONNECTION_STATUS_MAP = {
-  connected: {
-    label: "Connected",
-    pillClass: "border-emerald-500/30 bg-emerald-500/10 text-emerald-400",
-    dotClass: "bg-emerald-400 motion-safe:animate-pulse",
-    Icon: Wifi,
-  },
-  connecting: {
-    label: "Connecting",
-    pillClass: "border-sky-500/30 bg-sky-500/10 text-sky-400",
-    dotClass: "bg-sky-400 motion-safe:animate-pulse",
-    Icon: RefreshCw,
-  },
-  reconnecting: {
-    label: "Retrying",
-    pillClass: "border-amber-500/30 bg-amber-500/10 text-amber-400",
-    dotClass: "bg-amber-400 motion-safe:animate-pulse",
-    Icon: RefreshCw,
-  },
-  auth_error: {
-    label: "Session Expired",
-    pillClass: "border-rose-500/30 bg-rose-500/10 text-rose-400",
-    dotClass: "bg-rose-400",
-    Icon: WifiOff,
-  },
-  disconnected: {
-    label: "Disconnected",
-    pillClass: "border-rose-500/30 bg-rose-500/10 text-rose-400",
-    dotClass: "bg-rose-400",
-    Icon: WifiOff,
-  },
-};
-
-const buildMetaPairs = (pairs) =>
-  pairs.filter((entry) => entry.value !== undefined && entry.value !== "");
-
-const normalizeSocketEvent = (rawPayload) => {
-  const { event, data = {} } = rawPayload || {};
-  const timestamp = data.timestamp || new Date().toISOString();
-
-  switch (event) {
-    case "AUTH_REQUEST":
-      return {
-        type: "AUTH",
-        eventName: "AUTH_REQUEST",
-        level: "INFO",
-        summary: "Authorization flow initiated",
-        meta: buildMetaPairs([
-          { key: "provider", value: data.provider },
-          { key: "ip", value: data.ip },
-          { key: "agent", value: data.userAgent },
-          {
-            key: "req",
-            value: data.requestId ? String(data.requestId).slice(0, 12) : "",
-          },
-        ]),
-        payload: rawPayload,
-        timestamp,
-      };
-    case "AUTH_CODE_ISSUED":
-      return {
-        type: "AUTH",
-        eventName: "AUTH_CODE_ISSUED",
-        level: "OK",
-        summary: "Identity verified and PKCE code issued",
-        meta: buildMetaPairs([
-          { key: "user", value: data.email },
-          { key: "provider", value: data.provider },
-        ]),
-        payload: rawPayload,
-        timestamp,
-      };
-    case "TOKEN_EXCHANGED":
-      return {
-        type: "TOKEN",
-        eventName: "TOKEN_EXCHANGED",
-        level: "OK",
-        summary: "Authorization code exchanged for session tokens",
-        meta: buildMetaPairs([
-          { key: "user", value: data.email },
-          { key: "ip", value: data.ip },
-          {
-            key: "uid",
-            value: data.userId ? String(data.userId).slice(0, 10) : "",
-          },
-        ]),
-        payload: rawPayload,
-        timestamp,
-      };
-    case "TOKEN_REFRESHED":
-      return {
-        type: "TOKEN",
-        eventName: "TOKEN_REFRESHED",
-        level: "INFO",
-        summary: "Session access token rotated via refresh token",
-        meta: buildMetaPairs([
-          { key: "user", value: data.email },
-          {
-            key: "uid",
-            value: data.userId ? String(data.userId).slice(0, 10) : "",
-          },
-        ]),
-        payload: rawPayload,
-        timestamp,
-      };
-    default:
-      return {
-        type: "EVENT",
-        eventName: event || "UNKNOWN_EVENT",
-        level: "INFO",
-        summary: data.message || `Received ${event || "socket"} event`,
-        meta: buildMetaPairs([
-          { key: "user", value: data.email },
-          { key: "provider", value: data.provider },
-          { key: "ip", value: data.ip },
-        ]),
-        payload: rawPayload,
-        timestamp,
-      };
-  }
-};
+import {
+  CONNECTION_STATUS_MAP,
+  MAX_BUFFER,
+  MAX_TRANSIENT_RETRIES,
+  PIPELINE_METRICS,
+  buildMetaPairs,
+  buildWsUrl,
+  normalizeSocketEvent,
+} from "./events/eventStreamUtils";
+import { EventStreamRow } from "./events/EventStreamRow";
+import { EventPayloadDialog } from "./events/EventPayloadDialog";
 
 const LiveEventsStream = ({ projectId }) => {
   const [events, setEvents] = useState([]);
@@ -559,7 +340,7 @@ const LiveEventsStream = ({ projectId }) => {
     } else {
       pausedRef.current = true;
       setPaused(true);
-      setAnnouncement("Stream paused; incoming telemetry will be buffered");
+      setAnnouncement("Stream paused; incoming events will be buffered");
     }
   };
 
@@ -655,7 +436,7 @@ const LiveEventsStream = ({ projectId }) => {
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Live WebSocket telemetry over{" "}
+              Live WebSocket events over{" "}
               <code className="font-mono text-foreground/85">/ws</code> for
               authorization requests, PKCE code issuance, and token rotations.
             </p>
@@ -797,7 +578,7 @@ const LiveEventsStream = ({ projectId }) => {
             <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground shrink-0">
               Channel
             </span>
-            <div className="min-w-0 flex items-center gap-1.5 rounded-md border border-border bg-[#0a0b0e] px-2.5 py-1">
+            <div className="min-w-0 flex items-center gap-1.5 rounded-md border border-border bg-(--code-bg) px-2.5 py-1">
               <code className="font-mono text-[11px] text-zinc-200 truncate">
                 {wsUrl || `/ws?projectId=${projectId}`}
               </code>
@@ -933,7 +714,7 @@ const LiveEventsStream = ({ projectId }) => {
         {/* Log Stream Viewport */}
         <div
           ref={viewportRef}
-          className="bg-[#0a0b0e] h-[440px] overflow-y-auto overscroll-contain font-mono text-xs flex flex-col"
+          className="bg-(--code-bg) h-110 overflow-y-auto overscroll-contain font-mono text-xs flex flex-col"
         >
           {filteredEvents.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">
@@ -963,90 +744,14 @@ const LiveEventsStream = ({ projectId }) => {
               )}
             </div>
           ) : (
-            <ul role="list" className="divide-y divide-[#181a22]">
-              {filteredEvents.map((event) => {
-                const levelStyle =
-                  LEVEL_STYLES[event.level] || LEVEL_STYLES.INFO;
-                const LevelIcon = levelStyle.Icon;
-                const categoryClass =
-                  CATEGORY_BADGES[event.type] || CATEGORY_BADGES.SYS;
-
-                return (
-                  <li
-                    key={event.id}
-                    className="px-4 py-2.5 hover:bg-white/[0.025] transition-colors flex flex-col md:flex-row md:items-center gap-2 md:gap-3"
-                  >
-                    {/* Timestamp + Badges (Intrinsic sizing prevents column collisions) */}
-                    <div className="flex flex-wrap items-center gap-2 shrink-0">
-                      <time
-                        dateTime={event.timestamp}
-                        className="tabular-nums whitespace-nowrap text-zinc-400"
-                      >
-                        {formatEventTime(event.timestamp)}
-                      </time>
-
-                      <span
-                        className={`inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide whitespace-nowrap ${levelStyle.badge}`}
-                      >
-                        <LevelIcon className="h-3 w-3" aria-hidden="true" />
-                        {event.level}
-                      </span>
-
-                      <span
-                        className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide whitespace-nowrap ${categoryClass}`}
-                      >
-                        {event.type}
-                      </span>
-
-                      <span
-                        className={`font-semibold whitespace-nowrap ${levelStyle.eventText}`}
-                      >
-                        {event.eventName}
-                      </span>
-                    </div>
-
-                    {/* Message + Metadata Pills */}
-                    <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span className="text-zinc-200 font-sans text-xs">
-                        {event.summary}
-                      </span>
-
-                      {event.meta?.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {event.meta.map((entry) => (
-                            <span
-                              key={entry.key}
-                              className="inline-flex items-center gap-1 rounded bg-[#14161d] border border-[#232633] px-1.5 py-0.5 text-[11px] text-zinc-300 max-w-full"
-                            >
-                              <span className="text-zinc-400">
-                                {entry.key}:
-                              </span>
-                              <span className="truncate max-w-[180px]">
-                                {entry.value}
-                              </span>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-
-                    {/* Inspect Payload Trigger (Sibling button for accessibility) */}
-                    <div className="shrink-0 flex justify-end">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="xs"
-                        onClick={() => setSelectedEvent(event)}
-                        aria-label={`Inspect JSON payload for ${event.eventName} at ${formatEventTime(event.timestamp)}`}
-                        className="h-7 px-2 font-mono text-[11px] text-zinc-400 hover:text-zinc-100 hover:bg-white/5 gap-1"
-                      >
-                        <Eye className="h-3 w-3" aria-hidden="true" />
-                        JSON
-                      </Button>
-                    </div>
-                  </li>
-                );
-              })}
+            <ul role="list" className="divide-y divide-(--code-divider)">
+              {filteredEvents.map((event) => (
+                <EventStreamRow
+                  key={event.id}
+                  event={event}
+                  onInspect={setSelectedEvent}
+                />
+              ))}
             </ul>
           )}
 
@@ -1054,7 +759,7 @@ const LiveEventsStream = ({ projectId }) => {
           {onlySystemBootEvent &&
             filteredEvents.length > 0 &&
             connectionStatus === "connected" && (
-              <div className="mt-auto border-t border-[#181a22] bg-[#0d0e13] px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 font-sans">
+              <div className="mt-auto border-t border-(--code-divider) bg-(--code-bg) px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-[11px] text-zinc-400 font-sans">
                 <div className="flex items-center gap-2">
                   <span
                     className="h-2 w-2 rounded-full bg-emerald-400 motion-safe:animate-pulse shrink-0"
@@ -1100,94 +805,12 @@ const LiveEventsStream = ({ projectId }) => {
       </div>
 
       {/* JSON Payload Inspection Dialog */}
-      <Dialog
-        open={Boolean(selectedEvent)}
-        onOpenChange={(open) => {
-          if (!open) setSelectedEvent(null);
-        }}
-      >
-        <DialogContent className="sm:max-w-xl bg-card border-border">
-          {selectedEvent && (
-            <>
-              <DialogHeader>
-                <div className="flex items-center gap-2 pr-6">
-                  <Badge
-                    variant="outline"
-                    className={
-                      CATEGORY_BADGES[selectedEvent.type] || CATEGORY_BADGES.SYS
-                    }
-                  >
-                    {selectedEvent.type}
-                  </Badge>
-                  <DialogTitle className="font-mono text-base">
-                    {selectedEvent.eventName}
-                  </DialogTitle>
-                </div>
-                <DialogDescription className="font-mono text-xs pt-1">
-                  {selectedEvent.timestamp} • {selectedEvent.summary}
-                </DialogDescription>
-              </DialogHeader>
-
-              {selectedEvent.meta?.length > 0 && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                  {selectedEvent.meta.map((entry) => (
-                    <div
-                      key={entry.key}
-                      className="rounded-lg border border-border bg-muted/40 px-3 py-2 min-w-0"
-                    >
-                      <div className="font-mono text-[10px] uppercase tracking-wider text-muted-foreground">
-                        {entry.key}
-                      </div>
-                      <div className="font-mono text-xs text-foreground break-all mt-0.5">
-                        {entry.value}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-mono text-[11px] uppercase tracking-wider text-muted-foreground">
-                    Raw WebSocket Payload
-                  </span>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="xs"
-                    onClick={() =>
-                      handleCopyText(
-                        JSON.stringify(selectedEvent.payload, null, 2),
-                        "dialog-json",
-                        "Copied event payload JSON",
-                      )
-                    }
-                    className="h-7 gap-1.5 font-mono text-[11px]"
-                  >
-                    {copiedId === "dialog-json" ? (
-                      <>
-                        <Check
-                          className="h-3 w-3 text-emerald-400"
-                          aria-hidden="true"
-                        />
-                        Copied
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3 w-3" aria-hidden="true" />
-                        Copy JSON
-                      </>
-                    )}
-                  </Button>
-                </div>
-                <pre className="rounded-lg border border-border bg-[#0a0b0e] p-3.5 font-mono text-xs text-zinc-200 overflow-x-auto max-h-72">
-                  {JSON.stringify(selectedEvent.payload, null, 2)}
-                </pre>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
+      <EventPayloadDialog
+        event={selectedEvent}
+        onClose={() => setSelectedEvent(null)}
+        copiedId={copiedId}
+        onCopy={handleCopyText}
+      />
     </div>
   );
 };

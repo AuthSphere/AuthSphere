@@ -31,7 +31,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const ProjectLogsCard = ({ projectId }) => {
   const [logs, setLogs] = useState([]);
@@ -99,8 +98,8 @@ const ProjectLogsCard = ({ projectId }) => {
       <div className="px-5 py-3.5 border-b border-border flex items-center justify-between bg-muted/50">
         <div className="flex items-center gap-2">
           <Activity className="h-4 w-4 text-emerald-500" />
-          <span className="font-semibold text-foreground uppercase tracking-wider">
-            IMMUTABLE AUDIT RECORD ({filteredLogs.length})
+          <span className="font-semibold text-foreground font-sans">
+            Audit Logs ({filteredLogs.length})
           </span>
         </div>
         <div className="flex items-center gap-2">
@@ -185,7 +184,7 @@ const ProjectLogsCard = ({ projectId }) => {
                     className="h-28 text-center text-muted-foreground"
                   >
                     <div className="w-5 h-5 border-2 border-border border-t-primary rounded-full animate-spin mx-auto mb-2" />
-                    <span>Streaming audit history...</span>
+                    <span>Loading audit logs…</span>
                   </TableCell>
                 </TableRow>
               ) : filteredLogs.length === 0 ? (
@@ -224,7 +223,7 @@ const ProjectLogsCard = ({ projectId }) => {
                     </TableCell>
 
                     <TableCell className="text-muted-foreground text-[11px]">
-                      {log.actor?.name || log.actor?.email || "System Daemon"}
+                      {log.actor?.name || log.actor?.email || "System"}
                     </TableCell>
 
                     <TableCell className="text-right">
@@ -242,11 +241,11 @@ const ProjectLogsCard = ({ projectId }) => {
                           </DialogTrigger>
                           <DialogContent className="max-w-lg font-mono text-xs border border-border bg-card text-card-foreground">
                             <DialogHeader>
-                              <DialogTitle className="text-sm font-bold text-foreground">
-                                Event Telemetry Payload
+                              <DialogTitle className="text-sm font-bold text-foreground font-sans">
+                                Event Payload
                               </DialogTitle>
                             </DialogHeader>
-                            <pre className="bg-[#0a0b0e] p-4 rounded-lg text-emerald-400 text-xs overflow-auto max-h-80 border border-border">
+                            <pre className="bg-(--code-bg) p-4 rounded-lg text-emerald-400 text-xs overflow-auto max-h-80 border border-border">
                               {JSON.stringify(log.metadata, null, 2)}
                             </pre>
                           </DialogContent>

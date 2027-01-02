@@ -27,7 +27,6 @@ export const Login = () => {
   const { mutate, isPending } = useLogin();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
 
   const {
     register,
@@ -108,27 +107,7 @@ export const Login = () => {
   };
 
   return (
-    <div className="bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-hidden">
-      {/* Subtle Film Grain Texture Overlay */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full opacity-[0.028] dark:opacity-[0.015] -z-10"
-      >
-        <filter id="filmGrainLogin">
-          <feTurbulence
-            baseFrequency="0.8"
-            numOctaves="3"
-            stitchTiles="stitch"
-            type="fractalNoise"
-          />
-          <feColorMatrix
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0 0 0 0 0.8 0"
-          />
-        </filter>
-        <rect filter="url(#filmGrainLogin)" height="100%" width="100%" />
-      </svg>
-
+    <div className="bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-clip">
       {/* Primary Split-Screen Layout */}
       <main className="relative z-10 w-full min-h-screen flex flex-col lg:flex-row items-stretch">
         {/* LEFT PANEL: SIGN IN */}
@@ -174,6 +153,7 @@ export const Login = () => {
             <form
               onSubmit={handleSubmit(handleLocalLogin)}
               className="flex flex-col gap-4 mt-1"
+              noValidate
             >
               {/* Email */}
               <div className="flex flex-col gap-1.5">
@@ -189,13 +169,22 @@ export const Login = () => {
                   type="email"
                   autoComplete="username"
                   inputMode="email"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? "identity-email-error" : undefined
+                  }
                   {...register("email")}
                   placeholder="name@company.com"
-                  className="w-full h-10 px-3 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors"
+                  className="w-full h-10 px-3 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors"
                 />
 
                 {errors.email && (
-                  <p className="text-xs text-destructive font-mono mt-0.5">
+                  <p
+                    id="identity-email-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="text-xs text-destructive dark:text-rose-400 font-mono mt-0.5"
+                  >
                     {errors.email.message}
                   </p>
                 )}
@@ -214,7 +203,7 @@ export const Login = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none"
+                    className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors cursor-pointer select-none rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     id="toggle-pass-btn"
                   >
                     {showPassword ? "[Hide]" : "[Show]"}
@@ -225,39 +214,25 @@ export const Login = () => {
                   id="identity-pass"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password ? "identity-pass-error" : undefined
+                  }
                   {...register("password")}
                   placeholder="Enter your password"
-                  className="w-full h-10 px-3 bg-background text-foreground font-sans text-sm rounded-md border border-input placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-colors"
+                  className="w-full h-10 px-3 bg-background text-foreground font-sans text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors"
                 />
 
                 {errors.password && (
-                  <p className="text-xs text-destructive font-mono mt-0.5">
+                  <p
+                    id="identity-pass-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="text-xs text-destructive dark:text-rose-400 font-mono mt-0.5"
+                  >
                     {errors.password.message}
                   </p>
                 )}
-              </div>
-
-              {/* Remember Me & Forgot Password */}
-              <div className="flex items-center justify-between pt-1">
-                <label className="flex items-center gap-2 cursor-pointer select-none group">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="w-3.5 h-3.5 rounded border-input text-primary focus:ring-0 focus:ring-offset-0 cursor-pointer accent-primary"
-                  />
-
-                  <span className="text-xs text-muted-foreground group-hover:text-foreground transition-colors">
-                    Remember me
-                  </span>
-                </label>
-
-                <span
-                  className="text-xs text-muted-foreground/60 cursor-not-allowed select-none"
-                  title="Password recovery is currently disabled"
-                >
-                  Forgot password?
-                </span>
               </div>
 
               {/* Submit */}
@@ -265,9 +240,9 @@ export const Login = () => {
                 type="submit"
                 disabled={isPending}
                 id="auth-submit-btn"
-                className="mt-2 w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md flex items-center justify-center gap-1.5 transition-colors cursor-pointer shadow-xs disabled:opacity-50"
+                className="mt-2 w-full h-10 bg-primary hover:bg-primary/90 text-primary-foreground font-medium text-sm rounded-md flex items-center justify-center gap-1.5 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] cursor-pointer shadow-xs disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
               >
-                <span>{isPending ? "Signing in..." : "Sign in"}</span>
+                <span>{isPending ? "Signing in…" : "Sign in"}</span>
                 <span className="text-sm font-mono leading-none">→</span>
               </button>
             </form>
@@ -287,9 +262,13 @@ export const Login = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("google")}
-                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <svg className="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24">
+                <svg
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 shrink-0"
+                  viewBox="0 0 24 24"
+                >
                   <path
                     d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
                     fill="#4285F4"
@@ -314,9 +293,10 @@ export const Login = () => {
               <button
                 type="button"
                 onClick={() => handleSocialLogin("github")}
-                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-colors cursor-pointer shadow-2xs"
+                className="h-10 px-3 bg-background hover:bg-accent text-foreground text-xs font-medium rounded-md border border-input flex items-center justify-center gap-2 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] active:scale-[0.98] cursor-pointer shadow-2xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <svg
+                  aria-hidden="true"
                   className="w-3.5 h-3.5 shrink-0 fill-current"
                   viewBox="0 0 24 24"
                 >
@@ -360,8 +340,11 @@ export const Login = () => {
           </footer>
         </section>
 
-        {/* RIGHT PANEL: MATHEMATICAL HARMONIC FIELD */}
-        <section className="hidden lg:flex lg:w-[58%] flex-1 relative overflow-hidden bg-muted/20 border-l border-border">
+        {/* RIGHT PANEL: PROTOCOL ARCHITECTURE */}
+        <section
+          aria-label="AuthSphere Protocol Overview"
+          className="hidden lg:flex lg:w-[58%] flex-1 relative overflow-hidden bg-background/95 dark:bg-muted/20 border-l border-border"
+        >
           <CommunityTopology />
         </section>
       </main>

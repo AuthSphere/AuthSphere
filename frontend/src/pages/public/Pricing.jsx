@@ -3,13 +3,11 @@ import {
   Shield,
   Lock,
   ArrowRight,
-  Check,
   Github,
   Heart,
   Server,
   Database,
   Code2,
-  ExternalLink,
   Layers,
   Scale,
 } from "lucide-react";
@@ -95,14 +93,8 @@ const Pricing = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
-      {/* Precision Matrix Background */}
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/40 dark:to-black/60" />
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 space-y-20">
+    <div className="min-h-screen text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 space-y-20">
         {/* Humanized Top Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-4 gap-3">
           <div className="flex items-center gap-2.5">
@@ -141,14 +133,14 @@ const Pricing = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-colors"
             >
               <Github className="h-4 w-4" />
               <span>Clone on GitHub</span>
             </a>
             <Link
               to="/docs"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-colors"
             >
               <span>Read Documentation</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -157,7 +149,7 @@ const Pricing = () => {
               href="https://www.patreon.com/cw/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-colors"
             >
               <Heart className="h-3.5 w-3.5 text-rose-500" />
               <span>Back on Patreon</span>
@@ -170,9 +162,6 @@ const Pricing = () => {
           <div className="p-8 sm:p-10 border-b border-border bg-muted/30">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-xl">
-                <span className="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Core Open Source Promise
-                </span>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                   $0 forever. Run it on your terms.
                 </h2>
@@ -199,26 +188,10 @@ const Pricing = () => {
             </div>
           </div>
 
-          {/* 6 Core Commitments */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
-            {guarantees.slice(0, 3).map((item, idx) => (
-              <div key={idx} className="p-6 sm:p-7 space-y-3">
-                <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center text-foreground">
-                  <item.icon className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed font-sans">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border border-t border-border">
-            {guarantees.slice(3, 6).map((item, idx) => (
-              <div key={idx} className="p-6 sm:p-7 space-y-3">
+          {/* 6 Core Commitments — single gap-px grid avoids orphan borders on md (2-col) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-border">
+            {guarantees.map((item, idx) => (
+              <div key={idx} className="p-6 sm:p-7 space-y-3 bg-card">
                 <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center text-foreground">
                   <item.icon className="h-4 w-4" />
                 </div>
@@ -236,9 +209,6 @@ const Pricing = () => {
         {/* Real Cost of Self-Hosting Transparency Card */}
         <div className="rounded-xl border border-border bg-card p-7 sm:p-9 space-y-6 shadow-xs">
           <div className="space-y-1">
-            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Infrastructure Reality
-            </span>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               What does self-hosting actually cost?
             </h2>
@@ -288,18 +258,15 @@ const Pricing = () => {
               </div>
               <p className="text-[11px] text-muted-foreground leading-normal">
                 Permissive MIT license. No licensing fees, no renewal traps, and
-                no telemetry restrictions.
+                no usage tracking or limits.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Humanized Technical FAQs */}
+        {/* Technical FAQs */}
         <div className="max-w-3xl mx-auto space-y-6">
           <div className="text-center space-y-1">
-            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Clear Answers
-            </span>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
               Frequently asked questions
             </h2>
@@ -338,7 +305,7 @@ const Pricing = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-colors"
             >
               <Github className="h-4 w-4" />
               <span>Explore GitHub Repository</span>
@@ -347,7 +314,7 @@ const Pricing = () => {
               href="https://www.patreon.com/cw/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-colors"
             >
               <Heart className="h-4 w-4 text-rose-500" />
               <span>Support on Patreon</span>

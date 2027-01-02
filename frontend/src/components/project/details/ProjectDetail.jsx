@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useSearchParams } from "react-router-dom";
 import { getProject } from "@/api/ProjectAPI";
 
 // Component Imports
@@ -33,6 +33,16 @@ import {
 
 const ProjectDetail = () => {
   const { projectId } = useParams();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const validTabs = ["keys", "users", "security", "settings", "catalog"];
+  const tabParam = searchParams.get("tab");
+  const activeTab = validTabs.includes(tabParam) ? tabParam : "keys";
+  const setActiveTab = (tab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === "keys") next.delete("tab");
+    else next.set("tab", tab);
+    setSearchParams(next, { replace: true });
+  };
 
   const [project, setProject] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -70,7 +80,7 @@ const ProjectDetail = () => {
       <div className="min-h-120 flex flex-col items-center justify-center gap-3">
         <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
         <p className="font-mono text-xs text-muted-foreground tracking-wider">
-          Loading project...
+          Loading project…
         </p>
       </div>
     );
@@ -122,40 +132,44 @@ const ProjectDetail = () => {
         refreshing={loading}
       />
 
-      <Tabs defaultValue="keys" className="space-y-6">
+      <Tabs
+        value={activeTab}
+        onValueChange={setActiveTab}
+        className="space-y-6"
+      >
         <div className="sticky top-16 z-20 py-2.5 bg-background/90 backdrop-blur-md border-b border-border">
           <TabsList className="h-auto p-1 bg-muted rounded-lg border border-border flex flex-wrap gap-1">
             <TabsTrigger
               value="keys"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Key className="h-3.5 w-3.5" />
               <span>API KEYS</span>
             </TabsTrigger>
             <TabsTrigger
               value="users"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Users className="h-3.5 w-3.5" />
               <span>USERS</span>
             </TabsTrigger>
             <TabsTrigger
               value="security"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>SECURITY &amp; LOGS</span>
             </TabsTrigger>
             <TabsTrigger
               value="settings"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Settings2 className="h-3.5 w-3.5" />
               <span>SETTINGS</span>
             </TabsTrigger>
             <TabsTrigger
               value="catalog"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
               <span>PROVIDERS</span>

@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import { useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { format, formatDistanceToNow, isValid } from "date-fns";
 import {
@@ -17,32 +17,24 @@ import {
   Users,
   UserPlus,
   LogIn,
-  ArrowUpRight,
-  ArrowDownRight,
   Activity,
   ArrowLeft,
-  ChevronLeft,
-  Loader2,
   Zap,
   ShieldCheck,
   RefreshCw,
-  BarChart2,
-  Lock,
 } from "lucide-react";
 
 import { useAnalytics } from "@/hooks/useAnalytics";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const COLORS = [
-  "#00E5FF",
-  "#00E68A",
-  "#A78BFA",
-  "#F59E0B",
-  "#3B82F6",
-  "#EC4899",
+  "var(--chart-1)",
+  "var(--chart-4)",
+  "var(--chart-5)",
+  "var(--chart-2)",
+  "var(--warning)",
+  "var(--chart-3)",
 ];
 
 const safeFormatDate = (dateVal, formatStr = "MMM dd, yyyy") => {
@@ -78,8 +70,15 @@ const CustomTooltip = ({ active, payload, label }) => {
 
 const ProjectAnalytics = () => {
   const { projectId } = useParams();
-  const { overview, charts, activity, isLoading, isError } =
-    useAnalytics(projectId);
+  const {
+    overview,
+    charts,
+    activity,
+    isLoading,
+    isFetching,
+    isError,
+    refetch,
+  } = useAnalytics(projectId);
 
   useEffect(() => {
     if (isError) {
@@ -92,7 +91,7 @@ const ProjectAnalytics = () => {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
         <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
         <p className="font-mono text-xs text-muted-foreground tracking-wider">
-          Loading analytics data...
+          Loading analytics data…
         </p>
       </div>
     );
@@ -108,22 +107,17 @@ const ProjectAnalytics = () => {
     })) || [];
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/30 dark:to-background/60" />
-      </div>
-
+    <div className="min-h-screen text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <header className="pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
+            <div className="flex items-center gap-2 text-xs">
               <Link
                 to={`/projects/${projectId}`}
                 className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors group cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-                <span>PROJECT PROFILE</span>
+                <span>Back to Project</span>
               </Link>
             </div>
 
@@ -140,21 +134,24 @@ const ProjectAnalytics = () => {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => window.location.reload()}
+              disabled={isFetching}
+              onClick={() => refetch()}
               className="h-9 px-3 text-xs font-mono border-border bg-card hover:bg-accent text-foreground cursor-pointer"
             >
-              <RefreshCw className="h-3.5 w-3.5 mr-1.5" />
-              <span>Refresh Metrics</span>
+              <RefreshCw
+                className={`h-3.5 w-3.5 mr-1.5 ${isFetching ? "animate-spin" : ""}`}
+              />
+              <span>{isFetching ? "Refreshing…" : "Refresh Metrics"}</span>
             </Button>
           </div>
         </header>
 
-        {/* ─── 4 PRECISION METRIC TILES ─── */}
+        {/* Summary metrics */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
               index: "01",
-              label: "MONTHLY ENROLLMENTS",
+              label: "Monthly Signups",
               value: overview.data?.signups?.month || 0,
               trend: overview.data?.signups?.trend,
               icon: UserPlus,
@@ -162,7 +159,7 @@ const ProjectAnalytics = () => {
             },
             {
               index: "02",
-              label: "ACTIVE TODAY",
+              label: "Active Today",
               value: overview.data?.logins?.today || 0,
               trend: overview.data?.logins?.trend,
               icon: LogIn,
@@ -170,7 +167,7 @@ const ProjectAnalytics = () => {
             },
             {
               index: "03",
-              label: "RETENTION QUOTIENT",
+              label: "Retention Rate",
               value: overview.data?.activeUsers?.retention ?? "—",
               trend:
                 overview.data?.activeUsers?.mau != null
@@ -181,7 +178,7 @@ const ProjectAnalytics = () => {
             },
             {
               index: "04",
-              label: "SERVER UPTIME",
+              label: "Server Uptime",
               value:
                 overview.data?.health?.uptimeSeconds != null
                   ? `${Math.floor(overview.data.health.uptimeSeconds / 60)}m`
@@ -195,8 +192,8 @@ const ProjectAnalytics = () => {
               key={m.index}
               className="border border-border bg-card text-card-foreground rounded-xl p-5 shadow-xs flex flex-col justify-between"
             >
-              <div className="flex items-center justify-between font-mono text-xs mb-3">
-                <span className="text-[10px] text-muted-foreground tracking-wider">
+              <div className="flex items-center justify-between text-xs mb-3">
+                <span className="font-medium text-muted-foreground">
                   {m.label}
                 </span>
                 <m.icon className={`h-4 w-4 ${m.color}`} />
@@ -204,13 +201,13 @@ const ProjectAnalytics = () => {
 
               <div>
                 <div className="flex items-baseline justify-between gap-2">
-                  <span className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground">
+                  <span className="text-2xl sm:text-3xl font-bold font-mono tracking-tight text-foreground tabular-nums">
                     {m.value}
                   </span>
                   {m.trend && (
                     <span
-                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                        m.trend.startsWith("+") || m.trend === "OPTIMAL"
+                      className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
+                        m.trend.startsWith("+")
                           ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                           : "border-border text-muted-foreground"
                       }`}
@@ -224,15 +221,15 @@ const ProjectAnalytics = () => {
           ))}
         </div>
 
-        {/* ─── MAIN CHARTS GRID ─── */}
+        {/* Main Charts Grid */}
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Main Activity Area Chart (2/3) */}
           <div className="lg:col-span-2 border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden flex flex-col justify-between">
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between text-xs bg-muted/50">
               <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 text-emerald-500" />
-                <span className="font-semibold text-foreground uppercase tracking-wider">
-                  AUTHENTICATION FLOW VELOCITY (30-DAY)
+                <span className="font-semibold text-foreground">
+                  Signups &amp; Active Users (30 Days)
                 </span>
               </div>
               <div className="flex items-center gap-3 text-[11px]">
@@ -260,12 +257,12 @@ const ProjectAnalytics = () => {
                     >
                       <stop
                         offset="5%"
-                        stopColor="currentColor"
+                        stopColor="var(--chart-1)"
                         stopOpacity={0.2}
                       />
                       <stop
                         offset="95%"
-                        stopColor="currentColor"
+                        stopColor="var(--chart-1)"
                         stopOpacity={0}
                       />
                     </linearGradient>
@@ -276,16 +273,23 @@ const ProjectAnalytics = () => {
                       x2="0"
                       y2="1"
                     >
-                      <stop offset="5%" stopColor="#00E68A" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="#00E68A" stopOpacity={0} />
+                      <stop
+                        offset="5%"
+                        stopColor="var(--chart-5)"
+                        stopOpacity={0.28}
+                      />
+                      <stop
+                        offset="95%"
+                        stopColor="var(--chart-5)"
+                        stopOpacity={0}
+                      />
                     </linearGradient>
                   </defs>
                   <CartesianGrid
                     strokeDasharray="3 3"
                     vertical={false}
-                    stroke="currentColor"
-                    className="text-border"
-                    opacity={0.5}
+                    stroke="var(--border)"
+                    opacity={0.7}
                   />
                   <XAxis
                     dataKey="date"
@@ -293,29 +297,26 @@ const ProjectAnalytics = () => {
                     tickLine={false}
                     tick={{
                       fontSize: 10,
-                      fill: "currentColor",
+                      fill: "var(--muted-foreground)",
                       fontFamily: "monospace",
                     }}
-                    className="text-muted-foreground"
-                    tickFormatter={(str) => format(new Date(str), "MMM d")}
+                    tickFormatter={(str) => safeFormatDate(str, "MMM d")}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
                     tick={{
                       fontSize: 10,
-                      fill: "currentColor",
+                      fill: "var(--muted-foreground)",
                       fontFamily: "monospace",
                     }}
-                    className="text-muted-foreground"
                   />
                   <Tooltip content={<CustomTooltip />} />
                   <Area
                     name="Signups"
                     type="monotone"
                     dataKey="signups"
-                    stroke="currentColor"
-                    className="text-foreground"
+                    stroke="var(--chart-1)"
                     strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#colorSignups)"
@@ -324,7 +325,7 @@ const ProjectAnalytics = () => {
                     name="Active Users"
                     type="monotone"
                     dataKey="active"
-                    stroke="#00E68A"
+                    stroke="var(--chart-5)"
                     strokeWidth={2}
                     fillOpacity={1}
                     fill="url(#colorActive)"
@@ -388,7 +389,7 @@ const ProjectAnalytics = () => {
                           />
                           <span className="truncate">{item.name}</span>
                         </div>
-                        <span className="font-semibold text-foreground">
+                        <span className="font-semibold text-foreground tabular-nums">
                           {(() => {
                             const total = providerData.reduce(
                               (a, b) => a + b.value,
@@ -453,10 +454,12 @@ const ProjectAnalytics = () => {
                     <span className="px-2 py-0.5 rounded border border-border bg-muted text-foreground text-[10px] font-semibold uppercase">
                       {login.provider || "LOCAL"}
                     </span>
-                    <span className="text-[11px] text-muted-foreground">
-                      {formatDistanceToNow(new Date(login.timestamp), {
-                        addSuffix: true,
-                      })}
+                    <span className="text-[11px] text-muted-foreground tabular-nums">
+                      {login.timestamp && isValid(new Date(login.timestamp))
+                        ? formatDistanceToNow(new Date(login.timestamp), {
+                            addSuffix: true,
+                          })
+                        : "—"}
                     </span>
                   </div>
                 </div>
