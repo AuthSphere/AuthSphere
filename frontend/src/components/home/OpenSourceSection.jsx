@@ -1,7 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 
 export const OpenSourceSection = () => {
   return (
@@ -13,12 +12,6 @@ export const OpenSourceSection = () => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Left: Editorial Pitch */}
           <div className="lg:col-span-7 flex flex-col gap-6">
-            <div className="inline-flex items-center gap-1.5 self-start px-2.5 py-1 rounded bg-muted/60 border border-border text-[11px] font-mono text-muted-foreground">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary" />
-              <span>04</span>
-              <TechSeparator />
-              <span>PUBLIC REPOSITORY &amp; ROADMAP</span>
-            </div>
             <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground leading-tight">
               Built in the open.
               <br />
@@ -31,7 +24,7 @@ export const OpenSourceSection = () => {
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-2">
               <a
-                className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-md bg-primary text-primary-foreground font-mono text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer shadow-sm"
+                className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-md bg-primary text-primary-foreground text-xs font-medium hover:bg-primary/90 transition-colors cursor-pointer shadow-sm"
                 href="https://github.com/AuthSphere"
                 rel="noopener noreferrer"
                 target="_blank"
@@ -40,7 +33,7 @@ export const OpenSourceSection = () => {
                 <ExternalLink className="h-4 w-4" />
               </a>
               <Link
-                className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-md bg-card text-foreground border border-border hover:border-foreground/40 font-mono text-xs font-medium transition-colors cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-md bg-card text-foreground border border-border hover:border-foreground/40 text-xs font-medium transition-colors cursor-pointer"
                 to="/docs"
               >
                 <span>Read Documentation</span>
@@ -113,18 +106,17 @@ export const OpenSourceSection = () => {
               </div>
             </div>
 
-            {/* Architecture Verification Strip */}
-            <div className="p-3.5 bg-muted/40 border border-border rounded flex flex-col gap-2 font-mono text-xs">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span>IDENTITY SPECIFICATION</span>
-                <span className="text-emerald-500 font-medium flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-                  STANDARDS COMPLIANT
+            {/* Standards summary */}
+            <div className="p-3.5 bg-muted/40 border border-border rounded flex flex-col gap-2 text-xs">
+              <div className="flex items-center justify-between text-[11px] font-mono text-muted-foreground">
+                <span>SUPPORTED STANDARDS</span>
+                <span className="text-foreground font-medium">
+                  RFC 7636 · RFC 7519 · OAuth 2.0
                 </span>
               </div>
               <p className="text-[11px] text-muted-foreground leading-relaxed font-sans">
-                Full adherence to RFC-7636 (PKCE), RFC-7519 (JWT), and OAuth 2.0
-                Authorization Code Grant standards.
+                Implements PKCE (RFC 7636), JSON Web Tokens (RFC 7519), and the
+                OAuth 2.0 Authorization Code Grant.
               </p>
             </div>
           </div>

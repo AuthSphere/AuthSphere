@@ -8,7 +8,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import AuthSphereLogo from "@/components/common/AuthSphereLogo";
 import AuthCardShell from "@/components/auth/AuthCardShell";
-import { ArrowLeft, RefreshCw, KeyRound } from "lucide-react";
+import { ArrowLeft, RefreshCw } from "lucide-react";
 
 const otpSchema = z.object({
   otp: z
@@ -94,7 +94,7 @@ const VerifyOTP = () => {
       { email, sdk_request },
       {
         onSuccess: () => {
-          toast.success("New 6-digit challenge code dispatched");
+          toast.success("New 6-digit verification code sent");
           setTimer(60);
         },
         onError: (error) => {
@@ -109,42 +109,31 @@ const VerifyOTP = () => {
 
   return (
     <AuthCardShell
-      stepNumber="02"
-      stepLabel="EMAIL VERIFICATION"
+      title="Email verification"
       headerRight={
-        <span className="text-[10px] text-muted-foreground/80 font-mono">
-          6-DIGIT CODE
+        <span className="text-xs text-muted-foreground font-mono">
+          6 digits
         </span>
       }
       topBar={
-        <div className="flex items-center justify-between text-xs font-mono text-muted-foreground">
+        <div className="flex items-center justify-between text-xs text-muted-foreground">
           <Link
             to="/login"
             className="inline-flex items-center gap-1.5 hover:text-foreground transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
-            <span>RETURN TO SIGN IN</span>
+            <span>Back to sign in</span>
           </Link>
-          <div className="inline-flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>CODE SENT</span>
-          </div>
+          <span className="text-emerald-600 dark:text-emerald-400 font-medium">
+            Verification required
+          </span>
         </div>
       }
       footerBar={
         <>
-          <div className="flex items-center gap-1.5">
-            <KeyRound className="h-3 w-3" />
-            <span>SHA-256 HMAC SECURED</span>
-          </div>
-          <span>TLS 1.3 ENCRYPTED</span>
+          <span>Code expires in 5 minutes</span>
+          <span className="font-medium text-foreground">AuthSphere</span>
         </>
-      }
-      subFooter={
-        <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground/80 px-2">
-          <span>AUTHSPHERE IDENTITY</span>
-          <span>CODE EXPIRES: 5 MIN</span>
-        </div>
       }
     >
       {/* Brand Header */}
@@ -233,7 +222,7 @@ const VerifyOTP = () => {
         <button
           type="submit"
           disabled={isVerifying || otpValue.length !== 6}
-          className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-xs font-mono font-semibold rounded-md flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full h-10 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-md flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {isVerifying ? <span>Verifying…</span> : <span>Verify email →</span>}
         </button>
@@ -241,14 +230,14 @@ const VerifyOTP = () => {
 
       {/* Resend Controls */}
       <div className="pt-2 border-t border-border text-center space-y-2">
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           Didn&apos;t get the code? Check your spam folder or request a new one:
         </p>
         <button
           type="button"
           onClick={handleResend}
           disabled={timer > 0 || isResending}
-          className={`inline-flex items-center gap-1.5 text-xs font-mono font-medium transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+          className={`inline-flex items-center gap-1.5 text-xs font-medium transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
             timer > 0
               ? "text-muted-foreground cursor-not-allowed"
               : "text-foreground hover:underline cursor-pointer"

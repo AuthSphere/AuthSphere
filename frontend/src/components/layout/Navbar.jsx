@@ -130,7 +130,7 @@ export const Navbar = () => {
             target="_blank"
             rel="noreferrer"
             aria-label="AuthSphere GitHub Repository"
-            className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-mono font-medium text-muted-foreground hover:text-foreground px-2.5 py-1.5 rounded-md hover:bg-accent transition-colors"
+            className="hidden sm:inline-flex items-center gap-1.5 text-[13px] font-medium text-muted-foreground hover:text-foreground px-2.5 py-1.5 rounded-md hover:bg-accent transition-colors"
           >
             <Github className="h-4 w-4" />
             <span>GitHub</span>
@@ -156,7 +156,7 @@ export const Navbar = () => {
             <div className="flex items-center gap-2">
               <Link
                 to="/dashboard"
-                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-mono font-medium text-foreground bg-muted hover:bg-accent rounded-md transition-colors"
+                className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-foreground bg-muted hover:bg-accent rounded-md transition-colors"
               >
                 <LayoutDashboard className="w-3.5 h-3.5" />
                 <span>Dashboard</span>

@@ -162,9 +162,6 @@ const Pricing = () => {
           <div className="p-8 sm:p-10 border-b border-border bg-muted/30">
             <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
               <div className="space-y-2 max-w-xl">
-                <span className="text-xs font-mono font-semibold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Core Open Source Promise
-                </span>
                 <h2 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
                   $0 forever. Run it on your terms.
                 </h2>
@@ -212,9 +209,6 @@ const Pricing = () => {
         {/* Real Cost of Self-Hosting Transparency Card */}
         <div className="rounded-xl border border-border bg-card p-7 sm:p-9 space-y-6 shadow-xs">
           <div className="space-y-1">
-            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Infrastructure Reality
-            </span>
             <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-foreground">
               What does self-hosting actually cost?
             </h2>
@@ -264,18 +258,15 @@ const Pricing = () => {
               </div>
               <p className="text-[11px] text-muted-foreground leading-normal">
                 Permissive MIT license. No licensing fees, no renewal traps, and
-                no telemetry restrictions.
+                no usage tracking or limits.
               </p>
             </div>
           </div>
         </div>
 
-        {/* Humanized Technical FAQs */}
+        {/* Technical FAQs */}
         <div className="max-w-3xl mx-auto space-y-6">
           <div className="text-center space-y-1">
-            <span className="text-xs font-mono font-semibold uppercase tracking-wider text-muted-foreground">
-              Clear Answers
-            </span>
             <h2 className="text-2xl font-bold tracking-tight text-foreground">
               Frequently asked questions
             </h2>

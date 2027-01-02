@@ -97,13 +97,13 @@ const EmailCustomizationPage = () => {
     <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
-          <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
+          <div className="flex items-center text-xs text-muted-foreground">
             <Link
               to={`/projects/${projectId}`}
-              className="hover:text-foreground inline-flex items-center gap-1.5"
+              className="hover:text-foreground inline-flex items-center gap-1.5 font-medium"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>{project?.name || "PROJECT"}</span>
+              <span>{project?.name || "Project"}</span>
             </Link>
           </div>
         </div>

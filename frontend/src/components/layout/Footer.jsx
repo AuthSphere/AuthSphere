@@ -162,7 +162,7 @@ export const Footer = () => {
                   to="/docs"
                   className="hover:text-foreground transition-colors"
                 >
-                  Documentation &amp; API
+                  Documentation
                 </Link>
               </li>
               <li>
@@ -170,7 +170,7 @@ export const Footer = () => {
                   to="/pricing"
                   className="hover:text-foreground transition-colors"
                 >
-                  Pricing &amp; Scale Tiers
+                  Pricing &amp; Self-Hosting
                 </Link>
               </li>
               <li>
@@ -196,22 +196,6 @@ export const Footer = () => {
                 >
                   Terms of Service
                 </Link>
-              </li>
-              <li className="flex items-center justify-between group cursor-default pt-1">
-                <span className="group-hover:text-foreground transition-colors">
-                  OAuth 2.0 &amp; PKCE
-                </span>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-muted text-muted-foreground font-mono border border-border">
-                  SUPPORTED
-                </span>
-              </li>
-              <li className="flex items-center justify-between group cursor-default">
-                <span className="group-hover:text-foreground transition-colors">
-                  Standard JWT (HS256)
-                </span>
-                <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-mono border border-emerald-500/20">
-                  ACTIVE
-                </span>
               </li>
             </ul>
           </div>
@@ -263,7 +247,7 @@ export const Footer = () => {
         </div>
       </div>
 
-      {/* Bottom Legal & Telemetry Bar */}
+      {/* Bottom Legal Bar */}
       <div className="w-full border-t border-border bg-muted/60 dark:bg-muted/20 backdrop-blur-md relative z-20">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 py-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
           {/* Brand & Copyright */}

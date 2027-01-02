@@ -18,7 +18,6 @@ const GITHUB_REPO_URL = "https://github.com/AuthSphere/AuthSphere";
  * fallback, accessible landmarks/headings, and synchronized `aria-current` navigation state.
  */
 export const LegalDocumentLayout = ({
-  category,
   title,
   subtitle,
   badgeText,
@@ -136,9 +135,6 @@ export const LegalDocumentLayout = ({
         <header className="space-y-6">
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6">
             <div className="space-y-3 max-w-3xl">
-              <p className="text-[11px] font-mono font-semibold uppercase tracking-[0.2em] text-muted-foreground">
-                {category}
-              </p>
               <h1
                 id="legal-document-title"
                 ref={articleTopRef}

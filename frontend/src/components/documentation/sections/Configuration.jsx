@@ -1,14 +1,5 @@
 import React from "react";
-import {
-  Globe,
-  ShieldCheck,
-  Clock,
-  Mail,
-  AlertTriangle,
-  Sliders,
-  Radio,
-} from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
+import { Globe, AlertTriangle } from "lucide-react";
 import DocsCodeBlock from "../DocsCodeBlock";
 
 const Configuration = () => {
@@ -41,41 +32,27 @@ const Configuration = () => {
 
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>07</span>
-          <TechSeparator />
-          <span>PROJECT SPECIFICATION</span>
-          <TechSeparator />
-          <span>CONFIGURATION &amp; POLICIES</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Project Configuration &amp; Security Policies
+          Project Configuration &amp; Policies
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-3xl">
-          Fine-tune CORS whitelist origins, enforcement gates for unverified
-          users, rate limiting thresholds, and transactional email branding.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          Configure CORS allowed origins, email verification rules, rate limits,
+          and transactional email branding per project.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* Origin & CORS Policies */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [01]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              CORS &amp; Allowed Origin Whitelisting
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Every browser request to the AuthSphere SDK transmits an{" "}
-            <code>Origin</code> header. The AuthSphere gateway rejects requests
-            from unlisted origins with an immediate <code>403 Forbidden</code> (
-            <code>ORIGIN_NOT_ALLOWED</code>) response before any cryptographic
-            processing occurs.
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            CORS &amp; Allowed Origins
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Every browser request to the AuthSphere SDK sends an{" "}
+            <code>Origin</code> header. Requests from unlisted origins are
+            rejected with <code>403 Forbidden</code> (
+            <code>ORIGIN_NOT_ALLOWED</code>) before processing credentials.
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -137,17 +114,12 @@ const Configuration = () => {
 
         {/* Strict Verification Policy */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [02]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Strict Email Verification Gate
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            In the project dashboard under <strong>Policies</strong>, you can
-            enforce hard verification before session tokens can be minted.
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Required Email Verification
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Under <strong>Policies</strong> in project settings, you can require
+            verified email ownership before issuing session tokens.
           </p>
 
           <div className="rounded-xl border border-border bg-card p-5 space-y-3">
@@ -181,18 +153,14 @@ const Configuration = () => {
 
         {/* Rate Limiting */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [03]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Adaptive Rate Limiting &amp; Lockout Thresholds
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            AuthSphere enforces express-rate-limit middleware with standard
-            RateLimit-* response headers and project-level brute-force
-            thresholds. Excessive requests receive immediate 429 status codes:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Rate Limiting &amp; Lockout Thresholds
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            AuthSphere enforces express-rate-limit middleware with standard{" "}
+            <code>RateLimit-*</code> headers and project-level lockout
+            thresholds, returning <code>429 Too Many Requests</code> when limits
+            are exceeded:
           </p>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -230,56 +198,40 @@ const Configuration = () => {
 
         {/* Brand & Template Configuration */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [04]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Transactional Email &amp; Delivery Parameters
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            You can customize every outbound OTP email directly in the{" "}
-            <strong>Email Customization</strong> section of the dashboard:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Transactional Email Branding
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Customize outbound OTP verification emails in the{" "}
+            <strong>Email Customization</strong> tab of your project settings:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl border border-border bg-card space-y-1.5">
-              <span className="text-[11px] font-mono text-muted-foreground uppercase">
-                BRANDING ACCENT
-              </span>
-              <p className="text-xs font-mono font-bold text-foreground">
-                Primary Hex Color
+              <p className="text-xs font-semibold text-foreground">
+                Primary Accent Color
               </p>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                Controls the color of verification action buttons, OTP digit
-                boxes, and header banners.
+                Controls the color of verification action buttons, OTP code
+                styling, and email header accents.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-1.5">
-              <span className="text-[11px] font-mono text-muted-foreground uppercase">
-                ASSET HOSTING
-              </span>
-              <p className="text-xs font-mono font-bold text-foreground">
-                Company Emblem URL
-              </p>
+              <p className="text-xs font-semibold text-foreground">Logo URL</p>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                HTTPS URL to your SVG or PNG logo, rendered in the header of all
-                transaction emails.
+                HTTPS URL to your SVG or PNG logo, displayed in the header of
+                verification emails.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-1.5">
-              <span className="text-[11px] font-mono text-muted-foreground uppercase">
-                REPUTATION &amp; TRUST
-              </span>
-              <p className="text-xs font-mono font-bold text-foreground">
+              <p className="text-xs font-semibold text-foreground">
                 Support &amp; Legal Links
               </p>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                Configurable Privacy Policy, Terms, and Help Desk URLs injected
-                into RFC-compliant footers.
+                Configurable Privacy Policy and Support URLs included in the
+                email footer.
               </p>
             </div>
           </div>

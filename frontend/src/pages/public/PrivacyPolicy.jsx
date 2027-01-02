@@ -190,7 +190,7 @@ export const PrivacyPolicy = () => {
               </strong>{" "}
               During registration, password checks use HaveIBeenPwned&apos;s
               k-anonymity range API, sending only the first 5 characters of a
-              SHA-1 digest so full passwords or hashes are never transmitted.
+              SHA-1 digest so full passwords or hashes are never sent.
             </li>
             <li>
               <strong className="text-foreground font-medium">
@@ -474,10 +474,9 @@ export const PrivacyPolicy = () => {
 
   return (
     <LegalDocumentLayout
-      category="PRIVACY & DATA GOVERNANCE"
       title="Privacy Policy"
-      subtitle="Transparent explanation of the identity records, cryptographic tokens, session telemetry, and essential cookies processed by AuthSphere."
-      badgeText="Privacy Specification"
+      subtitle="Overview of the account records, tokens, session logs, and essential cookies processed by AuthSphere."
+      badgeText="Privacy Policy"
       lastUpdated="December 29, 2026"
       version="1.0"
       highlights={highlights}

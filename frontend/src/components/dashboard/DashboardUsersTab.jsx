@@ -74,7 +74,7 @@ export const DashboardUsersTab = ({
                   </td>
                   <td className="py-3.5 px-5">
                     <span className="inline-block px-2 py-0.5 rounded border border-border bg-muted/50 font-mono text-[10px] text-foreground">
-                      {u.projectId?.name || "Global Production"}
+                      {u.projectId?.name || "Unknown project"}
                     </span>
                   </td>
                   <td className="py-3.5 px-5">

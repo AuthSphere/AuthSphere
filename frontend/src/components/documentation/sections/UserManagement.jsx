@@ -1,15 +1,4 @@
 import React from "react";
-import {
-  Users,
-  ShieldAlert,
-  UserCheck,
-  UserX,
-  Clock,
-  Terminal,
-  KeyRound,
-  FileText,
-} from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 import DocsCodeBlock from "../DocsCodeBlock";
 
 const UserManagement = () => {
@@ -45,39 +34,25 @@ const UserManagement = () => {
 
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>08</span>
-          <TechSeparator />
-          <span>TENANT DIRECTORY</span>
-          <TechSeparator />
-          <span>USER MANAGEMENT</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Identity Directory &amp; Administration
+          User Management &amp; Access Control
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-3xl">
-          Lifecycle state machines, real-time session invalidation, manual
-          administrative overrides, and programmatic directory control.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          Manage user verification status, active session revocation, and
+          administrative account blocks per project.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* User Lifecycle States */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [01]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Identity State Machine
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Every user in your tenant directory exists in one of three
-            deterministic states. State transitions trigger immediate
-            cryptographic access adjustments:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Account States
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Every project user is in one of three states controlling whether new
+            tokens can be issued:
           </p>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -117,51 +92,42 @@ const UserManagement = () => {
 
         {/* Immediate Invalidation */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [02]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Session Invalidation Mechanics
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            When an administrator changes a user's status to <code>BANNED</code>{" "}
-            or triggers "Revoke All Sessions", the following pipeline executes:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            How Session Revocation Works
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            When an administrator suspends a user (<code>BANNED</code>) or
+            clicks &ldquo;Revoke All Sessions&rdquo;, the following steps run:
           </p>
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl border border-border bg-card space-y-2">
-              <div className="text-xs font-mono font-bold text-foreground flex items-center gap-1.5">
-                <span className="text-emerald-500">01.</span>
-                <span>DATABASE REVOCATION</span>
+              <div className="text-xs font-semibold text-foreground">
+                1. Database Revocation
               </div>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
                 All sessions mapped to the user in MongoDB are immediately
-                marked invalid and removed.
+                invalidated and removed.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-2">
-              <div className="text-xs font-mono font-bold text-foreground flex items-center gap-1.5">
-                <span className="text-emerald-500">02.</span>
-                <span>ROTATION HALT</span>
+              <div className="text-xs font-semibold text-foreground">
+                2. Refresh Blocking
               </div>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
                 Subsequent requests to <code>/sdk/refresh</code> fail with{" "}
-                <code>TOKEN_REVOKED</code>, preventing new access token
-                generation.
+                <code>TOKEN_REVOKED</code>, preventing new access tokens.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-2">
-              <div className="text-xs font-mono font-bold text-foreground flex items-center gap-1.5">
-                <span className="text-emerald-500">03.</span>
-                <span>AUDIT RECORDING</span>
+              <div className="text-xs font-semibold text-foreground">
+                3. Audit Log Entry
               </div>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                A non-repudiable audit event is appended to the ledger with
-                admin ID, user ID, and revocation timestamp.
+                An audit log entry is saved with the admin ID, user ID, and
+                revocation timestamp.
               </p>
             </div>
           </div>
@@ -169,19 +135,13 @@ const UserManagement = () => {
 
         {/* Admin API (Server-to-Server) */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [03]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Backend Administrative API
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            For backend scripts, user migrations, or automated customer support
-            tools, use the server-side REST API authenticated with your
-            project's <strong>Secret Key</strong> (never expose this key in
-            client-side code):
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Backend Administrative API
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            For backend scripts, migrations, or support tooling, call the
+            server-side REST API using your project&apos;s{" "}
+            <strong>Secret Key</strong> (never expose this in browser code):
           </p>
 
           <DocsCodeBlock

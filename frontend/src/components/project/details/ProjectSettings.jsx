@@ -19,7 +19,6 @@ import { updateProject, deleteProject } from "@/api/ProjectAPI";
 import { toast } from "sonner";
 import { Link, useNavigate } from "react-router-dom";
 import { allProvidersList } from "@/lib/providers";
-import TechSeparator from "@/components/common/TechSeparator";
 import {
   cleanList,
   isValidHttpUrl,
@@ -552,7 +551,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                   </button>
                 </div>
                 <p className="text-[11px] text-muted-foreground leading-relaxed">
-                  Immutable project identifier. Pass as{" "}
+                  Project identifier. Pass as{" "}
                   <code className="px-1 py-0.5 rounded bg-muted text-foreground font-mono text-[10px]">
                     AUTH_SPHERE_PROJECT_ID
                   </code>{" "}
@@ -607,12 +606,12 @@ const ProjectSettings = ({ project, onUpdated }) => {
         {activeSection === "providers" && (
           <section className="border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
             <div className="px-6 py-3.5 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
-              <span className="font-semibold text-foreground flex items-center gap-2">
+              <span className="font-semibold text-foreground flex items-center gap-2 font-sans">
                 <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-                <span>ENROLLED IDENTITY PROVIDERS</span>
+                <span>Enabled Identity Providers</span>
               </span>
               <span className="text-[11px] text-muted-foreground">
-                {activeProvidersList.length} ACTIVE
+                {activeProvidersList.length} enabled
               </span>
             </div>
 

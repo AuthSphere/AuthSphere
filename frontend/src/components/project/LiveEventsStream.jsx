@@ -340,7 +340,7 @@ const LiveEventsStream = ({ projectId }) => {
     } else {
       pausedRef.current = true;
       setPaused(true);
-      setAnnouncement("Stream paused; incoming telemetry will be buffered");
+      setAnnouncement("Stream paused; incoming events will be buffered");
     }
   };
 
@@ -436,7 +436,7 @@ const LiveEventsStream = ({ projectId }) => {
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground mt-1">
-              Live WebSocket telemetry over{" "}
+              Live WebSocket events over{" "}
               <code className="font-mono text-foreground/85">/ws</code> for
               authorization requests, PKCE code issuance, and token rotations.
             </p>

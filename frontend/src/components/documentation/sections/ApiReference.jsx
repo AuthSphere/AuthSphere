@@ -1,13 +1,4 @@
 import React from "react";
-import {
-  Code2,
-  Hash,
-  ShieldCheck,
-  CheckCircle2,
-  Terminal,
-  ExternalLink,
-} from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 import DocsCodeBlock from "../DocsCodeBlock";
 
 const ApiReference = () => {
@@ -264,38 +255,25 @@ const ApiReference = () => {
 
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>09</span>
-          <TechSeparator />
-          <span>TECHNICAL SPECIFICATION</span>
-          <TechSeparator />
-          <span>API &amp; SDK REFERENCE</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
           SDK &amp; REST API Reference
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-3xl">
-          Deterministic method signatures, HTTP request headers, query
-          parameters, and JSON payloads for client and server integrations.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          Method signatures, request headers, parameters, and response shapes
+          for client SDK and direct REST integrations.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* SDK Methods */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [01]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Client SDK Methods
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Client SDK Methods
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
             All methods are exposed on the primary <code>AuthSphere</code>{" "}
-            singleton.
+            export.
           </p>
 
           <div className="rounded-xl border border-border bg-card divide-y divide-border overflow-hidden">
@@ -351,18 +329,13 @@ const ApiReference = () => {
         </section>
 
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [02]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Direct REST Endpoints
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            If you are building custom clients (e.g. Flutter, Go, Rust, React
-            Native) without the official JavaScript SDK, you can interact
-            directly with the following HTTP endpoints:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Direct REST Endpoints
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            If you are building custom clients (e.g. Flutter, Go, Rust, or React
+            Native) without the official JavaScript SDK, call these HTTP
+            endpoints directly:
           </p>
 
           <div className="space-y-6">

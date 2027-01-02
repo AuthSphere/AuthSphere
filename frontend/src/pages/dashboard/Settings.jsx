@@ -52,7 +52,6 @@ import {
   updatePreferences,
   updateOrganization,
 } from "@/api/DeveloperAPI";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const Settings = () => {
   const { user, setUser } = useAuthStore();
@@ -149,7 +148,7 @@ const Settings = () => {
       const res = await updateProfile({ username: profileData.username });
       if (res.success) {
         setUser({ ...user, username: res.data.username });
-        toast.success("Profile credentials updated!");
+        toast.success("Profile updated");
       }
     } catch (error) {
       toast.error(error.message || "Failed to update profile");
@@ -163,7 +162,7 @@ const Settings = () => {
       setLoading(true);
       const res = await updateOrganization(orgData);
       if (res.success) {
-        toast.success("Organization metadata updated!");
+        toast.success("Organization details updated");
       }
     } catch (error) {
       toast.error(error.message || "Failed to update organization");
@@ -217,16 +216,16 @@ const Settings = () => {
   };
 
   const tabs = [
-    { id: "profile", label: "PROFILE", index: "01", icon: User },
-    { id: "organization", label: "ORGANIZATION", index: "02", icon: Building2 },
-    { id: "notifications", label: "NOTIFICATIONS", index: "03", icon: Bell },
-    { id: "api", label: "API & SECURITY", index: "04", icon: Code },
-    { id: "advanced", label: "DANGER ZONE", index: "05", icon: Trash2 },
+    { id: "profile", label: "Profile", icon: User },
+    { id: "organization", label: "Organization", icon: Building2 },
+    { id: "notifications", label: "Notifications", icon: Bell },
+    { id: "api", label: "API & Security", icon: Code },
+    { id: "advanced", label: "Danger Zone", icon: Trash2 },
   ];
 
   if (settingsLoading) {
     return (
-      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 font-mono text-xs">
+      <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 text-xs">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent animate-spin rounded-full" />
         <span className="text-muted-foreground">Loading settings…</span>
       </div>
@@ -236,44 +235,29 @@ const Settings = () => {
   return (
     <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Engineering Eyebrow */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
-          <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-            <span>04</span>
-            <TechSeparator />
-            <span>ACCOUNT SETTINGS</span>
-            <TechSeparator />
-            <span>PREFERENCES</span>
-          </div>
-          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>ACCOUNT VERIFIED</span>
-          </div>
-        </div>
-
         {/* Page Title & Intro */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Developer Settings
             </h1>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
               Manage your profile, notifications, and API security controls.
             </p>
           </div>
           <Button
             variant="outline"
             asChild
-            className="h-8 font-mono text-xs border-border"
+            className="h-8 text-xs font-medium border-border"
           >
             <Link to="/settings/sessions" className="gap-2">
               <Globe className="h-3.5 w-3.5 text-muted-foreground" />
-              <span>ACTIVE SESSIONS →</span>
+              <span>Active Sessions →</span>
             </Link>
           </Button>
         </div>
 
-        {/* Technical Sub-tab Bar */}
+        {/* Section Tabs */}
         <div className="border-b border-border flex items-center gap-1 overflow-x-auto pb-px">
           {tabs.map((tab) => {
             const isActive = activeTab === tab.id;
@@ -281,31 +265,25 @@ const Settings = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono tracking-wider transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
                   isActive
-                    ? "border-primary text-foreground font-bold"
+                    ? "border-primary text-foreground font-semibold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
                 }`}
               >
-                <span className="text-[10px] text-muted-foreground font-normal">
-                  [{tab.index}]
-                </span>
                 <span>{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Tab 01: Profile */}
+        {/* Profile */}
         {activeTab === "profile" && (
           <div className="space-y-6">
             <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-foreground uppercase">
-                  01 // PUBLIC IDENTITY RECORD
-                </span>
-                <span className="text-muted-foreground text-[10px]">
-                  AUTH_MODE: OAUTH
+              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">
+                  Public Profile
                 </span>
               </div>
               <div className="p-6 space-y-6">
@@ -322,8 +300,8 @@ const Settings = () => {
                         <UserCircle className="h-10 w-10 text-muted-foreground" />
                       )}
                     </div>
-                    <span className="text-[10px] font-mono text-muted-foreground">
-                      AVATAR
+                    <span className="text-[11px] text-muted-foreground">
+                      Avatar
                     </span>
                   </div>
 
@@ -331,9 +309,9 @@ const Settings = () => {
                     <div className="space-y-1.5">
                       <Label
                         htmlFor="username"
-                        className="text-xs font-mono text-muted-foreground"
+                        className="text-xs font-medium text-foreground"
                       >
-                        DEVELOPER USERNAME
+                        Developer username
                       </Label>
                       <Input
                         id="username"
@@ -351,9 +329,9 @@ const Settings = () => {
                     <div className="space-y-1.5">
                       <Label
                         htmlFor="email"
-                        className="text-xs font-mono text-muted-foreground"
+                        className="text-xs font-medium text-foreground"
                       >
-                        PRIMARY EMAIL ADDRESS
+                        Primary email address
                       </Label>
                       <Input
                         id="email"
@@ -361,9 +339,8 @@ const Settings = () => {
                         value={profileData.email}
                         className="h-9 text-xs font-mono bg-muted border-input text-muted-foreground cursor-not-allowed"
                       />
-                      <p className="text-[10px] font-mono text-muted-foreground">
-                        Primary account email address associated with your
-                        registration.
+                      <p className="text-xs text-muted-foreground">
+                        Primary email address associated with your account.
                       </p>
                     </div>
                   </div>
@@ -373,32 +350,28 @@ const Settings = () => {
                 <Button
                   onClick={handleProfileUpdate}
                   disabled={loading}
-                  className="h-8 px-4 text-xs font-mono"
+                  className="h-8 px-4 text-xs font-medium"
                 >
                   <Save className="h-3.5 w-3.5 mr-1.5" />
-                  {loading ? "SAVING..." : "SAVE PROFILE"}
+                  {loading ? "Saving…" : "Save Profile"}
                 </Button>
               </div>
             </div>
 
             {/* Appearance Card */}
             <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-foreground uppercase">
-                  APPEARANCE &amp; THEME
-                </span>
-                <span className="text-muted-foreground text-[10px]">
-                  CSS_VARS
+              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">
+                  Appearance &amp; Theme
                 </span>
               </div>
               <div className="p-6 flex items-center justify-between">
                 <div>
-                  <h4 className="text-xs font-mono font-semibold text-foreground">
-                    SYSTEM THEME PREFERENCE
+                  <h4 className="text-xs font-semibold text-foreground">
+                    Theme Preference
                   </h4>
                   <p className="text-xs text-muted-foreground mt-0.5">
-                    Toggle between engineering dark mode and daylight
-                    high-contrast palette.
+                    Switch between light and dark appearance.
                   </p>
                 </div>
                 <ThemeToggle />
@@ -407,47 +380,44 @@ const Settings = () => {
           </div>
         )}
 
-        {/* Tab 02: Organization */}
+        {/* Organization */}
         {activeTab === "organization" && (
           <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
-            <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-              <span className="font-bold text-foreground uppercase">
-                02 // ORGANIZATION METADATA
-              </span>
-              <span className="text-muted-foreground text-[10px]">
-                TENANT_SCOPE
+            <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+              <span className="font-semibold text-foreground">
+                Organization Details
               </span>
             </div>
             <div className="p-6 space-y-4">
               <div className="space-y-1.5">
                 <Label
                   htmlFor="organization"
-                  className="text-xs font-mono text-muted-foreground"
+                  className="text-xs font-medium text-foreground"
                 >
-                  COMPANY / ORG NAME
+                  Organization name
                 </Label>
                 <Input
                   id="organization"
-                  placeholder="e.g. Synthetix Labs"
+                  placeholder="e.g. Acme Inc."
                   value={orgData.organization}
                   onChange={(e) =>
                     setOrgData({ ...orgData, organization: e.target.value })
                   }
-                  className="h-9 text-xs font-mono bg-background border-input text-foreground"
+                  className="h-9 text-xs bg-background border-input text-foreground"
                 />
               </div>
 
               <div className="space-y-1.5">
                 <Label
                   htmlFor="website"
-                  className="text-xs font-mono text-muted-foreground"
+                  className="text-xs font-medium text-foreground"
                 >
-                  OFFICIAL URL
+                  Website URL
                 </Label>
                 <Input
                   id="website"
                   type="url"
-                  placeholder="https://synthetix.dev"
+                  placeholder="https://example.com"
                   value={orgData.website}
                   onChange={(e) =>
                     setOrgData({ ...orgData, website: e.target.value })
@@ -459,23 +429,23 @@ const Settings = () => {
               <div className="space-y-1.5">
                 <Label
                   htmlFor="bio"
-                  className="text-xs font-mono text-muted-foreground"
+                  className="text-xs font-medium text-foreground"
                 >
-                  DEVELOPER BIOGRAPHY
+                  About
                 </Label>
                 <Textarea
                   id="bio"
-                  placeholder="Engineering team developing distributed infrastructure..."
+                  placeholder="Short description of your team or project…"
                   value={orgData.bio}
                   onChange={(e) =>
                     setOrgData({ ...orgData, bio: e.target.value })
                   }
                   rows={4}
                   maxLength={500}
-                  className="text-xs font-mono bg-background border-input text-foreground"
+                  className="text-xs bg-background border-input text-foreground"
                 />
-                <p className="text-[10px] font-mono text-muted-foreground text-right">
-                  {orgData.bio.length} / 500 CHARACTERS
+                <p className="text-[11px] font-mono text-muted-foreground text-right tabular-nums">
+                  {orgData.bio.length} / 500 characters
                 </p>
               </div>
             </div>
@@ -483,35 +453,32 @@ const Settings = () => {
               <Button
                 onClick={handleOrgUpdate}
                 disabled={loading}
-                className="h-8 px-4 text-xs font-mono"
+                className="h-8 px-4 text-xs font-medium"
               >
                 <Save className="h-3.5 w-3.5 mr-1.5" />
-                {loading ? "SAVING..." : "SAVE ORGANIZATION"}
+                {loading ? "Saving…" : "Save Organization"}
               </Button>
             </div>
           </div>
         )}
 
-        {/* Tab 03: Notifications */}
+        {/* Notifications */}
         {activeTab === "notifications" && (
           <div className="space-y-6">
             <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-foreground uppercase">
-                  03 // EMAIL DISPATCH CHANNELS
-                </span>
-                <span className="text-muted-foreground text-[10px]">
-                  SMTP_GATEWAY
+              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">
+                  Email Notifications
                 </span>
               </div>
               <div className="p-6 divide-y divide-border">
                 <div className="flex items-center justify-between py-3 first:pt-0">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-mono font-semibold text-foreground">
-                      PROJECT CONFIGURATION UPDATES
+                    <Label className="text-xs font-semibold text-foreground">
+                      Project Configuration Updates
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                      Dispatched when API keys are rotated or webhooks modified.
+                      Sent when API keys are rotated or webhooks are modified.
                     </p>
                   </div>
                   <Switch
@@ -524,8 +491,8 @@ const Settings = () => {
 
                 <div className="flex items-center justify-between py-3">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-mono font-semibold text-foreground">
-                      SECURITY &amp; AUTHENTICATION ALERTS
+                    <Label className="text-xs font-semibold text-foreground">
+                      Security &amp; Authentication Alerts
                     </Label>
                     <p className="text-xs text-muted-foreground">
                       Suspicious activity alerts, rate limit warnings, and
@@ -542,8 +509,8 @@ const Settings = () => {
 
                 <div className="flex items-center justify-between py-3">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-mono font-semibold text-foreground">
-                      WEEKLY ACTIVITY DIGEST
+                    <Label className="text-xs font-semibold text-foreground">
+                      Weekly Activity Digest
                     </Label>
                     <p className="text-xs text-muted-foreground">
                       Summary of authentication volume, sign-in activity, and
@@ -562,32 +529,29 @@ const Settings = () => {
                 <Button
                   onClick={handlePreferencesUpdate}
                   disabled={loading}
-                  className="h-8 px-4 text-xs font-mono"
+                  className="h-8 px-4 text-xs font-medium"
                 >
                   <Save className="h-3.5 w-3.5 mr-1.5" />
-                  {loading ? "SAVING..." : "SAVE PREFERENCES"}
+                  {loading ? "Saving…" : "Save Preferences"}
                 </Button>
               </div>
             </div>
           </div>
         )}
 
-        {/* Tab 04: API & Security */}
+        {/* API & Security */}
         {activeTab === "api" && (
           <div className="space-y-6">
             <div className="rounded-xl border border-border bg-card text-card-foreground overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-foreground uppercase">
-                  04 // DEFAULT API POLICIES
-                </span>
-                <span className="text-muted-foreground text-[10px]">
-                  CORS // RATE_LIMIT
+              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">
+                  Default API Policies
                 </span>
               </div>
               <div className="p-6 space-y-4">
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-mono text-muted-foreground">
-                    DEFAULT RATE LIMIT (REQ / HR)
+                  <Label className="text-xs font-medium text-foreground">
+                    Default Rate Limit (req / hr)
                   </Label>
                   <Input
                     type="number"
@@ -603,20 +567,18 @@ const Settings = () => {
                     }
                     className="h-9 text-xs font-mono bg-background border-input text-foreground"
                   />
-                  <p className="text-[10px] font-mono text-muted-foreground">
-                    Default rate limit threshold applied to newly created
-                    projects.
+                  <p className="text-xs text-muted-foreground">
+                    Default rate limit applied to newly created projects.
                   </p>
                 </div>
 
                 <div className="flex items-center justify-between pt-2 border-t border-border">
                   <div className="space-y-0.5">
-                    <Label className="text-xs font-mono font-semibold text-foreground">
-                      ENABLE STRICT CORS BY DEFAULT
+                    <Label className="text-xs font-semibold text-foreground">
+                      Enable Strict CORS by Default
                     </Label>
                     <p className="text-xs text-muted-foreground">
-                      Restrict browser origin preflights to whitelisted frontend
-                      endpoints.
+                      Restrict browser preflights to configured allowed origins.
                     </p>
                   </div>
                   <Switch
@@ -634,10 +596,10 @@ const Settings = () => {
                 <Button
                   onClick={handlePreferencesUpdate}
                   disabled={loading}
-                  className="h-8 px-4 text-xs font-mono"
+                  className="h-8 px-4 text-xs font-medium"
                 >
                   <Save className="h-3.5 w-3.5 mr-1.5" />
-                  {loading ? "SAVING..." : "SAVE POLICIES"}
+                  {loading ? "Saving…" : "Save Policies"}
                 </Button>
               </div>
             </div>
@@ -645,9 +607,9 @@ const Settings = () => {
             {/* Active Sessions Quick-Link */}
             <div className="rounded-xl border border-border bg-card text-card-foreground p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
               <div className="space-y-1">
-                <h4 className="text-xs font-mono font-bold text-foreground flex items-center gap-2">
+                <h4 className="text-xs font-semibold text-foreground flex items-center gap-2">
                   <Shield className="h-4 w-4 text-emerald-500" />
-                  <span>ACTIVE USER SESSIONS</span>
+                  <span>Active Sessions</span>
                 </h4>
                 <p className="text-xs text-muted-foreground">
                   View active device sessions, IP addresses, and revoke access.
@@ -656,10 +618,10 @@ const Settings = () => {
               <Button
                 variant="outline"
                 asChild
-                className="h-8 font-mono text-xs border-border"
+                className="h-8 text-xs font-medium border-border"
               >
                 <Link to="/settings/sessions" className="gap-2">
-                  <span>MANAGE SESSIONS</span>
+                  <span>Manage Sessions</span>
                   <Globe className="h-3.5 w-3.5" />
                 </Link>
               </Button>
@@ -667,25 +629,25 @@ const Settings = () => {
           </div>
         )}
 
-        {/* Tab 05: Danger Zone */}
+        {/* Danger Zone */}
         {activeTab === "advanced" && (
           <div className="rounded-xl border border-destructive/30 bg-card text-card-foreground overflow-hidden shadow-xs">
-            <div className="px-5 py-3 border-b border-destructive/20 bg-destructive/10 flex items-center justify-between text-xs font-mono text-destructive dark:text-rose-400">
-              <span className="font-bold flex items-center gap-2">
+            <div className="px-5 py-3 border-b border-destructive/20 bg-destructive/10 flex items-center justify-between text-xs text-destructive dark:text-rose-400">
+              <span className="font-semibold flex items-center gap-2">
                 <AlertCircle className="h-4 w-4" />
-                <span>05 // DANGER ZONE // IRREVERSIBLE ACTION</span>
+                <span>Danger Zone</span>
               </span>
-              <span>CONFIRMATION REQUIRED</span>
+              <span className="text-xs">Permanent action</span>
             </div>
             <div className="p-6 space-y-4">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div className="space-y-1">
-                  <h4 className="text-xs font-mono font-bold text-destructive dark:text-rose-400">
-                    PERMANENTLY DELETE ACCOUNT
+                  <h4 className="text-xs font-semibold text-destructive dark:text-rose-400">
+                    Delete Account
                   </h4>
                   <p className="text-xs text-muted-foreground max-w-xl leading-relaxed">
-                    Instantly revokes all API keys, terminates connected
-                    sessions, and permanently deletes your projects and users.
+                    Immediately revokes all API keys, ends connected sessions,
+                    and permanently deletes your projects and users.
                   </p>
                 </div>
                 <AlertDialog>
@@ -693,10 +655,10 @@ const Settings = () => {
                     <Button
                       variant="destructive"
                       disabled={loading}
-                      className="h-9 px-4 text-xs font-mono shrink-0 cursor-pointer"
+                      className="h-9 px-4 text-xs font-medium shrink-0 cursor-pointer"
                     >
                       <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-                      {loading ? "DELETING…" : "DELETE ACCOUNT"}
+                      {loading ? "Deleting…" : "Delete Account"}
                     </Button>
                   </AlertDialogTrigger>
                   <AlertDialogContent className="border border-border bg-card text-card-foreground">
@@ -712,15 +674,15 @@ const Settings = () => {
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
-                      <AlertDialogCancel className="font-mono text-xs">
-                        CANCEL
+                      <AlertDialogCancel className="text-xs">
+                        Cancel
                       </AlertDialogCancel>
                       <AlertDialogAction
                         onClick={handleDeleteAccount}
                         disabled={loading}
-                        className="font-mono text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        className="text-xs bg-destructive text-destructive-foreground hover:bg-destructive/90"
                       >
-                        {loading ? "DELETING…" : "DELETE PERMANENTLY"}
+                        {loading ? "Deleting…" : "Delete Permanently"}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

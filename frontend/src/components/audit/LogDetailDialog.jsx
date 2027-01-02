@@ -110,14 +110,14 @@ export const LogDetailDialog = ({ log, onClose }) => {
           {showRaw ? (
             <div className="p-5 font-mono">
               <div className="rounded-lg border border-(--code-border) bg-(--code-bg) overflow-hidden">
-                <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 text-[10px] text-neutral-400">
-                  <span>PAYLOAD_RAW // SYNTAX_JSON</span>
+                <div className="flex items-center justify-between px-4 py-2 border-b border-neutral-800 text-[11px] text-neutral-400">
+                  <span>Raw JSON</span>
                   <button
                     type="button"
                     onClick={handleCopyRaw}
                     className="text-emerald-400 hover:underline cursor-pointer"
                   >
-                    COPY ALL
+                    Copy
                   </button>
                 </div>
                 <pre className="p-4 text-[11px] font-mono leading-relaxed text-emerald-400 overflow-auto max-h-[50vh] whitespace-pre-wrap">
@@ -129,17 +129,17 @@ export const LogDetailDialog = ({ log, onClose }) => {
             <div className="grid sm:grid-cols-2 divide-y sm:divide-y-0 sm:divide-x divide-border">
               <div className="p-6 space-y-5">
                 <div>
-                  <SectionLabel>EVENT DESCRIPTION</SectionLabel>
-                  <p className="text-xs text-foreground leading-relaxed font-mono">
+                  <SectionLabel>Event Description</SectionLabel>
+                  <p className="text-xs text-foreground leading-relaxed">
                     {log.description}
                   </p>
                 </div>
 
                 <div>
-                  <SectionLabel>TEMPORAL COORDINATES</SectionLabel>
+                  <SectionLabel>Timestamps</SectionLabel>
                   <div className="space-y-3">
                     <MetaRow
-                      label="Timestamp"
+                      label="Recorded At"
                       value={format(
                         new Date(log.createdAt),
                         "yyyy-MM-dd HH:mm:ss 'UTC'",
@@ -147,7 +147,7 @@ export const LogDetailDialog = ({ log, onClose }) => {
                       mono
                     />
                     <MetaRow
-                      label="Relative Velocity"
+                      label="Relative Time"
                       value={formatDistanceToNow(new Date(log.createdAt), {
                         addSuffix: true,
                       })}
@@ -157,7 +157,7 @@ export const LogDetailDialog = ({ log, onClose }) => {
                 </div>
 
                 <div>
-                  <SectionLabel>NETWORK INGRESS</SectionLabel>
+                  <SectionLabel>Network &amp; Scope</SectionLabel>
                   <div className="space-y-3">
                     <MetaRow
                       label="IP Address"
@@ -167,13 +167,13 @@ export const LogDetailDialog = ({ log, onClose }) => {
                     />
                     <MetaRow
                       label="Project ID"
-                      value={log.projectId ?? "SYSTEM_GLOBAL"}
+                      value={log.projectId ?? "Global"}
                       mono
                       copyable
                     />
                     <MetaRow
-                      label="Subject / Developer ID"
-                      value={log.developerId ?? "ROOT"}
+                      label="Developer ID"
+                      value={log.developerId ?? "Account"}
                       mono
                       copyable
                     />
@@ -184,7 +184,7 @@ export const LogDetailDialog = ({ log, onClose }) => {
               <div className="p-6 space-y-5">
                 {device ? (
                   <div>
-                    <SectionLabel>DEVICE FINGERPRINT</SectionLabel>
+                    <SectionLabel>Client Device</SectionLabel>
                     <div className="space-y-3">
                       <MetaRow label="Platform OS" value={device.os} mono />
                       <MetaRow
@@ -193,7 +193,7 @@ export const LogDetailDialog = ({ log, onClose }) => {
                         mono
                       />
                       <MetaRow
-                        label="Raw User-Agent"
+                        label="User-Agent"
                         value={device.ua}
                         mono
                         copyable
@@ -202,18 +202,18 @@ export const LogDetailDialog = ({ log, onClose }) => {
                   </div>
                 ) : (
                   <div>
-                    <SectionLabel>DEVICE FINGERPRINT</SectionLabel>
-                    <p className="text-[11px] text-muted-foreground font-mono italic">
+                    <SectionLabel>Client Device</SectionLabel>
+                    <p className="text-xs text-muted-foreground">
                       No device information recorded.
                     </p>
                   </div>
                 )}
 
                 <div>
-                  <SectionLabel>RECORD INTEGRITY</SectionLabel>
-                  <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 border border-border font-mono text-[11px] text-muted-foreground">
+                  <SectionLabel>Record Metadata</SectionLabel>
+                  <div className="flex items-center gap-2 p-3 rounded-lg bg-muted/50 border border-border font-mono text-xs text-muted-foreground">
                     <Fingerprint className="h-4 w-4 text-emerald-500 shrink-0" />
-                    <span>Verified audit log entry.</span>
+                    <span>Stored audit log entry</span>
                   </div>
                 </div>
               </div>

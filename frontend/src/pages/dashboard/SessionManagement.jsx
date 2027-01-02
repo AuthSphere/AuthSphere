@@ -32,7 +32,6 @@ import {
 } from "@/components/ui/alert-dialog";
 import { formatDistanceToNow } from "date-fns";
 import { Link, useNavigate } from "react-router-dom";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const DeviceIcon = ({ device }) => {
   const d = device?.toLowerCase() || "";
@@ -60,19 +59,19 @@ const SessionCard = ({ session, onRevoke }) => (
     >
       <div className="flex items-center gap-2">
         <DeviceIcon device={session.deviceInfo?.device} />
-        <span className="font-semibold uppercase tracking-wider">
-          {session.deviceInfo?.os || "UNKNOWN OS"} //{" "}
-          {session.deviceInfo?.browser || "BROWSER"}
+        <span className="font-medium">
+          {session.deviceInfo?.os || "Unknown OS"} /{" "}
+          {session.deviceInfo?.browser || "Unknown browser"}
         </span>
       </div>
       {session.current ? (
-        <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-widest bg-emerald-500/20 text-emerald-300 dark:bg-emerald-900/15 dark:text-emerald-800 px-2 py-0.5 rounded">
+        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium bg-emerald-500/20 text-emerald-300 dark:bg-emerald-900/15 dark:text-emerald-800 px-2 py-0.5 rounded">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-700" />
-          CURRENT SESSION
+          Current session
         </span>
       ) : (
-        <span className="text-[10px] text-muted-foreground uppercase tracking-widest font-mono">
-          ID: {session._id?.slice(-8) || "SESSION"}
+        <span className="text-[11px] text-muted-foreground font-mono">
+          {session._id?.slice(-8) || "session"}
         </span>
       )}
     </div>
@@ -124,10 +123,10 @@ const SessionCard = ({ session, onRevoke }) => (
             <Button
               variant="outline"
               size="sm"
-              className="h-8 font-mono text-xs border-destructive/30 text-destructive dark:text-rose-400 hover:bg-destructive/10 self-start md:self-auto cursor-pointer"
+              className="h-8 text-xs font-medium border-destructive/30 text-destructive dark:text-rose-400 hover:bg-destructive/10 self-start md:self-auto cursor-pointer"
             >
               <Trash2 className="h-3.5 w-3.5 mr-1.5" />
-              <span>REVOKE SESSION</span>
+              <span>Revoke Session</span>
             </Button>
           </AlertDialogTrigger>
           <AlertDialogContent className="border border-border bg-card text-card-foreground">
@@ -187,23 +186,24 @@ const SessionManagement = () => {
   return (
     <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-        {/* Engineering Eyebrow */}
+        {/* Top breadcrumb bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
-          <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Link
               to="/settings"
-              className="hover:text-foreground inline-flex items-center gap-1.5"
+              className="hover:text-foreground inline-flex items-center gap-1"
             >
               <ArrowLeft className="h-3.5 w-3.5" />
-              <span>SETTINGS</span>
+              <span>Settings</span>
             </Link>
-            <TechSeparator />
-            <span>ACTIVE SESSIONS</span>
+            <span className="text-border" aria-hidden="true">
+              /
+            </span>
+            <span className="font-medium text-foreground">Active Sessions</span>
           </div>
-          <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-            <span>SYNC ACTIVE</span>
-          </div>
+          <span className="text-xs text-muted-foreground">
+            Database-backed session revocation
+          </span>
         </div>
 
         {/* Page Title & Actions */}
@@ -212,7 +212,7 @@ const SessionManagement = () => {
             <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
               Session Management
             </h1>
-            <p className="text-xs text-muted-foreground mt-1">
+            <p className="text-xs sm:text-sm text-muted-foreground mt-1">
               Manage your active login sessions across devices and browsers.
             </p>
           </div>
@@ -222,9 +222,9 @@ const SessionManagement = () => {
               <AlertDialogTrigger asChild>
                 <Button
                   variant="outline"
-                  className="h-8 font-mono text-xs border-border"
+                  className="h-8 text-xs font-medium border-border"
                 >
-                  REVOKE OTHER SESSIONS
+                  Revoke Other Sessions
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent className="border border-border bg-card text-card-foreground">
@@ -238,14 +238,11 @@ const SessionManagement = () => {
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel className="font-mono text-xs">
-                    CANCEL
+                  <AlertDialogCancel className="text-xs">
+                    Cancel
                   </AlertDialogCancel>
-                  <AlertDialogAction
-                    onClick={revokeOthers}
-                    className="font-mono text-xs"
-                  >
-                    CONFIRM REVOKE
+                  <AlertDialogAction onClick={revokeOthers} className="text-xs">
+                    Revoke Others
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -255,31 +252,31 @@ const SessionManagement = () => {
               <AlertDialogTrigger asChild>
                 <Button
                   variant="destructive"
-                  className="h-8 font-mono text-xs gap-1.5"
+                  className="h-8 text-xs font-medium gap-1.5"
                 >
                   <LogOut className="h-3.5 w-3.5" />
-                  <span>REVOKE ALL</span>
+                  <span>Revoke All</span>
                 </Button>
               </AlertDialogTrigger>
               <AlertDialogContent className="border border-border bg-card text-card-foreground">
                 <AlertDialogHeader>
                   <AlertDialogTitle className="font-bold text-base text-center text-destructive dark:text-rose-400">
-                    Emergency Revoke All Sessions?
+                    Revoke All Sessions?
                   </AlertDialogTitle>
                   <AlertDialogDescription className="text-xs text-muted-foreground text-center">
-                    Warning: This will terminate ALL sessions including this
-                    one. You will be redirected to sign in immediately.
+                    This will end all sessions, including this one, and sign you
+                    out immediately.
                   </AlertDialogDescription>
                 </AlertDialogHeader>
                 <AlertDialogFooter>
-                  <AlertDialogCancel className="font-mono text-xs">
-                    CANCEL
+                  <AlertDialogCancel className="text-xs">
+                    Cancel
                   </AlertDialogCancel>
                   <AlertDialogAction
                     onClick={handleRevokeAll}
-                    className="font-mono text-xs bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                    className="text-xs bg-destructive hover:bg-destructive/90 text-destructive-foreground"
                   >
-                    TERMINATE ALL
+                    Revoke All Sessions
                   </AlertDialogAction>
                 </AlertDialogFooter>
               </AlertDialogContent>
@@ -287,46 +284,46 @@ const SessionManagement = () => {
           </div>
         </div>
 
-        {/* Telemetry Metric Tiles */}
+        {/* Summary Metric Tiles */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              01 // ACTIVE CONCURRENT SESSIONS
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Active Sessions
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold font-mono text-foreground">
+              <span className="text-3xl font-bold font-mono text-foreground tabular-nums">
                 {sessions.length}
               </span>
-              <span className="text-xs font-mono text-muted-foreground">
-                DEVICES
+              <span className="text-xs text-muted-foreground">
+                device{sessions.length !== 1 ? "s" : ""}
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              02 // SESSION PROTECTION
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Cookie Storage
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-xl font-bold font-mono text-foreground">
                 HTTP-Only Cookie
               </span>
-              <span className="text-xs font-mono text-emerald-600 dark:text-emerald-400 font-semibold">
-                ACTIVE
+              <span className="text-xs text-emerald-600 dark:text-emerald-400 font-medium">
+                Enabled
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              03 // SESSION EXPIRATION
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Session Lifetime
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-3xl font-bold font-mono text-foreground">
+              <span className="text-3xl font-bold font-mono text-foreground tabular-nums">
                 7
               </span>
-              <span className="text-xs font-mono text-muted-foreground">
-                DAYS SLIDING
+              <span className="text-xs text-muted-foreground">
+                days sliding
               </span>
             </div>
           </div>
@@ -334,9 +331,11 @@ const SessionManagement = () => {
 
         {/* Sessions List */}
         <div className="space-y-4">
-          <div className="flex items-center justify-between text-xs font-mono text-muted-foreground pb-1">
-            <span>ACTIVE SESSIONS ({sessions.length})</span>
-            <span>FORMAT: STANDARD JWT</span>
+          <div className="flex items-center justify-between text-xs text-muted-foreground pb-1">
+            <span className="font-medium text-foreground">
+              Active Sessions ({sessions.length})
+            </span>
+            <span className="font-mono">JWT (HS256)</span>
           </div>
 
           <div className="space-y-3">
@@ -350,16 +349,15 @@ const SessionManagement = () => {
           </div>
         </div>
 
-        {/* Security Education Footer Panel */}
-        <div className="rounded-xl border border-border bg-card text-card-foreground p-6 shadow-xs space-y-4">
-          <div className="flex items-center gap-2 text-xs font-mono font-bold text-foreground">
-            <Cpu className="h-4 w-4 text-emerald-500" />
-            <span>SESSION REVOCATION DETAILS</span>
+        {/* Footer Info Panel */}
+        <div className="rounded-xl border border-border bg-card text-card-foreground p-6 shadow-xs space-y-2">
+          <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+            <Shield className="h-4 w-4 text-emerald-500" />
+            <span>How session revocation works</span>
           </div>
-          <p className="text-xs text-muted-foreground leading-relaxed font-mono">
-            When a session is revoked, its refresh token is immediately
-            invalidated in the database, preventing any further access token
-            renewals across your applications.
+          <p className="text-xs sm:text-sm text-muted-foreground leading-relaxed">
+            When a session is revoked, its refresh token is invalidated in the
+            database immediately so no further access tokens can be issued.
           </p>
         </div>
       </div>

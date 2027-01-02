@@ -111,13 +111,13 @@ const ProjectAnalytics = () => {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <header className="pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-1.5">
-            <div className="flex items-center gap-2 text-xs font-mono flex-wrap">
+            <div className="flex items-center gap-2 text-xs">
               <Link
                 to={`/projects/${projectId}`}
                 className="flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors group cursor-pointer"
               >
                 <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-                <span>PROJECT PROFILE</span>
+                <span>Back to Project</span>
               </Link>
             </div>
 
@@ -146,12 +146,12 @@ const ProjectAnalytics = () => {
           </div>
         </header>
 
-        {/* ─── 4 PRECISION METRIC TILES ─── */}
+        {/* Summary metrics */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[
             {
               index: "01",
-              label: "MONTHLY ENROLLMENTS",
+              label: "Monthly Signups",
               value: overview.data?.signups?.month || 0,
               trend: overview.data?.signups?.trend,
               icon: UserPlus,
@@ -159,7 +159,7 @@ const ProjectAnalytics = () => {
             },
             {
               index: "02",
-              label: "ACTIVE TODAY",
+              label: "Active Today",
               value: overview.data?.logins?.today || 0,
               trend: overview.data?.logins?.trend,
               icon: LogIn,
@@ -167,7 +167,7 @@ const ProjectAnalytics = () => {
             },
             {
               index: "03",
-              label: "RETENTION QUOTIENT",
+              label: "Retention Rate",
               value: overview.data?.activeUsers?.retention ?? "—",
               trend:
                 overview.data?.activeUsers?.mau != null
@@ -178,7 +178,7 @@ const ProjectAnalytics = () => {
             },
             {
               index: "04",
-              label: "SERVER UPTIME",
+              label: "Server Uptime",
               value:
                 overview.data?.health?.uptimeSeconds != null
                   ? `${Math.floor(overview.data.health.uptimeSeconds / 60)}m`
@@ -192,8 +192,8 @@ const ProjectAnalytics = () => {
               key={m.index}
               className="border border-border bg-card text-card-foreground rounded-xl p-5 shadow-xs flex flex-col justify-between"
             >
-              <div className="flex items-center justify-between font-mono text-xs mb-3">
-                <span className="text-[10px] text-muted-foreground tracking-wider">
+              <div className="flex items-center justify-between text-xs mb-3">
+                <span className="font-medium text-muted-foreground">
                   {m.label}
                 </span>
                 <m.icon className={`h-4 w-4 ${m.color}`} />
@@ -206,8 +206,8 @@ const ProjectAnalytics = () => {
                   </span>
                   {m.trend && (
                     <span
-                      className={`text-[10px] font-mono px-1.5 py-0.5 rounded border ${
-                        m.trend.startsWith("+") || m.trend === "OPTIMAL"
+                      className={`text-[11px] font-mono px-1.5 py-0.5 rounded border ${
+                        m.trend.startsWith("+")
                           ? "border-emerald-500/20 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"
                           : "border-border text-muted-foreground"
                       }`}
@@ -221,15 +221,15 @@ const ProjectAnalytics = () => {
           ))}
         </div>
 
-        {/* ─── MAIN CHARTS GRID ─── */}
+        {/* Main Charts Grid */}
         <div className="grid lg:grid-cols-3 gap-6">
           {/* Main Activity Area Chart (2/3) */}
           <div className="lg:col-span-2 border border-border bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden flex flex-col justify-between">
-            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between text-xs font-mono bg-muted/50">
+            <div className="px-5 py-3.5 border-b border-border flex items-center justify-between text-xs bg-muted/50">
               <div className="flex items-center gap-2">
                 <Activity className="h-4 w-4 text-emerald-500" />
-                <span className="font-semibold text-foreground uppercase tracking-wider">
-                  AUTHENTICATION FLOW VELOCITY (30-DAY)
+                <span className="font-semibold text-foreground">
+                  Signups &amp; Active Users (30 Days)
                 </span>
               </div>
               <div className="flex items-center gap-3 text-[11px]">

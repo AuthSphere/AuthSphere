@@ -475,11 +475,9 @@ export const Register = () => {
           </footer>
         </section>
 
-        {/* ======================================================== */}
-        {/* RIGHT PANEL: ASTRODYNAMICS & CELESTIAL MECHANICS          */}
-        {/* ======================================================== */}
+        {/* Right panel: SDK & security defaults */}
         <section
-          aria-label="Celestial Mechanics & Astrodynamics"
+          aria-label="AuthSphere SDK and Security Overview"
           className="lg:col-span-6 xl:col-span-7 hidden lg:flex flex-1 relative overflow-hidden bg-muted/20 border-l border-border"
         >
           <ArchitectureSpecification />

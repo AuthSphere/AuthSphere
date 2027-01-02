@@ -1,5 +1,4 @@
 import { AlertTriangle, Trash2 } from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,14 +22,13 @@ export const ProjectDangerZoneSection = ({
   onDeleteProject,
 }) => (
   <section className="border border-destructive/30 bg-card text-card-foreground rounded-xl shadow-xs overflow-hidden">
-    <div className="px-6 py-3.5 border-b border-destructive/20 flex items-center justify-between text-xs font-mono bg-destructive/10">
+    <div className="px-6 py-3.5 border-b border-destructive/20 flex items-center justify-between text-xs bg-destructive/10">
       <span className="font-semibold text-destructive dark:text-rose-400 flex items-center gap-2">
         <AlertTriangle className="h-3.5 w-3.5" />
-        <span>
-          DANGER ZONE
-          <TechSeparator />
-          IRREVERSIBLE
-        </span>
+        <span>Danger Zone</span>
+      </span>
+      <span className="text-xs text-destructive/80 dark:text-rose-400/80">
+        Permanent action
       </span>
     </div>
 

@@ -106,7 +106,7 @@ export function App() {
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       {/* PRIMARY CONTENT STREAM (lg: col-span-8) */}
       <div className="lg:col-span-8 space-y-6">
-        {/* 1. COMPACT REAL-TIME TELEMETRY GRAPH */}
+        {/* 1. Authentication activity chart */}
         <Card className="bg-card border border-border rounded-lg p-5 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between pb-4 border-b border-border gap-3">
             <div className="flex items-center gap-2">
@@ -263,7 +263,7 @@ export function App() {
 
                     <div className="text-right shrink-0 ml-4">
                       <span className="inline-block px-2 py-0.5 rounded border border-border bg-muted/50 font-mono text-[10px] text-foreground mb-1">
-                        {u.projectId?.name || "Global Production"}
+                        {u.projectId?.name || "Unknown project"}
                       </span>
                       <div className="flex items-center justify-end gap-1 text-[10px] font-mono text-muted-foreground">
                         <Clock className="h-3 w-3" />
@@ -423,7 +423,7 @@ export function App() {
           </Button>
         </Card>
 
-        {/* 2. SECURITY ENCLAVE SPECIFICATION */}
+        {/* 2. Security & Standards specification */}
         <Card className="bg-card border border-border rounded-lg p-5 shadow-2xs">
           <div className="flex items-center gap-2 mb-3">
             <ShieldCheck className="h-4 w-4 text-foreground" />

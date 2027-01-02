@@ -356,10 +356,9 @@ export const TermsOfService = () => {
 
   return (
     <LegalDocumentLayout
-      category="LEGAL & USAGE AGREEMENT"
       title="Terms of Service"
       subtitle="Terms governing access to the hosted AuthSphere console and API, alongside clear boundaries with the MIT open-source license."
-      badgeText="Terms & MIT Notice"
+      badgeText="Terms of Service"
       lastUpdated="December 29, 2026"
       version="1.0"
       highlights={highlights}

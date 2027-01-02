@@ -231,29 +231,22 @@ export const Dashboard = () => {
           {metrics.map((metric) => (
             <Card
               key={metric.title}
-              className="bg-card border border-border hover:border-foreground/40 transition-colors duration-200 rounded-lg p-5 shadow-2xs group relative overflow-hidden"
+              className="bg-card border border-border hover:border-foreground/40 transition-colors duration-200 rounded-lg p-5 shadow-2xs group"
             >
-              <div className="absolute top-1.5 left-1.5 w-1 h-1 border-t border-l border-border opacity-0 group-hover:opacity-100 transition-opacity" />
-              <div className="absolute top-1.5 right-1.5 w-1 h-1 border-t border-r border-border opacity-0 group-hover:opacity-100 transition-opacity" />
-
-              <div className="flex items-center justify-between text-[10px] font-mono text-muted-foreground mb-3">
-                <span>{metric.title}</span>
+              <div className="flex items-center justify-between text-[11px] font-medium text-muted-foreground mb-3">
+                <span>{metric.label}</span>
                 <div className="h-7 w-7 rounded border border-border bg-muted/50 flex items-center justify-center text-muted-foreground group-hover:text-foreground transition-colors">
                   <metric.icon className="h-3.5 w-3.5" />
                 </div>
               </div>
 
-              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-1 tabular-nums">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground tabular-nums">
                 {statsLoading ? (
                   <div className="h-8 w-16 bg-muted animate-pulse rounded" />
                 ) : (
                   metric.value
                 )}
               </div>
-
-              <p className="text-xs font-medium text-muted-foreground">
-                {metric.label}
-              </p>
             </Card>
           ))}
         </div>

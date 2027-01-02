@@ -1,14 +1,4 @@
 import React from "react";
-import {
-  ShieldCheck,
-  Lock,
-  Database,
-  KeyRound,
-  Layers,
-  Cpu,
-  FileCheck2,
-} from "lucide-react";
-import TechSeparator from "@/components/common/TechSeparator";
 import DocsCodeBlock from "../DocsCodeBlock";
 
 const Security = () => {
@@ -70,41 +60,26 @@ const Security = () => {
 
   return (
     <article className="space-y-8 text-foreground font-sans">
-      {/* Eyebrow Header */}
       <div className="border-b border-border pb-4 space-y-2">
-        <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
-          <span>10</span>
-          <TechSeparator />
-          <span>CRYPTOGRAPHIC ASSURANCE</span>
-          <TechSeparator />
-          <span>SECURITY PROTOCOLS</span>
-        </div>
         <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
-          Cryptographic Architecture &amp; Security Standards
+          Security Architecture &amp; Protocols
         </h1>
-        <p className="text-xs sm:text-sm text-muted-foreground font-mono leading-relaxed max-w-3xl">
-          Adaptive Bcrypt password derivation, HaveIBeenPwned k-anonymity
-          validation, HS256 JWT access tokens, and RFC-7636 PKCE S256 challenge
-          exchange.
+        <p className="text-sm text-muted-foreground leading-relaxed max-w-3xl">
+          Bcrypt password hashing, HaveIBeenPwned k-anonymity checks, HS256 JWT
+          access tokens, and RFC 7636 PKCE S256 verification.
         </p>
       </div>
 
       <div className="space-y-8">
         {/* Bcrypt & HaveIBeenPwned */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [01]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Password Storage: Bcrypt (10 Salt Rounds) &amp; Breach Detection
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Local credentials are never stored in plaintext. Passwords are
-            salted and hashed using Bcrypt with 10 rounds of computation. Before
-            hashing, AuthSphere checks the password against HaveIBeenPwned's
-            database of leaked credentials using 5-character SHA-1 k-anonymity:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Password Storage: Bcrypt &amp; Breach Checks
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Passwords are never stored in plaintext. Credentials are salted and
+            hashed using Bcrypt (10 rounds) and screened against HaveIBeenPwned
+            via 5-character SHA-1 k-anonymity:
           </p>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -137,18 +112,13 @@ const Security = () => {
 
         {/* Token Architecture */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [02]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Token Lifecycle: HS256 Access Tokens &amp; Database Sessions
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            Authentication uses a dual-token model: short-lived HMAC-SHA256 JWT
-            access tokens for API requests, and high-entropy opaque refresh
-            tokens persisted in MongoDB with native TTL expiration:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Token Lifecycle: HS256 Access Tokens &amp; Database Sessions
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            Authentication uses short-lived HMAC-SHA256 JWT access tokens paired
+            with high-entropy opaque refresh tokens persisted in MongoDB with
+            TTL expiration:
           </p>
 
           <div className="rounded-xl border border-border bg-card overflow-hidden">
@@ -181,19 +151,13 @@ const Security = () => {
 
         {/* PKCE */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [03]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              PKCE (RFC 7636) for OAuth Ingress
-            </h2>
-          </div>
-          <p className="text-xs text-muted-foreground font-mono leading-relaxed">
-            AuthSphere mandates Proof Key for Code Exchange (PKCE) with the{" "}
-            <code>S256</code> challenge method for all OAuth 2.0 flows. This
-            eliminates authorization code interception attacks on single-page
-            applications and mobile clients:
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            PKCE (RFC 7636) for OAuth Flows
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            AuthSphere requires Proof Key for Code Exchange (PKCE) with{" "}
+            <code>S256</code> for all OAuth 2.0 flows to protect against
+            authorization code interception on public clients:
           </p>
 
           <DocsCodeBlock
@@ -215,21 +179,13 @@ const codeChallenge = base64Url(sha256(codeVerifier));
 
         {/* Data at Rest & In Transit */}
         <section className="space-y-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-mono font-bold text-muted-foreground">
-              [04]
-            </span>
-            <h2 className="text-sm font-mono font-bold uppercase tracking-wider text-foreground">
-              Data Isolation &amp; Security Standards
-            </h2>
-          </div>
+          <h2 className="text-base font-semibold tracking-tight text-foreground">
+            Data Isolation &amp; Storage Standards
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="p-4 rounded-xl border border-border bg-card space-y-1.5">
-              <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase">
-                IN TRANSIT
-              </span>
-              <p className="text-xs font-mono font-bold text-foreground">
-                TLS 1.3 &amp; HTTPS
+              <p className="text-xs font-semibold text-foreground">
+                In Transit: TLS 1.3 &amp; HTTPS
               </p>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
                 All traffic between clients, the SDK, and the AuthSphere API is
@@ -238,28 +194,22 @@ const codeChallenge = base64Url(sha256(codeVerifier));
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-1.5">
-              <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase">
-                AT REST
-              </span>
-              <p className="text-xs font-mono font-bold text-foreground">
-                Bcrypt Hashes &amp; MongoDB TTL
+              <p className="text-xs font-semibold text-foreground">
+                At Rest: Hashed Credentials &amp; TTL
               </p>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                Passwords are salted hashes. Session tokens expire automatically
-                via MongoDB TTL indices to prevent orphaned credentials.
+                Passwords use salted Bcrypt hashes, and session tokens expire
+                automatically via MongoDB TTL indexes.
               </p>
             </div>
 
             <div className="p-4 rounded-xl border border-border bg-card space-y-1.5">
-              <span className="text-[10px] font-mono font-bold text-muted-foreground uppercase">
-                TENANT ISOLATION
-              </span>
-              <p className="text-xs font-mono font-bold text-foreground">
-                Project Partitioning &amp; CORS
+              <p className="text-xs font-semibold text-foreground">
+                Project Isolation &amp; CORS
               </p>
               <p className="text-xs text-muted-foreground font-sans leading-relaxed">
-                Each project's users, sessions, and credentials are strictly
-                scoped by projectId with origin checking on all SDK routes.
+                Each project&apos;s users, sessions, and keys are scoped by
+                projectId with strict origin validation on SDK routes.
               </p>
             </div>
           </div>

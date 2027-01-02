@@ -5,7 +5,7 @@ import api from "../../api/axios";
 import useAuthStore from "../../store/authStore";
 import AuthSphereLogo from "@/components/common/AuthSphereLogo";
 import AuthCardShell from "@/components/auth/AuthCardShell";
-import { Loader2, CheckCircle2, Cpu } from "lucide-react";
+import { Loader2, CheckCircle2 } from "lucide-react";
 
 const AuthCallback = () => {
   const [searchParams] = useSearchParams();
@@ -62,22 +62,12 @@ const AuthCallback = () => {
 
   return (
     <AuthCardShell
-      stepNumber="03"
-      stepLabel="AUTHENTICATION VERIFICATION"
+      title="OAuth verification"
       headerRight={
-        <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400">
+        <div className="flex items-center gap-1.5 text-emerald-600 dark:text-emerald-400 font-medium">
           <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-          <span>SECURE_SESSION</span>
+          <span>In progress</span>
         </div>
-      }
-      footerBar={
-        <>
-          <div className="flex items-center gap-1.5">
-            <Cpu className="h-3 w-3" />
-            <span>AuthSphere Session Exchange</span>
-          </div>
-          <span>Status: Active</span>
-        </>
       }
     >
       <div className="text-center space-y-3">
@@ -85,22 +75,19 @@ const AuthCallback = () => {
           <AuthSphereLogo className="h-7 w-auto" />
         </div>
         <h1 className="text-xl font-bold tracking-tight text-foreground">
-          Completing Authentication
+          Signing you in
         </h1>
         <p className="text-xs text-muted-foreground">
-          Verifying your session credentials…
+          Verifying your credentials…
         </p>
       </div>
 
-      <div className="space-y-2.5 font-mono text-xs">
+      <div className="space-y-2.5 text-xs">
         {/* Step 1 */}
         <div className="p-3 rounded-lg border border-border bg-muted/40 flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="text-muted-foreground">01 //</span>
-            <span className="text-foreground">
-              RECEIVING AUTHENTICATION RESPONSE
-            </span>
-          </div>
+          <span className="text-foreground font-medium">
+            Receiving authorization response
+          </span>
           <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
         </div>
 
@@ -112,10 +99,7 @@ const AuthCallback = () => {
               : "border-border/60 bg-muted/20 opacity-50 text-muted-foreground"
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="text-muted-foreground">02 //</span>
-            <span className="text-foreground">VALIDATING SECURITY TOKENS</span>
-          </div>
+          <span className="font-medium">Validating tokens</span>
           {stage >= 3 ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
           ) : (
@@ -123,6 +107,7 @@ const AuthCallback = () => {
           )}
         </div>
 
+        {/* Step 3 */}
         <div
           className={`p-3 rounded-lg border transition-colors flex items-center justify-between ${
             stage >= 3
@@ -130,14 +115,11 @@ const AuthCallback = () => {
               : "border-border/60 bg-muted/20 opacity-50 text-muted-foreground"
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <span className="text-muted-foreground">03 //</span>
-            <span className="text-foreground">ESTABLISHING USER SESSION</span>
-          </div>
+          <span className="font-medium">Starting your session</span>
           {stage >= 3 ? (
             <CheckCircle2 className="h-4 w-4 text-emerald-500 shrink-0" />
           ) : (
-            <span className="text-[10px] text-muted-foreground">PENDING</span>
+            <span className="text-xs text-muted-foreground">Pending</span>
           )}
         </div>
       </div>

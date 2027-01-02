@@ -21,7 +21,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { toast } from "sonner";
-import TechSeparator from "@/components/common/TechSeparator";
 import { allProvidersList } from "@/lib/providers";
 
 const CopyChip = ({ icon: Icon, label, value, displayValue, tooltipText }) => {
@@ -100,19 +99,23 @@ const ProjectDetailHeader = ({ project, onRefresh, refreshing = false }) => {
       {/* Breadcrumb */}
       <nav
         aria-label="Breadcrumb"
-        className="flex items-center gap-1 text-xs font-mono"
+        className="flex items-center gap-2 text-xs text-muted-foreground"
       >
         <Link
           to="/dashboard"
-          className="inline-flex items-center gap-1.5 text-muted-foreground hover:text-foreground transition-colors group"
+          className="inline-flex items-center gap-1 hover:text-foreground transition-colors group"
         >
           <ArrowLeft className="h-3.5 w-3.5 transition-transform group-hover:-translate-x-0.5" />
-          <span>CONSOLE</span>
+          <span>Console</span>
         </Link>
-        <TechSeparator />
-        <span className="text-muted-foreground uppercase">PROJECTS</span>
-        <TechSeparator />
-        <span className="font-semibold text-foreground uppercase tracking-wider truncate max-w-52 sm:max-w-xs">
+        <span className="text-border" aria-hidden="true">
+          /
+        </span>
+        <span>Projects</span>
+        <span className="text-border" aria-hidden="true">
+          /
+        </span>
+        <span className="font-medium text-foreground truncate max-w-52 sm:max-w-xs">
           {project.name}
         </span>
       </nav>

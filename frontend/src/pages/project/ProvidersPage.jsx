@@ -29,7 +29,6 @@ import {
   getConfiguredProviders,
 } from "@/api/ProjectAPI";
 import { allProvidersList } from "@/lib/providers";
-import TechSeparator from "@/components/common/TechSeparator";
 
 const BACKEND_BASE_URL = (
   import.meta.env.VITE_BACKEND_URL || "http://localhost:8000"
@@ -398,13 +397,15 @@ const ProvidersPage = ({ embedded = false, onBack, onUpdated }) => {
                 <ArrowLeft className="h-3.5 w-3.5" />
               </Button>
               <div>
-                <div className="flex items-center text-[11px] font-mono text-muted-foreground uppercase tracking-wider">
-                  <span>{project?.name || "PROJECT"}</span>
-                  <TechSeparator />
-                  <span>IDENTITY RUNTIME</span>
+                <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                  <span>{project?.name || "Project"}</span>
+                  <span className="text-border" aria-hidden="true">
+                    /
+                  </span>
+                  <span>Providers</span>
                 </div>
                 <h1 className="text-base font-bold text-foreground">
-                  Federated Provider Catalog
+                  Identity Providers
                 </h1>
               </div>
             </div>

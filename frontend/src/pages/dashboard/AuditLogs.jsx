@@ -12,7 +12,6 @@ import {
 import { Link } from "react-router-dom";
 import { toast } from "sonner";
 import { getGlobalLogs } from "@/api/AuditLogAPI";
-import TechSeparator from "@/components/common/TechSeparator";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
@@ -107,37 +106,32 @@ const AuditLogs = () => {
   return (
     <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
-        {/* Engineering Eyebrow */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-3 gap-2">
-          <div className="flex items-center text-xs font-mono text-muted-foreground uppercase tracking-widest">
+          <div className="flex items-center gap-2 text-xs text-muted-foreground">
             <Link
               to="/dashboard"
-              className="hover:text-foreground inline-flex items-center gap-1.5"
+              className="hover:text-foreground inline-flex items-center gap-1"
             >
               <ChevronLeft className="h-3.5 w-3.5" />
-              <span>DASHBOARD</span>
+              <span>Dashboard</span>
             </Link>
-            <TechSeparator />
-            <span>GLOBAL AUDIT &amp; COMPLIANCE LEDGER</span>
+            <span className="text-border" aria-hidden="true">
+              /
+            </span>
+            <span className="font-medium text-foreground">Audit Logs</span>
           </div>
-          <div className="inline-flex items-center gap-2">
-            <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>RFC-6962 IMMUTABLE TRAIL</span>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-7 text-xs font-mono border-border bg-card hover:bg-accent text-foreground gap-1.5"
-              onClick={() => {
-                downloadJSON(filteredLogs);
-                toast.success("Audit ledger exported as JSON");
-              }}
-            >
-              <Download className="h-3 w-3" />
-              <span>EXPORT JSON</span>
-            </Button>
-          </div>
+          <Button
+            variant="outline"
+            size="sm"
+            className="h-8 text-xs font-medium border-border bg-card hover:bg-accent text-foreground gap-1.5 self-start sm:self-auto"
+            onClick={() => {
+              downloadJSON(filteredLogs);
+              toast.success("Audit logs exported as JSON");
+            }}
+          >
+            <Download className="h-3.5 w-3.5" />
+            <span>Export JSON</span>
+          </Button>
         </div>
 
         {/* Page Title */}
@@ -145,67 +139,61 @@ const AuditLogs = () => {
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
             Audit Logs
           </h1>
-          <p className="text-xs text-muted-foreground mt-1 font-mono">
-            Event ledger tracking security, administrative, and authentication
-            activity across your projects.
+          <p className="text-xs sm:text-sm text-muted-foreground mt-1">
+            Security, administrative, and authentication events across your
+            projects.
           </p>
         </div>
 
-        {/* 4 Precision Metric Tiles */}
+        {/* Summary Metrics */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              01 // TOTAL EVENTS
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Total Events
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold font-mono text-foreground tabular-nums">
                 {stats.total}
               </span>
-              <span className="text-[10px] font-mono text-muted-foreground/80 tabular-nums">
-                ({filteredLogs.length} VISIBLE)
+              <span className="text-xs text-muted-foreground tabular-nums">
+                ({filteredLogs.length} visible)
               </span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              02 // SECURITY ALERTS
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Security Alerts
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold font-mono text-rose-600 dark:text-rose-400 tabular-nums">
                 {stats.security}
               </span>
-              <span className="text-[10px] font-mono text-muted-foreground/80">
-                FLAGGED
-              </span>
+              <span className="text-xs text-muted-foreground">flagged</span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              03 // UNIQUE INGRESS IPS
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Unique IP Addresses
             </span>
             <div className="flex items-baseline gap-2">
               <span className="text-2xl font-bold font-mono text-foreground tabular-nums">
                 {stats.uniqueIps}
               </span>
-              <span className="text-[10px] font-mono text-muted-foreground/80">
-                ORIGINS
-              </span>
+              <span className="text-xs text-muted-foreground">origins</span>
             </div>
           </div>
 
           <div className="rounded-xl border border-border bg-card p-5 shadow-xs">
-            <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground block mb-1">
-              04 // RECORDED EVENTS
+            <span className="text-xs font-medium text-muted-foreground block mb-1">
+              Loaded Records
             </span>
             <div className="flex items-baseline gap-2">
-              <span className="text-xl font-bold font-mono text-foreground tabular-nums">
+              <span className="text-2xl font-bold font-mono text-foreground tabular-nums">
                 {logs.length}
               </span>
-              <span className="text-[10px] font-mono text-muted-foreground">
-                LOADED
-              </span>
+              <span className="text-xs text-muted-foreground">total</span>
             </div>
           </div>
         </div>
@@ -215,13 +203,11 @@ const AuditLogs = () => {
           {/* Left Column: Category Distribution & Origin Analytics */}
           <div className="lg:col-span-4 space-y-6">
             <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                <span className="font-bold text-foreground">
-                  EVENT DISTRIBUTION
+              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+                <span className="font-semibold text-foreground">
+                  Event Distribution
                 </span>
-                <span className="text-muted-foreground text-[10px]">
-                  CATEGORY SHARE
-                </span>
+                <span className="text-muted-foreground">By category</span>
               </div>
               <div className="p-5">
                 {stats.byCategory.length > 0 ? (
@@ -267,13 +253,11 @@ const AuditLogs = () => {
 
             {stats.uniqueIps > 0 && (
               <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-                <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
-                  <span className="font-bold text-foreground">
-                    TOP ORIGIN IPS
+                <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
+                  <span className="font-semibold text-foreground">
+                    Top IP Addresses
                   </span>
-                  <span className="text-muted-foreground text-[10px]">
-                    GEO_IP
-                  </span>
+                  <span className="text-muted-foreground">Count</span>
                 </div>
                 <div className="p-5 space-y-2.5 font-mono text-xs">
                   {topOrigins.map(([ip, count]) => (
@@ -331,16 +315,16 @@ const AuditLogs = () => {
             </div>
 
             <div className="rounded-xl border border-border bg-card overflow-hidden shadow-xs">
-              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs font-mono">
+              <div className="px-5 py-3 border-b border-border bg-muted/50 flex items-center justify-between text-xs">
                 <div className="flex items-center gap-2">
                   <Activity className="h-3.5 w-3.5 text-muted-foreground" />
-                  <span className="font-bold text-foreground">
-                    CHRONOLOGICAL ACTIVITY STREAM
+                  <span className="font-semibold text-foreground">
+                    Activity Log
                   </span>
                 </div>
-                <span className="text-muted-foreground text-[11px] tabular-nums">
-                  {filteredLogs.length} RECORD
-                  {filteredLogs.length !== 1 ? "S" : ""}
+                <span className="text-muted-foreground font-mono text-xs tabular-nums">
+                  {filteredLogs.length} record
+                  {filteredLogs.length !== 1 ? "s" : ""}
                 </span>
               </div>
 

@@ -340,8 +340,11 @@ export const Login = () => {
           </footer>
         </section>
 
-        {/* RIGHT PANEL: MATHEMATICAL HARMONIC FIELD */}
-        <section className="hidden lg:flex lg:w-[58%] flex-1 relative overflow-hidden bg-background/95 dark:bg-muted/20 border-l border-border">
+        {/* RIGHT PANEL: PROTOCOL ARCHITECTURE */}
+        <section
+          aria-label="AuthSphere Protocol Overview"
+          className="hidden lg:flex lg:w-[58%] flex-1 relative overflow-hidden bg-background/95 dark:bg-muted/20 border-l border-border"
+        >
           <CommunityTopology />
         </section>
       </main>
