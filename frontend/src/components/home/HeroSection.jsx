@@ -186,7 +186,7 @@ export const HeroSection = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-sm bg-card border border-border text-foreground hover:border-foreground/40 transition-all text-xs font-mono font-medium"
+              className="inline-flex items-center justify-center gap-2 px-4 h-10 rounded-sm bg-card border border-border text-foreground hover:border-foreground/40 transition-colors text-xs font-mono font-medium"
             >
               <svg
                 aria-hidden="true"

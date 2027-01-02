@@ -1,4 +1,5 @@
 import React from "react";
+import { Link } from "react-router-dom";
 import { ExternalLink } from "lucide-react";
 import TechSeparator from "@/components/common/TechSeparator";
 
@@ -8,7 +9,7 @@ export const OpenSourceSection = () => {
       id="community"
       className="w-full bg-background text-foreground py-24 border-b border-border isolate"
     >
-      <div className="max-w-340 mx-auto px-6 lg:px-12">
+      <div className="max-w-7xl mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-center">
           {/* Left: Editorial Pitch */}
           <div className="lg:col-span-7 flex flex-col gap-6">
@@ -38,12 +39,12 @@ export const OpenSourceSection = () => {
                 <span>Explore on GitHub</span>
                 <ExternalLink className="h-4 w-4" />
               </a>
-              <a
-                className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-md bg-card text-foreground border border-border hover:border-foreground/40 font-mono text-xs font-medium transition-all cursor-pointer"
-                href="/docs"
+              <Link
+                className="inline-flex items-center justify-center gap-2 px-5 h-11 rounded-md bg-card text-foreground border border-border hover:border-foreground/40 font-mono text-xs font-medium transition-colors cursor-pointer"
+                to="/docs"
               >
                 <span>Read Documentation</span>
-              </a>
+              </Link>
             </div>
           </div>
 
@@ -117,7 +118,7 @@ export const OpenSourceSection = () => {
               <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                 <span>IDENTITY SPECIFICATION</span>
                 <span className="text-emerald-500 font-medium flex items-center gap-1.5">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                   STANDARDS COMPLIANT
                 </span>
               </div>

@@ -133,14 +133,14 @@ const Pricing = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-colors"
             >
               <Github className="h-4 w-4" />
               <span>Clone on GitHub</span>
             </a>
             <Link
               to="/docs"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-colors"
             >
               <span>Read Documentation</span>
               <ArrowRight className="h-3.5 w-3.5" />
@@ -149,7 +149,7 @@ const Pricing = () => {
               href="https://www.patreon.com/cw/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-colors"
             >
               <Heart className="h-3.5 w-3.5 text-rose-500" />
               <span>Back on Patreon</span>
@@ -314,7 +314,7 @@ const Pricing = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm transition-colors"
             >
               <Github className="h-4 w-4" />
               <span>Explore GitHub Repository</span>
@@ -323,7 +323,7 @@ const Pricing = () => {
               href="https://www.patreon.com/cw/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-all"
+              className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-md text-xs font-medium border border-border text-foreground hover:bg-muted bg-card transition-colors"
             >
               <Heart className="h-4 w-4 text-rose-500" />
               <span>Support on Patreon</span>

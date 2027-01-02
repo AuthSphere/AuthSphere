@@ -1,6 +1,4 @@
 import React from "react";
-import AuthSphereLogo from "@/components/common/AuthSphereLogo";
-import TechSeparator from "@/components/common/TechSeparator";
 import { Button } from "@/components/ui/button";
 import { AlertTriangle, RefreshCw, Home } from "lucide-react";
 

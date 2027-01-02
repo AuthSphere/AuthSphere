@@ -17,7 +17,7 @@ const DocsSidebar = ({ sections, activeSection, onNavigate, isOpen }) => {
             <button
               key={s.id}
               onClick={() => onNavigate(s.id)}
-              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-mono transition-all text-left cursor-pointer ${
+              className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-mono transition-colors text-left cursor-pointer ${
                 isActive
                   ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                   : "text-muted-foreground hover:bg-muted hover:text-foreground"

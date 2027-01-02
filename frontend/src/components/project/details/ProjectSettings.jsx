@@ -1260,7 +1260,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
                         onClick={handleDeleteProject}
                         className="w-full h-9 font-mono text-xs cursor-pointer"
                       >
-                        {deleting ? "Deleting..." : "Confirm Permanent Delete"}
+                        {deleting ? "Deleting…" : "Confirm Permanent Delete"}
                       </Button>
                       <Button
                         type="button"
@@ -1283,7 +1283,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
       <div className="fixed bottom-6 left-1/2 -translate-x-1/2 lg:left-auto lg:right-12 lg:translate-x-0 z-30">
         <div
           role="status"
-          className={`flex items-center gap-3 p-2.5 pl-4 rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-2xl transition-all duration-200 font-mono ${
+          className={`flex items-center gap-3 p-2.5 pl-4 rounded-xl border border-border bg-card/95 backdrop-blur-md shadow-2xl transition-[opacity,transform] duration-200 font-mono ${
             hasChanges
               ? "scale-100 opacity-100 translate-y-0"
               : "scale-95 opacity-0 translate-y-10 pointer-events-none"
@@ -1314,7 +1314,7 @@ const ProjectSettings = ({ project, onUpdated }) => {
             className="rounded-lg px-4 h-8 font-mono text-xs font-semibold cursor-pointer shadow-xs gap-1.5"
           >
             <Save className="h-3 w-3" />
-            <span>{saving ? "Saving..." : "Save Changes"}</span>
+            <span>{saving ? "Saving…" : "Save Changes"}</span>
           </Button>
         </div>
       </div>

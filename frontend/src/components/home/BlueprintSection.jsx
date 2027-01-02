@@ -5,7 +5,7 @@ export const BlueprintSection = () => {
   return (
     <section
       id="overview"
-      className="w-full max-w-340 mx-auto px-6 lg:px-12 py-20 border-b border-border bg-muted/20 relative isolate"
+      className="w-full max-w-7xl mx-auto px-6 lg:px-12 py-20 border-b border-border bg-muted/20 relative isolate"
     >
       {/* Background Architectural Watermark SVG */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-20 dark:opacity-10">

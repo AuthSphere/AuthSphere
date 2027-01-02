@@ -424,7 +424,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
             <div className="flex items-center gap-1 bg-muted p-0.5 rounded border border-border">
               <button
                 onClick={() => setPreviewDevice("desktop")}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors flex items-center gap-1.5 cursor-pointer ${
                   previewDevice === "desktop"
                     ? "bg-primary text-primary-foreground font-bold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -435,7 +435,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
               </button>
               <button
                 onClick={() => setPreviewDevice("mobile")}
-                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2.5 py-1 rounded text-[11px] font-mono transition-colors flex items-center gap-1.5 cursor-pointer ${
                   previewDevice === "mobile"
                     ? "bg-primary text-primary-foreground font-bold shadow-xs"
                     : "text-muted-foreground hover:text-foreground"
@@ -450,7 +450,7 @@ const EmailTemplateEditor = ({ project, onUpdated }) => {
           {/* Email Preview Frame */}
           <div className="rounded-xl border border-border bg-muted/40 p-4 flex justify-center shadow-xs">
             <div
-              className={`bg-white text-neutral-900 shadow-md rounded-lg overflow-hidden transition-all duration-200 border border-neutral-200 ${
+              className={`bg-white text-neutral-900 shadow-md rounded-lg overflow-hidden transition-[width,max-width] duration-200 border border-neutral-200 ${
                 previewDevice === "mobile" ? "w-90" : "w-full max-w-xl"
               }`}
             >

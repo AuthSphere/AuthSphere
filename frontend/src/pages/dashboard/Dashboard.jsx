@@ -69,7 +69,7 @@ const CustomTooltip = ({ active, payload, label }) => {
           {formattedDate}
         </p>
         <p className="font-semibold text-foreground flex items-center gap-1.5">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
           <span>{payload[0].value} Authentications</span>
         </p>
       </div>
@@ -330,7 +330,7 @@ export function App() {
           ].map((metric, i) => (
             <Card
               key={i}
-              className="bg-card border border-border hover:border-foreground/40 transition-all duration-200 rounded-lg p-5 shadow-2xs group relative overflow-hidden"
+              className="bg-card border border-border hover:border-foreground/40 transition-colors duration-200 rounded-lg p-5 shadow-2xs group relative overflow-hidden"
             >
               <div className="absolute top-1.5 left-1.5 w-1 h-1 border-t border-l border-border opacity-0 group-hover:opacity-100 transition-opacity" />
               <div className="absolute top-1.5 right-1.5 w-1 h-1 border-t border-r border-border opacity-0 group-hover:opacity-100 transition-opacity" />
@@ -344,7 +344,7 @@ export function App() {
                 </div>
               </div>
 
-              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-1">
+              <div className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground mb-1 tabular-nums">
                 {statsLoading ? (
                   <div className="h-8 w-16 bg-muted animate-pulse rounded" />
                 ) : (
@@ -367,25 +367,25 @@ export function App() {
           <TabsList className="bg-muted border border-border p-1 rounded-md gap-1 h-auto flex flex-wrap">
             <TabsTrigger
               value="overview"
-              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer"
             >
               Overview
             </TabsTrigger>
             <TabsTrigger
               value="projects"
-              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer"
             >
               Projects ({stats.totalProjects})
             </TabsTrigger>
             <TabsTrigger
               value="users"
-              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer"
             >
               Users Directory ({stats.totalEndUsers})
             </TabsTrigger>
             <TabsTrigger
               value="activity"
-              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-all cursor-pointer"
+              className="px-4 py-1.5 text-xs font-mono rounded text-muted-foreground data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-xs transition-colors cursor-pointer"
             >
               Activity
             </TabsTrigger>
@@ -607,7 +607,7 @@ export function App() {
                         <button
                           key={tab}
                           onClick={() => setSdkTab(tab)}
-                          className={`px-2.5 py-1 text-[10px] font-mono rounded cursor-pointer transition-all ${
+                          className={`px-2.5 py-1 text-[10px] font-mono rounded cursor-pointer transition-colors ${
                             sdkTab === tab
                               ? "bg-background text-foreground font-bold shadow-2xs"
                               : "text-muted-foreground hover:text-foreground"
@@ -770,7 +770,7 @@ export function App() {
                         OAuth 2.0 / OIDC
                       </span>
                       <span className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
                         RFC-6749 Active
                       </span>
                     </div>
@@ -1007,7 +1007,7 @@ export function App() {
                         <button
                           key={range}
                           onClick={() => setActivityRange(range)}
-                          className={`px-3 py-1 text-[11px] font-mono font-semibold rounded transition-all cursor-pointer ${
+                          className={`px-3 py-1 text-[11px] font-mono font-semibold rounded transition-colors cursor-pointer ${
                             activityRange === range
                               ? "bg-background text-foreground shadow-2xs"
                               : "text-muted-foreground hover:text-foreground"

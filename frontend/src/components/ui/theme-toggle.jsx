@@ -6,9 +6,8 @@ import useThemeStore from "@/store/themeStore";
 
 /**
  * Minimal, instant theme toggle button.
- * Removed heavy view-transition clip-path animation.
  */
-export const AnimatedThemeToggler = ({ className, ...props }) => {
+export const ThemeToggle = ({ className, ...props }) => {
   const { theme, setTheme } = useThemeStore();
   const isDark = theme === "dark";
 
@@ -21,7 +20,7 @@ export const AnimatedThemeToggler = ({ className, ...props }) => {
         "h-8 w-8 text-muted-foreground hover:text-foreground transition-colors",
         className,
       )}
-      aria-label="Toggle theme"
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
       {...props}
     >
       {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}

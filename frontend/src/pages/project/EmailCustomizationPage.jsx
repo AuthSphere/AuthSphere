@@ -57,9 +57,7 @@ const EmailCustomizationPage = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 font-mono text-xs">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        <span className="text-muted-foreground">
-          Loading email templates...
-        </span>
+        <span className="text-muted-foreground">Loading email templates…</span>
       </div>
     );
   }

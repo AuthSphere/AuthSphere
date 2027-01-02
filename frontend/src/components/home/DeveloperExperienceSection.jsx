@@ -132,7 +132,7 @@ export const DeveloperExperienceSection = () => {
         </svg>
       </div>
 
-      <div className="max-w-340 mx-auto px-6 lg:px-12 relative z-10">
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-16 items-start">
           {/* Left: Editorial Pitch */}
           <div className="lg:col-span-5 flex flex-col gap-6">
@@ -224,7 +224,7 @@ export const DeveloperExperienceSection = () => {
               <div>
                 <button
                   onClick={handleCopySnippet}
-                  className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-neutral-800 font-mono text-[11px] text-neutral-300 hover:text-white transition-all cursor-pointer"
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded bg-neutral-800 font-mono text-[11px] text-neutral-300 hover:text-white transition-colors cursor-pointer"
                   id="copy-code-btn"
                 >
                   {copiedSnippet ? (

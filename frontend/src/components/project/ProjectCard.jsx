@@ -29,7 +29,7 @@ const ProjectCard = ({ project }) => {
   return (
     <Card
       onClick={handleNavigate}
-      className="group cursor-pointer bg-card border border-border hover:border-primary transition-all duration-200 rounded-lg shadow-2xs hover:shadow-xs relative overflow-hidden"
+      className="group cursor-pointer bg-card border border-border hover:border-primary transition-[border-color,box-shadow] duration-200 rounded-lg shadow-2xs hover:shadow-xs relative overflow-hidden"
     >
       <CardHeader className="p-5 pb-3">
         <CardTitle className="text-lg font-semibold tracking-tight text-foreground group-hover:text-primary transition-colors">

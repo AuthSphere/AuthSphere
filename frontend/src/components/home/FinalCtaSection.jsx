@@ -34,7 +34,7 @@ export const FinalCtaSection = () => {
               href="https://github.com/AuthSphere"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-md bg-card text-foreground border border-border hover:border-foreground/40 font-mono text-xs font-semibold transition-all cursor-pointer"
+              className="inline-flex items-center justify-center gap-2 px-6 h-11 rounded-md bg-card text-foreground border border-border hover:border-foreground/40 font-mono text-xs font-semibold transition-colors cursor-pointer"
             >
               <span>View on GitHub</span>
             </a>

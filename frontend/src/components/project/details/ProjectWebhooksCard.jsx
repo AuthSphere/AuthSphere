@@ -1343,7 +1343,7 @@ const ProjectWebhooksCard = ({
                     className="h-3.5 w-3.5 animate-spin"
                     aria-hidden="true"
                   />
-                  Sending...
+                  Sending…
                 </>
               ) : (
                 <>
@@ -1387,7 +1387,7 @@ const ProjectWebhooksCard = ({
               disabled={deleting}
               className="bg-destructive text-white hover:bg-destructive/90"
             >
-              {deleting ? "Deleting..." : "Delete Endpoint"}
+              {deleting ? "Deleting…" : "Delete Endpoint"}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

@@ -92,7 +92,7 @@ const ProjectAnalytics = () => {
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
         <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
         <p className="font-mono text-xs text-muted-foreground tracking-wider">
-          Loading analytics data...
+          Loading analytics data…
         </p>
       </div>
     );

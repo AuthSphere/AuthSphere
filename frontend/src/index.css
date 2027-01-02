@@ -212,8 +212,14 @@
   h5,
   h6 {
     font-family: var(--font-sans);
-    letter-spacing: -0.03em;
     @apply font-semibold text-foreground;
+  }
+
+  h1,
+  h2,
+  h3 {
+    letter-spacing: -0.03em;
+    text-wrap: balance;
   }
 
   code,

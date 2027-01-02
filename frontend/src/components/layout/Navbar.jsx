@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import {
   LogOut,
   LayoutDashboard,
@@ -139,7 +139,7 @@ export const Navbar = () => {
           </a>
 
           <div className="hidden sm:block h-4 w-px bg-border" />
-          <AnimatedThemeToggler />
+          <ThemeToggle />
 
           {user && (
             <NotificationDropdown

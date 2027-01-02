@@ -70,7 +70,7 @@ const ProjectDetail = () => {
       <div className="min-h-120 flex flex-col items-center justify-center gap-3">
         <div className="w-8 h-8 border-2 border-border border-t-primary rounded-full animate-spin mb-2" />
         <p className="font-mono text-xs text-muted-foreground tracking-wider">
-          Loading project...
+          Loading project…
         </p>
       </div>
     );
@@ -127,35 +127,35 @@ const ProjectDetail = () => {
           <TabsList className="h-auto p-1 bg-muted rounded-lg border border-border flex flex-wrap gap-1">
             <TabsTrigger
               value="keys"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Key className="h-3.5 w-3.5" />
               <span>API KEYS</span>
             </TabsTrigger>
             <TabsTrigger
               value="users"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Users className="h-3.5 w-3.5" />
               <span>USERS</span>
             </TabsTrigger>
             <TabsTrigger
               value="security"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <ShieldCheck className="h-3.5 w-3.5" />
               <span>SECURITY &amp; LOGS</span>
             </TabsTrigger>
             <TabsTrigger
               value="settings"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Settings2 className="h-3.5 w-3.5" />
               <span>SETTINGS</span>
             </TabsTrigger>
             <TabsTrigger
               value="catalog"
-              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-all cursor-pointer"
+              className="rounded-md px-3.5 py-1.5 font-mono text-xs gap-2 data-[state=active]:bg-primary data-[state=active]:text-primary-foreground transition-colors cursor-pointer"
             >
               <Globe className="h-3.5 w-3.5" />
               <span>PROVIDERS</span>

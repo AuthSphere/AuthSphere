@@ -59,9 +59,9 @@ const ProjectList = () => {
 
           <button
             onClick={() => setCreateOpen(true)}
-            className="group relative h-full min-h-45 rounded-lg border border-dashed border-border hover:border-primary hover:bg-accent/40 flex flex-col items-center justify-center gap-3 transition-all duration-200 cursor-pointer p-6"
+            className="group relative h-full min-h-45 rounded-lg border border-dashed border-border hover:border-primary hover:bg-accent/40 flex flex-col items-center justify-center gap-3 transition-colors duration-200 cursor-pointer p-6"
           >
-            <div className="h-10 w-10 rounded border border-border bg-muted flex items-center justify-center group-hover:scale-105 transition-all text-muted-foreground group-hover:text-foreground">
+            <div className="h-10 w-10 rounded border border-border bg-muted flex items-center justify-center group-hover:scale-105 transition-[color,transform] text-muted-foreground group-hover:text-foreground">
               <Plus className="h-5 w-5" />
             </div>
             <div className="text-center space-y-1">

@@ -6,7 +6,7 @@ import {
   PatreonIcon,
 } from "@/components/common/SocialIcons";
 
-export const AUTHTSPHERE_SOCIAL_CHANNELS = [
+export const AUTHSPHERE_SOCIAL_CHANNELS = [
   {
     name: "GitHub",
     handle: "AuthSphere",

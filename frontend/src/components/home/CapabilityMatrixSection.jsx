@@ -21,7 +21,7 @@ export const CapabilityMatrixSection = () => {
   return (
     <section
       id="features"
-      className="w-full max-w-340 mx-auto px-6 lg:px-12 py-20 border-b border-border bg-background isolate"
+      className="w-full max-w-7xl mx-auto px-6 lg:px-12 py-20 border-b border-border bg-background isolate"
     >
       <div className="max-w-2xl mb-12">
         <div className="text-[11px] font-mono uppercase tracking-widest text-muted-foreground mb-2 flex items-center">

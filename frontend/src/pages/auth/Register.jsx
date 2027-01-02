@@ -442,10 +442,10 @@ export const Register = () => {
                 <button
                   type="submit"
                   disabled={loading}
-                  className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+                  className="w-full h-11 bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium rounded-lg flex items-center justify-center gap-2 transition-colors shadow-xs cursor-pointer"
                 >
                   <span>
-                    {loading ? "Creating account..." : "Create account →"}
+                    {loading ? "Creating account…" : "Create account →"}
                   </span>
                 </button>
               </div>

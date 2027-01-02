@@ -43,7 +43,7 @@ import {
   Check,
 } from "lucide-react";
 import { toast } from "sonner";
-import { AnimatedThemeToggler } from "@/components/ui/animated-theme-toggler";
+import { ThemeToggle } from "@/components/ui/theme-toggle";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   updateProfile,
@@ -228,7 +228,7 @@ const Settings = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 font-mono text-xs">
         <div className="w-6 h-6 border-2 border-primary border-t-transparent animate-spin rounded-full" />
-        <span className="text-muted-foreground">Loading settings...</span>
+        <span className="text-muted-foreground">Loading settings…</span>
       </div>
     );
   }
@@ -246,7 +246,7 @@ const Settings = () => {
             <span>PREFERENCES</span>
           </div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span>ACCOUNT VERIFIED</span>
           </div>
         </div>
@@ -281,7 +281,7 @@ const Settings = () => {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono tracking-wider transition-all whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
+                className={`flex items-center gap-2 px-4 py-2.5 text-xs font-mono tracking-wider transition-colors whitespace-nowrap cursor-pointer border-b-2 -mb-px ${
                   isActive
                     ? "border-primary text-foreground font-bold"
                     : "border-transparent text-muted-foreground hover:text-foreground"
@@ -401,7 +401,7 @@ const Settings = () => {
                     high-contrast palette.
                   </p>
                 </div>
-                <AnimatedThemeToggler />
+                <ThemeToggle />
               </div>
             </div>
           </div>

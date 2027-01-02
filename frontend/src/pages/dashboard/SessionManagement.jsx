@@ -44,7 +44,7 @@ const DeviceIcon = ({ device }) => {
 
 const SessionCard = ({ session, onRevoke }) => (
   <div
-    className={`rounded-xl border bg-card text-card-foreground overflow-hidden shadow-xs transition-all ${
+    className={`rounded-xl border bg-card text-card-foreground overflow-hidden shadow-xs transition-colors ${
       session.current
         ? "border-primary ring-1 ring-primary/20"
         : "border-border"
@@ -67,7 +67,7 @@ const SessionCard = ({ session, onRevoke }) => (
       </div>
       {session.current ? (
         <span className="inline-flex items-center gap-1.5 text-[10px] uppercase font-bold tracking-widest bg-emerald-500/20 text-emerald-300 dark:bg-emerald-900/15 dark:text-emerald-800 px-2 py-0.5 rounded">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-700 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 dark:bg-emerald-700" />
           CURRENT SESSION
         </span>
       ) : (
@@ -100,7 +100,12 @@ const SessionCard = ({ session, onRevoke }) => (
           <span className="flex items-center gap-1.5">
             <Clock className="h-3 w-3" />
             <span>
-              Created: {new Date(session.createdAt).toLocaleDateString()}
+              Created:{" "}
+              {new Date(session.createdAt).toLocaleDateString("en-US", {
+                year: "numeric",
+                month: "short",
+                day: "numeric",
+              })}
             </span>
           </span>
           <span className="flex items-center gap-1.5">
@@ -174,9 +179,7 @@ const SessionManagement = () => {
     return (
       <div className="min-h-[60vh] flex flex-col items-center justify-center gap-3 font-mono text-xs">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-        <span className="text-muted-foreground">
-          Loading active sessions...
-        </span>
+        <span className="text-muted-foreground">Loading active sessions…</span>
       </div>
     );
   }
@@ -198,7 +201,7 @@ const SessionManagement = () => {
             <span>ACTIVE SESSIONS</span>
           </div>
           <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
             <span>SYNC ACTIVE</span>
           </div>
         </div>

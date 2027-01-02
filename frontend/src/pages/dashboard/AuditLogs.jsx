@@ -666,7 +666,7 @@ const AuditLogs = () => {
           </div>
           <div className="inline-flex items-center gap-2">
             <div className="inline-flex items-center gap-1.5 font-mono text-xs text-emerald-600 dark:text-emerald-400">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
               <span>RFC-6962 IMMUTABLE TRAIL</span>
             </div>
             <Button

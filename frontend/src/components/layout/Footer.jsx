@@ -16,7 +16,7 @@ import {
   Code2,
   Share2,
 } from "lucide-react";
-import { AUTHTSPHERE_SOCIAL_CHANNELS } from "@/constants/socialLinks";
+import { AUTHSPHERE_SOCIAL_CHANNELS } from "@/constants/socialLinks";
 
 export const Footer = () => {
   const { user } = useAuthStore();
@@ -65,7 +65,7 @@ export const Footer = () => {
                 type="button"
                 onClick={handleCopyCommand}
                 aria-label="Copy SDK install command"
-                className="p-1.5 -mr-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-all cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
+                className="p-1.5 -mr-1.5 rounded-md text-muted-foreground hover:text-foreground hover:bg-muted transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 {copied ? (
                   <Check className="h-3.5 w-3.5 text-emerald-500" />
@@ -78,7 +78,7 @@ export const Footer = () => {
             {/* Primary Action Button */}
             <Link
               to={user ? "/dashboard" : "/register"}
-              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-all shadow-xs focus:outline-none focus:ring-2 focus:ring-ring shrink-0"
+              className="inline-flex items-center justify-center gap-2 h-10 px-5 rounded-md bg-primary text-primary-foreground text-sm font-medium hover:bg-primary/90 transition-colors shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring shrink-0"
             >
               <span>{user ? "Dashboard" : "Get Started"}</span>
               <ArrowRight className="h-4 w-4" />
@@ -105,8 +105,8 @@ export const Footer = () => {
                 "Multi-Tenant Isolation",
               ].map((item) => (
                 <li key={item}>
-                  <a
-                    href={
+                  <Link
+                    to={
                       item.includes("OAuth") || item.includes("PKCE")
                         ? "/#overview"
                         : "/#features"
@@ -114,7 +114,7 @@ export const Footer = () => {
                     className="hover:text-foreground transition-colors"
                   >
                     {item}
-                  </a>
+                  </Link>
                 </li>
               ))}
             </ul>
@@ -225,7 +225,7 @@ export const Footer = () => {
               </h3>
             </div>
             <ul className="space-y-3.5 text-sm text-muted-foreground">
-              {AUTHTSPHERE_SOCIAL_CHANNELS.map((item) => (
+              {AUTHSPHERE_SOCIAL_CHANNELS.map((item) => (
                 <li key={item.name}>
                   <a
                     href={item.href}
@@ -237,7 +237,7 @@ export const Footer = () => {
                       <item.icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
                       <span>{item.name}</span>
                     </span>
-                    <ExternalLink className="h-3.5 w-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
+                    <ExternalLink className="h-3.5 w-3.5 opacity-0 -translate-x-1 group-hover:opacity-100 group-hover:translate-x-0 transition-[opacity,transform]" />
                   </a>
                 </li>
               ))}
@@ -293,7 +293,7 @@ export const Footer = () => {
 
           {/* Official Social Channels Strip */}
           <div className="flex items-center gap-2">
-            {AUTHTSPHERE_SOCIAL_CHANNELS.map((item) => (
+            {AUTHSPHERE_SOCIAL_CHANNELS.map((item) => (
               <a
                 key={item.name}
                 href={item.href}
@@ -301,7 +301,7 @@ export const Footer = () => {
                 rel="noopener noreferrer"
                 aria-label={`${item.name} (${item.handle})`}
                 title={`${item.name} (${item.handle})`}
-                className="p-2 rounded-md border border-border bg-card hover:bg-muted/50 hover:border-border/80 transition-all shadow-xs group"
+                className="p-2 rounded-md border border-border bg-card hover:bg-muted/50 hover:border-border/80 transition-colors shadow-xs group"
               >
                 <item.icon className="w-4 h-4 shrink-0 transition-transform group-hover:scale-110" />
               </a>
