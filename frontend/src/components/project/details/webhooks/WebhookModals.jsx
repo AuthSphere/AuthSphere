@@ -105,7 +105,7 @@ export const TestWebhookDialog = ({
                 {testResult.success ? "Delivery Succeeded" : "Delivery Failed"}
               </span>
             </div>
-            <p className="mt-1.5 font-mono text-[11px] break-words text-zinc-200">
+            <p className="mt-1.5 font-mono text-[11px] wrap-break-word text-zinc-200">
               {testResult.message}
             </p>
             {testResult.details && (

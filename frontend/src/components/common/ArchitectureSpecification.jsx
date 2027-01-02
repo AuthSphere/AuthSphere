@@ -257,7 +257,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
 
   return (
     <div
-      className={`absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden bg-[#fafafa] dark:bg-[#080909] text-neutral-900 dark:text-white select-none isolate transition-colors duration-300 ${className}`}
+      className={`absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden bg-background dark:bg-[#080909] text-neutral-900 dark:text-white select-none isolate transition-colors duration-300 ${className}`}
     >
       <style>{`
         @keyframes draw-orbit-sweep {
@@ -330,7 +330,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
               d="M 48 0 L 0 0 0 48"
               fill="none"
               stroke="currentColor"
-              className="text-neutral-900/4 dark:text-white/2"
+              className="text-neutral-900/10 dark:text-white/2"
               strokeWidth="0.75"
             />
           </pattern>
@@ -344,7 +344,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             refY="4"
             orient="auto"
           >
-            <path d="M 0 1 L 7 4 L 0 7 Z" fill="#00E68A" />
+            <path d="M 0 1 L 7 4 L 0 7 Z" fill="#059669" />
           </marker>
         </defs>
 
@@ -561,7 +561,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
           cy={cy}
           r={scale}
           fill="none"
-          className="stroke-neutral-300 dark:stroke-white/8"
+          className="stroke-neutral-400/75 dark:stroke-white/8"
           strokeDasharray="2 4"
           strokeWidth="0.75"
         />
@@ -572,14 +572,14 @@ export const ArchitectureSpecification = ({ className = "" }) => {
           cy={cy}
           r={scale * 0.78}
           fill="none"
-          className="stroke-cyan-500/25 dark:stroke-cyan-400/15"
+          className="stroke-cyan-700/40 dark:stroke-cyan-400/15"
           strokeDasharray="3 5"
           strokeWidth="0.75"
         />
 
         {/* Fine Synodic Coordinate Axes */}
         <g
-          className="stroke-neutral-300 dark:stroke-white/12"
+          className="stroke-neutral-400/75 dark:stroke-white/12"
           strokeWidth="0.75"
         >
           <line x1={cx - scale - 30} y1={cy} x2={cx + scale + 30} y2={cy} />
@@ -588,7 +588,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
 
         {/* Coordinate Ticks */}
         <g
-          className="fill-neutral-400 dark:fill-neutral-500 font-mono text-[7.5px]"
+          className="fill-neutral-600 dark:fill-neutral-500 font-mono text-[7.5px]"
           stroke="none"
         >
           <line
@@ -596,7 +596,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             y1={cy - 4}
             x2={cx - scale}
             y2={cy + 4}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx - scale} y={cy + 16} textAnchor="middle">
@@ -608,7 +608,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             y1={cy - 4}
             x2={cx + scale}
             y2={cy + 4}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx + scale} y={cy + 16} textAnchor="middle">
@@ -620,7 +620,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             y1={cy - scale}
             x2={cx + 4}
             y2={cy - scale}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx - 10} y={cy - scale + 3} textAnchor="end">
@@ -632,7 +632,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             y1={cy + scale}
             x2={cx + 4}
             y2={cy + scale}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx - 10} y={cy + scale + 3} textAnchor="end">
@@ -652,16 +652,21 @@ export const ArchitectureSpecification = ({ className = "" }) => {
               cy={lp.y}
               r="3.5"
               fill="none"
-              stroke="#00E5FF"
-              strokeOpacity="0.8"
-              strokeWidth="0.85"
+              className="stroke-cyan-700 dark:stroke-[#00E5FF]"
+              strokeOpacity="0.85"
+              strokeWidth="0.9"
             />
-            <circle cx={lp.x} cy={lp.y} r="1.2" fill="#00E5FF" />
+            <circle
+              cx={lp.x}
+              cy={lp.y}
+              r="1.3"
+              className="fill-cyan-700 dark:fill-[#00E5FF]"
+            />
             <text
               x={lp.x + lp.labelDx}
               y={lp.y + lp.labelDy}
               textAnchor="middle"
-              className="fill-neutral-600 dark:fill-neutral-300 font-mono text-[9px] font-semibold"
+              className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[9px] font-semibold"
               letterSpacing="0.04em"
             >
               {lp.name}
@@ -675,15 +680,20 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             cx={primaryMassX}
             cy={primaryMassY}
             r="10"
-            className="fill-cyan-500/20 stroke-cyan-500/80"
+            className="fill-cyan-600/20 stroke-cyan-700/80 dark:fill-cyan-500/20 dark:stroke-cyan-500/80"
             strokeWidth="1.2"
           />
-          <circle cx={primaryMassX} cy={primaryMassY} r="4" fill="#00E5FF" />
+          <circle
+            cx={primaryMassX}
+            cy={primaryMassY}
+            r="4"
+            className="fill-cyan-700 dark:fill-[#00E5FF]"
+          />
           <text
             x={primaryMassX}
             y={primaryMassY + 22}
             textAnchor="middle"
-            className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[8.5px] font-semibold"
+            className="fill-neutral-800 dark:fill-neutral-300 font-mono text-[8.5px] font-semibold"
           >
             m₁ (Primary)
           </text>
@@ -695,20 +705,20 @@ export const ArchitectureSpecification = ({ className = "" }) => {
             cx={secondaryMassX}
             cy={secondaryMassY}
             r="6"
-            className="fill-emerald-500/20 stroke-emerald-500/80"
+            className="fill-emerald-600/20 stroke-emerald-700/80 dark:fill-emerald-500/20 dark:stroke-emerald-500/80"
             strokeWidth="1"
           />
           <circle
             cx={secondaryMassX}
             cy={secondaryMassY}
             r="2.5"
-            fill="#00E68A"
+            className="fill-emerald-700 dark:fill-[#00E68A]"
           />
           <text
             x={secondaryMassX}
             y={secondaryMassY + 18}
             textAnchor="middle"
-            className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[8px] font-semibold"
+            className="fill-neutral-800 dark:fill-neutral-300 font-mono text-[8px] font-semibold"
           >
             m₂ (Moon)
           </text>
@@ -719,32 +729,32 @@ export const ArchitectureSpecification = ({ className = "" }) => {
         <path
           d={amberPath}
           fill="none"
-          className="stroke-amber-500/70 dark:stroke-[#F59E0B]/75 orbit-anim-amber"
-          strokeWidth="0.9"
+          className="stroke-amber-600/80 dark:stroke-[#F59E0B]/75 orbit-anim-amber"
+          strokeWidth="1.0"
         />
 
         {/* Layer 3: Jacobi Zero-Velocity Equipotential Contour */}
         <path
           d={violetPath}
           fill="none"
-          className="stroke-violet-600/75 dark:stroke-[#A78BFA]/80 orbit-anim-violet"
-          strokeWidth="1.0"
+          className="stroke-violet-700/85 dark:stroke-[#A78BFA]/80 orbit-anim-violet"
+          strokeWidth="1.05"
         />
 
         {/* Layer 2: Collinear L1/L2 Halo Orbit */}
         <path
           d={cyanPath}
           fill="none"
-          className="stroke-cyan-600 dark:stroke-[#00E5FF] orbit-anim-cyan"
-          strokeWidth="1.2"
+          className="stroke-cyan-700 dark:stroke-[#00E5FF] orbit-anim-cyan"
+          strokeWidth="1.25"
         />
 
         {/* Layer 1: Main Resonant 3-Body Transfer Manifold */}
         <path
           d={emeraldPath}
           fill="none"
-          className="stroke-emerald-600 dark:stroke-[#00E68A] orbit-anim-emerald"
-          strokeWidth="1.35"
+          className="stroke-emerald-700 dark:stroke-[#00E68A] orbit-anim-emerald"
+          strokeWidth="1.4"
         />
 
         {/* ================= 4. REAL-TIME FLIGHT PROBE & VELOCITY VECTOR ================= */}
@@ -754,7 +764,7 @@ export const ArchitectureSpecification = ({ className = "" }) => {
           y1={probePy}
           x2={arrowEndX}
           y2={arrowEndY}
-          stroke="#00E68A"
+          className="stroke-emerald-700 dark:stroke-[#00E68A]"
           strokeWidth="1.5"
           markerEnd="url(#velocityArrow)"
         />

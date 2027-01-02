@@ -68,7 +68,7 @@ export const WebhookContractPanel = ({
             >
               <span className={`${header.color} truncate`}>{header.name}</span>
               <div className="flex items-center gap-1.5 shrink-0">
-                <span className="text-zinc-400 truncate max-w-[160px]">
+                <span className="text-zinc-400 truncate max-w-40">
                   {header.value}
                 </span>
                 <button

@@ -194,7 +194,7 @@ export default function CommunityTopology() {
   }, [cx, cy, scale]);
 
   return (
-    <div className="absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden bg-[#fafafa] dark:bg-[#080909] text-neutral-900 dark:text-white select-none isolate transition-colors duration-300">
+    <div className="absolute inset-0 w-full h-full flex items-center justify-center overflow-hidden bg-background dark:bg-[#080909] text-neutral-900 dark:text-white select-none isolate transition-colors duration-300">
       <style>{`
         @keyframes draw-curve-sweep {
           from {
@@ -266,7 +266,7 @@ export default function CommunityTopology() {
               d="M 48 0 L 0 0 0 48"
               fill="none"
               stroke="currentColor"
-              className="text-neutral-900/4 dark:text-white/2"
+              className="text-neutral-900/10 dark:text-white/2"
               strokeWidth="0.75"
             />
           </pattern>
@@ -439,7 +439,7 @@ export default function CommunityTopology() {
           cy={cy}
           r={scale}
           fill="none"
-          className="stroke-neutral-300 dark:stroke-white/8"
+          className="stroke-neutral-400/75 dark:stroke-white/8"
           strokeDasharray="2 4"
           strokeWidth="0.75"
         />
@@ -450,14 +450,14 @@ export default function CommunityTopology() {
           cy={cy}
           r={scale * 0.72}
           fill="none"
-          className="stroke-cyan-500/25 dark:stroke-cyan-400/15"
+          className="stroke-cyan-700/40 dark:stroke-cyan-400/15"
           strokeDasharray="3 5"
           strokeWidth="0.75"
         />
 
         {/* Fine Cartesian Coordinate Axes */}
         <g
-          className="stroke-neutral-300 dark:stroke-white/12"
+          className="stroke-neutral-400/75 dark:stroke-white/12"
           strokeWidth="0.75"
         >
           {/* Horizontal X Axis */}
@@ -468,7 +468,7 @@ export default function CommunityTopology() {
 
         {/* Coordinate Axis Ticks & Numerical Notations */}
         <g
-          className="fill-neutral-400 dark:fill-neutral-500 font-mono text-[7.5px]"
+          className="fill-neutral-600 dark:fill-neutral-500 font-mono text-[7.5px]"
           stroke="none"
         >
           {/* Horizontal Ticks */}
@@ -477,7 +477,7 @@ export default function CommunityTopology() {
             y1={cy - 4}
             x2={cx - scale}
             y2={cy + 4}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx - scale} y={cy + 16} textAnchor="middle">
@@ -489,7 +489,7 @@ export default function CommunityTopology() {
             y1={cy - 4}
             x2={cx + scale}
             y2={cy + 4}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx + scale} y={cy + 16} textAnchor="middle">
@@ -502,7 +502,7 @@ export default function CommunityTopology() {
             y1={cy - scale}
             x2={cx + 4}
             y2={cy - scale}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx - 10} y={cy - scale + 3} textAnchor="end">
@@ -514,7 +514,7 @@ export default function CommunityTopology() {
             y1={cy + scale}
             x2={cx + 4}
             y2={cy + scale}
-            className="stroke-neutral-300 dark:stroke-white/20"
+            className="stroke-neutral-400/80 dark:stroke-white/20"
             strokeWidth="0.75"
           />
           <text x={cx - 10} y={cy + scale + 3} textAnchor="end">
@@ -535,7 +535,7 @@ export default function CommunityTopology() {
               y1={cy}
               x2={ann.x}
               y2={ann.y}
-              className="stroke-neutral-400/40 dark:stroke-neutral-500/30"
+              className="stroke-neutral-500/50 dark:stroke-neutral-500/30"
               strokeDasharray="2 4"
               strokeWidth="0.75"
             />
@@ -546,8 +546,8 @@ export default function CommunityTopology() {
               r="3.5"
               fill="none"
               stroke={ann.color}
-              strokeOpacity="0.8"
-              strokeWidth="0.85"
+              strokeOpacity="0.85"
+              strokeWidth="0.9"
             />
             <circle cx={ann.x} cy={ann.y} r="1.2" fill={ann.color} />
 
@@ -556,7 +556,7 @@ export default function CommunityTopology() {
               x={ann.lx}
               y={ann.ly}
               textAnchor={ann.textAnchor}
-              className="fill-neutral-600 dark:fill-neutral-300 font-mono text-[9px] font-semibold"
+              className="fill-neutral-700 dark:fill-neutral-300 font-mono text-[9px] font-semibold"
               letterSpacing="0.04em"
             >
               {ann.label}
@@ -585,32 +585,32 @@ export default function CommunityTopology() {
         <path
           d={amberPath}
           fill="none"
-          className="stroke-amber-500/70 dark:stroke-[#F59E0B]/75 curve-anim-amber"
-          strokeWidth="0.9"
+          className="stroke-amber-600/80 dark:stroke-[#F59E0B]/75 curve-anim-amber"
+          strokeWidth="1.0"
         />
 
         {/* Layer 3: Electric Violet Perturbation Modes */}
         <path
           d={violetPath}
           fill="none"
-          className="stroke-violet-600/75 dark:stroke-[#A78BFA]/80 curve-anim-violet"
-          strokeWidth="1.0"
+          className="stroke-violet-700/85 dark:stroke-[#A78BFA]/80 curve-anim-violet"
+          strokeWidth="1.05"
         />
 
         {/* Layer 2: Electric Cyan Carrier Base Orbit */}
         <path
           d={cyanPath}
           fill="none"
-          className="stroke-cyan-600 dark:stroke-[#00E5FF] curve-anim-cyan"
-          strokeWidth="1.2"
+          className="stroke-cyan-700 dark:stroke-[#00E5FF] curve-anim-cyan"
+          strokeWidth="1.25"
         />
 
         {/* Layer 1: Main Full-Coupled Harmonic Curve (Vivid Emerald Green) */}
         <path
           d={emeraldPath}
           fill="none"
-          className="stroke-emerald-600 dark:stroke-[#00E68A] curve-anim-emerald"
-          strokeWidth="1.35"
+          className="stroke-emerald-700 dark:stroke-[#00E68A] curve-anim-emerald"
+          strokeWidth="1.4"
         />
       </svg>
     </div>

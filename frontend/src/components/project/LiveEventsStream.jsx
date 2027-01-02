@@ -714,7 +714,7 @@ const LiveEventsStream = ({ projectId }) => {
         {/* Log Stream Viewport */}
         <div
           ref={viewportRef}
-          className="bg-(--code-bg) h-[440px] overflow-y-auto overscroll-contain font-mono text-xs flex flex-col"
+          className="bg-(--code-bg) h-110 overflow-y-auto overscroll-contain font-mono text-xs flex flex-col"
         >
           {filteredEvents.length === 0 ? (
             <div className="flex-1 flex flex-col items-center justify-center p-8 text-center">

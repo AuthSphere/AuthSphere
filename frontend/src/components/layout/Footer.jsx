@@ -258,13 +258,13 @@ export const Footer = () => {
           <img
             src={watermarkLight}
             alt=""
-            className="block dark:hidden w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-20 hover:opacity-30 transition-opacity"
+            className="block dark:hidden w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-35 hover:opacity-50 transition-opacity"
           />
         </div>
       </div>
 
       {/* Bottom Legal & Telemetry Bar */}
-      <div className="w-full border-t border-border bg-muted/20 backdrop-blur-md relative z-20">
+      <div className="w-full border-t border-border bg-muted/60 dark:bg-muted/20 backdrop-blur-md relative z-20">
         <div className="max-w-7xl mx-auto px-6 lg:px-12 py-6 flex flex-col md:flex-row items-center justify-between gap-6 text-sm text-muted-foreground">
           {/* Brand & Copyright */}
           <div className="flex flex-wrap items-center justify-center md:justify-start gap-3">

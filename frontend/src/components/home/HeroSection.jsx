@@ -10,7 +10,7 @@ export const HeroSection = () => {
   return (
     <section className="relative w-full max-w-7xl mx-auto px-6 lg:px-12 pt-16 lg:pt-24 pb-20 border-b border-border bg-transparent isolate">
       {/* Background Architectural Grid with Transit-Flow SVG */}
-      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-20 dark:opacity-15">
+      <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-35 dark:opacity-15">
         <svg
           className="w-full h-full object-cover"
           fill="none"
@@ -243,7 +243,7 @@ export const HeroSection = () => {
             >
               {/* Radar Circles and Crosshair Axes */}
               <circle
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 cx="260"
                 cy="260"
                 r="200"
@@ -251,14 +251,14 @@ export const HeroSection = () => {
                 strokeWidth="1"
               />
               <circle
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 cx="260"
                 cy="260"
                 r="130"
                 strokeWidth="0.75"
               />
               <line
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 strokeWidth="0.75"
                 x1="260"
                 x2="260"
@@ -266,7 +266,7 @@ export const HeroSection = () => {
                 y2="490"
               />
               <line
-                className="stroke-border"
+                className="stroke-foreground/25 dark:stroke-border"
                 strokeWidth="0.75"
                 x1="30"
                 x2="490"
@@ -291,7 +291,7 @@ export const HeroSection = () => {
                   />
                 </polygon>
                 <polygon
-                  className="fill-muted stroke-border"
+                  className="fill-secondary stroke-foreground/40 dark:fill-muted dark:stroke-border"
                   points="260,70 90,170 140,360 260,260"
                   strokeWidth="1.5"
                 >
@@ -305,7 +305,7 @@ export const HeroSection = () => {
                   />
                 </polygon>
                 <polygon
-                  className="fill-muted/50 stroke-border"
+                  className="fill-secondary/65 stroke-foreground/35 dark:fill-muted/50 dark:stroke-border"
                   points="140,360 260,450 380,360 260,260"
                   strokeWidth="1.5"
                 >
