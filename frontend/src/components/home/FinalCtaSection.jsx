@@ -8,7 +8,7 @@ export const FinalCtaSection = () => {
 
   return (
     <section className="w-full bg-background text-foreground py-24 border-b border-border isolate">
-      <div className="max-w-340 mx-auto px-6 lg:px-12 flex flex-col items-center text-center">
+      <div className="max-w-7xl mx-auto px-6 lg:px-12 flex flex-col items-center text-center">
         <div className="max-w-3xl flex flex-col items-center gap-6">
           <div className="text-[11px] font-mono tracking-widest text-muted-foreground uppercase">
             START BUILDING
@@ -24,7 +24,7 @@ export const FinalCtaSection = () => {
           </p>
           <div className="flex flex-wrap items-center justify-center gap-3 pt-3">
             <Link
-              to={user ? "/dashboard" : "/login"}
+              to={user ? "/dashboard" : "/register"}
               className="inline-flex items-center justify-center gap-2 px-7 h-11 rounded-md bg-primary text-primary-foreground font-mono text-xs font-semibold hover:bg-primary/90 transition-colors cursor-pointer shadow-sm"
             >
               <span>{user ? "Go to Dashboard" : "Get Started"}</span>

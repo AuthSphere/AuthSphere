@@ -107,27 +107,7 @@ export const Login = () => {
   };
 
   return (
-    <div className="bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-hidden">
-      {/* Subtle Film Grain Texture Overlay */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none fixed inset-0 h-full w-full opacity-[0.028] dark:opacity-[0.015] -z-10"
-      >
-        <filter id="filmGrainLogin">
-          <feTurbulence
-            baseFrequency="0.8"
-            numOctaves="3"
-            stitchTiles="stitch"
-            type="fractalNoise"
-          />
-          <feColorMatrix
-            type="matrix"
-            values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0 0 0 0 0.8 0"
-          />
-        </filter>
-        <rect filter="url(#filmGrainLogin)" height="100%" width="100%" />
-      </svg>
-
+    <div className="bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-clip">
       {/* Primary Split-Screen Layout */}
       <main className="relative z-10 w-full min-h-screen flex flex-col lg:flex-row items-stretch">
         {/* LEFT PANEL: SIGN IN */}
@@ -188,13 +168,22 @@ export const Login = () => {
                   type="email"
                   autoComplete="username"
                   inputMode="email"
+                  aria-invalid={Boolean(errors.email)}
+                  aria-describedby={
+                    errors.email ? "identity-email-error" : undefined
+                  }
                   {...register("email")}
                   placeholder="name@company.com"
                   className="w-full h-10 px-3 bg-background text-foreground text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors"
                 />
 
                 {errors.email && (
-                  <p className="text-xs text-destructive font-mono mt-0.5">
+                  <p
+                    id="identity-email-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="text-xs text-destructive font-mono mt-0.5"
+                  >
                     {errors.email.message}
                   </p>
                 )}
@@ -224,13 +213,22 @@ export const Login = () => {
                   id="identity-pass"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
+                  aria-invalid={Boolean(errors.password)}
+                  aria-describedby={
+                    errors.password ? "identity-pass-error" : undefined
+                  }
                   {...register("password")}
                   placeholder="Enter your password"
                   className="w-full h-10 px-3 bg-background text-foreground font-sans text-sm rounded-md border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors"
                 />
 
                 {errors.password && (
-                  <p className="text-xs text-destructive font-mono mt-0.5">
+                  <p
+                    id="identity-pass-error"
+                    role="alert"
+                    aria-live="polite"
+                    className="text-xs text-destructive font-mono mt-0.5"
+                  >
                     {errors.password.message}
                   </p>
                 )}

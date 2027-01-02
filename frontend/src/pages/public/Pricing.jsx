@@ -3,13 +3,11 @@ import {
   Shield,
   Lock,
   ArrowRight,
-  Check,
   Github,
   Heart,
   Server,
   Database,
   Code2,
-  ExternalLink,
   Layers,
   Scale,
 } from "lucide-react";
@@ -95,14 +93,8 @@ const Pricing = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
-      {/* Precision Matrix Background */}
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-muted/40 dark:to-black/60" />
-      </div>
-
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 space-y-20">
+    <div className="min-h-screen text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 lg:py-20 space-y-20">
         {/* Humanized Top Bar */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between border-b border-border pb-4 gap-3">
           <div className="flex items-center gap-2.5">
@@ -199,26 +191,10 @@ const Pricing = () => {
             </div>
           </div>
 
-          {/* 6 Core Commitments */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border">
-            {guarantees.slice(0, 3).map((item, idx) => (
-              <div key={idx} className="p-6 sm:p-7 space-y-3">
-                <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center text-foreground">
-                  <item.icon className="h-4 w-4" />
-                </div>
-                <h3 className="text-sm font-semibold text-foreground">
-                  {item.title}
-                </h3>
-                <p className="text-xs text-muted-foreground leading-relaxed font-sans">
-                  {item.description}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-border border-t border-border">
-            {guarantees.slice(3, 6).map((item, idx) => (
-              <div key={idx} className="p-6 sm:p-7 space-y-3">
+          {/* 6 Core Commitments — single gap-px grid avoids orphan borders on md (2-col) */}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-px bg-border">
+            {guarantees.map((item, idx) => (
+              <div key={idx} className="p-6 sm:p-7 space-y-3 bg-card">
                 <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center text-foreground">
                   <item.icon className="h-4 w-4" />
                 </div>

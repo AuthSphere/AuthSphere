@@ -108,6 +108,7 @@ export const Navbar = () => {
               <Link
                 key={name}
                 to={href}
+                aria-current={active ? "page" : undefined}
                 className={[
                   "relative px-3.5 py-2 text-[13.5px] font-medium transition-colors rounded-md",
                   active
@@ -462,9 +463,11 @@ const MobileMenu = ({
           const Icon = item.icon;
           const active = location.pathname === item.href;
           return (
-            <button
+            <Link
               key={item.name}
-              onClick={() => go(item.href)}
+              to={item.href}
+              onClick={close}
+              aria-current={active ? "page" : undefined}
               className={[
                 "flex items-center gap-3 px-3 py-2.5 rounded-md text-xs font-medium text-left w-full transition-colors",
                 active
@@ -477,7 +480,7 @@ const MobileMenu = ({
               {active && (
                 <span className="ml-auto h-1.5 w-1.5 rounded-full bg-foreground" />
               )}
-            </button>
+            </Link>
           );
         })}
 
@@ -525,14 +528,15 @@ const MobileMenu = ({
               ].map((item) => {
                 const Icon = item.icon;
                 return (
-                  <button
+                  <Link
                     key={item.label}
-                    onClick={() => go(item.to)}
+                    to={item.to}
+                    onClick={close}
                     className="flex items-center gap-2.5 px-3 py-2 rounded-md text-xs text-muted-foreground hover:text-foreground hover:bg-accent transition-colors w-full text-left"
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
                     <span>{item.label}</span>
-                  </button>
+                  </Link>
                 );
               })}
 

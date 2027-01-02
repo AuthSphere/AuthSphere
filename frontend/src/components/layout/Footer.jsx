@@ -14,7 +14,6 @@ import {
   Terminal,
   Activity,
   Code2,
-  Lock,
   Share2,
 } from "lucide-react";
 import { AUTHTSPHERE_SOCIAL_CHANNELS } from "@/constants/socialLinks";
@@ -23,11 +22,15 @@ export const Footer = () => {
   const { user } = useAuthStore();
   const [copied, setCopied] = useState(false);
 
-  const handleCopyCommand = () => {
-    navigator.clipboard.writeText("npm install @authsphere/sdk");
-    setCopied(true);
-    toast.success("Copied to clipboard: npm install @authsphere/sdk");
-    setTimeout(() => setCopied(false), 2400);
+  const handleCopyCommand = async () => {
+    try {
+      await navigator.clipboard.writeText("npm install @authsphere/sdk");
+      setCopied(true);
+      toast.success("Copied to clipboard: npm install @authsphere/sdk");
+      setTimeout(() => setCopied(false), 2400);
+    } catch {
+      toast.error("Could not copy command. Please copy it manually.");
+    }
   };
 
   return (
@@ -249,12 +252,12 @@ export const Footer = () => {
         >
           <img
             src={watermarkDark}
-            alt="AuthSphere Watermark"
+            alt=""
             className="hidden dark:block w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-25 hover:opacity-35 transition-opacity"
           />
           <img
             src={watermarkLight}
-            alt="AuthSphere Watermark"
+            alt=""
             className="block dark:hidden w-full max-w-4xl h-auto max-h-24 sm:max-h-36 md:max-h-44 object-contain opacity-20 hover:opacity-30 transition-opacity"
           />
         </div>
@@ -268,7 +271,9 @@ export const Footer = () => {
             <AuthSphereLogo className="w-5 h-5 text-foreground" />
             <span className="font-medium text-foreground">AuthSphere</span>
             <span className="text-border">|</span>
-            <span>© 2026 AuthSphere. All rights reserved.</span>
+            <span>
+              © {new Date().getFullYear()} AuthSphere. All rights reserved.
+            </span>
             <span className="text-border hidden sm:inline">·</span>
             <div className="flex items-center gap-3 text-xs">
               <Link

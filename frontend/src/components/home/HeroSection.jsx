@@ -8,7 +8,7 @@ export const HeroSection = () => {
   const { user } = useAuthStore();
 
   return (
-    <section className="relative w-full max-w-340 mx-auto px-6 lg:px-12 pt-16 lg:pt-24 pb-20 border-b border-border bg-transparent isolate">
+    <section className="relative w-full max-w-7xl mx-auto px-6 lg:px-12 pt-16 lg:pt-24 pb-20 border-b border-border bg-transparent isolate">
       {/* Background Architectural Grid with Transit-Flow SVG */}
       <div className="absolute inset-0 pointer-events-none overflow-hidden z-0 opacity-20 dark:opacity-15">
         <svg
@@ -175,7 +175,7 @@ export const HeroSection = () => {
           {/* CTA Cluster */}
           <div className="flex flex-wrap items-center gap-3 pt-2">
             <Link
-              to={user ? "/dashboard" : "/login"}
+              to={user ? "/dashboard" : "/register"}
               className="inline-flex items-center justify-center gap-2 px-5 h-10 rounded-sm bg-primary text-primary-foreground text-xs font-mono font-medium hover:bg-primary/90 transition-colors shadow-sm"
             >
               <span>Get Started</span>

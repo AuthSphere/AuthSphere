@@ -59,16 +59,24 @@ export const DeveloperExperienceSection = () => {
   const [copiedInstall, setCopiedInstall] = useState(false);
   const [copiedSnippet, setCopiedSnippet] = useState(false);
 
-  const handleCopyInstall = () => {
-    navigator.clipboard.writeText("npm install @authsphere/sdk");
-    setCopiedInstall(true);
-    setTimeout(() => setCopiedInstall(false), 2400);
+  const handleCopyInstall = async () => {
+    try {
+      await navigator.clipboard.writeText("npm install @authsphere/sdk");
+      setCopiedInstall(true);
+      setTimeout(() => setCopiedInstall(false), 2400);
+    } catch {
+      // Clipboard API unavailable
+    }
   };
 
-  const handleCopySnippet = () => {
-    navigator.clipboard.writeText(CODE_SNIPPETS[activeTab].code);
-    setCopiedSnippet(true);
-    setTimeout(() => setCopiedSnippet(false), 2000);
+  const handleCopySnippet = async () => {
+    try {
+      await navigator.clipboard.writeText(CODE_SNIPPETS[activeTab].code);
+      setCopiedSnippet(true);
+      setTimeout(() => setCopiedSnippet(false), 2000);
+    } catch {
+      // Clipboard API unavailable
+    }
   };
 
   return (

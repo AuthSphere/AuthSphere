@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useMemo } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import useAuthStore from "@/store/authStore";
 import TechSeparator from "@/components/common/TechSeparator";
 import ProjectList from "@/components/project/ProjectList";
@@ -81,6 +81,7 @@ const CustomTooltip = ({ active, payload, label }) => {
 export const Dashboard = () => {
   const { user, loading } = useAuthStore();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const { isInstallable, installPWA } = usePWA();
 
   const [stats, setStats] = useState({
@@ -93,7 +94,15 @@ export const Dashboard = () => {
   const [statsLoading, setStatsLoading] = useState(true);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [createOpen, setCreateOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState("overview");
+  const validTabs = ["overview", "projects", "users", "activity"];
+  const tabParam = searchParams.get("tab");
+  const activeTab = validTabs.includes(tabParam) ? tabParam : "overview";
+  const setActiveTab = (tab) => {
+    const next = new URLSearchParams(searchParams);
+    if (tab === "overview") next.delete("tab");
+    else next.set("tab", tab);
+    setSearchParams(next, { replace: true });
+  };
   const [searchTerm, setSearchTerm] = useState("");
   const [activityRange, setActivityRange] = useState("30d");
   const [sdkTab, setSdkTab] = useState("npm");
@@ -184,11 +193,15 @@ export function App() {
   -d '{"code": "AUTH_CODE", "public_key": "YOUR_PUBLIC_KEY", "code_verifier": "PKCE_VERIFIER"}'`,
   };
 
-  const handleCopyCode = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopiedCode(true);
-    toast.success("Code snippet copied to clipboard");
-    setTimeout(() => setCopiedCode(false), 2000);
+  const handleCopyCode = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedCode(true);
+      toast.success("Code snippet copied to clipboard");
+      setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      toast.error("Could not copy snippet. Please copy it manually.");
+    }
   };
 
   if (loading || !user) {
@@ -203,12 +216,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
-      <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden">
-        <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
-        <div className="absolute inset-0 bg-radial from-transparent via-transparent to-neutral-200/30 dark:to-black/60" />
-      </div>
-
+    <div className="min-h-screen text-foreground antialiased selection:bg-primary selection:text-primary-foreground relative isolate">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         <header className="pb-6 border-b border-border flex flex-col lg:flex-row lg:items-end justify-between gap-6">
           <div className="space-y-1.5">
@@ -433,12 +441,12 @@ export function App() {
                             >
                               <stop
                                 offset="5%"
-                                stopColor="#00E5FF"
-                                stopOpacity={0.25}
+                                stopColor="var(--chart-1)"
+                                stopOpacity={0.2}
                               />
                               <stop
                                 offset="95%"
-                                stopColor="#00E5FF"
+                                stopColor="var(--chart-1)"
                                 stopOpacity={0}
                               />
                             </linearGradient>
@@ -476,7 +484,7 @@ export function App() {
                           <Area
                             type="monotone"
                             dataKey="signups"
-                            stroke="#00E5FF"
+                            stroke="var(--chart-1)"
                             strokeWidth={1.75}
                             fillOpacity={1}
                             fill="url(#overviewColorSignups)"

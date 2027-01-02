@@ -91,7 +91,7 @@ export const Register = () => {
   };
 
   return (
-    <div className="bg-background text-foreground antialiased min-h-screen lg:h-screen lg:max-h-screen lg:overflow-hidden selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-hidden">
+    <div className="bg-background text-foreground antialiased min-h-screen selection:bg-primary selection:text-primary-foreground transition-colors duration-300 relative isolate overflow-x-clip">
       {/* Precision Engineering Architectural Matrix Background */}
       <div className="fixed inset-0 w-full h-full pointer-events-none -z-10 overflow-hidden bg-background">
         <div className="absolute inset-0 grid-matrix opacity-40 dark:opacity-20" />
@@ -99,7 +99,7 @@ export const Register = () => {
       </div>
 
       {/* Main Split-Screen Container */}
-      <main className="w-full min-h-screen lg:h-screen lg:max-h-screen grid grid-cols-1 lg:grid-cols-12 text-foreground antialiased relative z-10 lg:overflow-hidden">
+      <main className="w-full min-h-screen grid grid-cols-1 lg:grid-cols-12 text-foreground antialiased relative z-10">
         {/* ======================================================== */}
         {/* LEFT PANEL: REGISTRATION (lg: 6 cols, xl: 5 cols)         */}
         {/* ======================================================== */}
@@ -224,7 +224,12 @@ export const Register = () => {
                     Username / Full name
                   </label>
                   {errors.username && (
-                    <span className="font-mono text-xs text-destructive">
+                    <span
+                      id="fullName-error"
+                      role="alert"
+                      aria-live="polite"
+                      className="font-mono text-xs text-destructive"
+                    >
                       {errors.username.message}
                     </span>
                   )}
@@ -234,6 +239,10 @@ export const Register = () => {
                     id="fullName"
                     type="text"
                     autoComplete="username"
+                    aria-invalid={Boolean(errors.username)}
+                    aria-describedby={
+                      errors.username ? "fullName-error" : undefined
+                    }
                     {...register("username")}
                     placeholder="Your developer handle"
                     className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
@@ -251,7 +260,12 @@ export const Register = () => {
                     Email address
                   </label>
                   {errors.email && (
-                    <span className="font-mono text-xs text-destructive">
+                    <span
+                      id="email-error"
+                      role="alert"
+                      aria-live="polite"
+                      className="font-mono text-xs text-destructive"
+                    >
                       {errors.email.message}
                     </span>
                   )}
@@ -262,6 +276,8 @@ export const Register = () => {
                     type="email"
                     autoComplete="email"
                     inputMode="email"
+                    aria-invalid={Boolean(errors.email)}
+                    aria-describedby={errors.email ? "email-error" : undefined}
                     {...register("email")}
                     placeholder="you@example.com"
                     className="w-full h-10.5 px-3.5 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
@@ -286,6 +302,10 @@ export const Register = () => {
                       id="password"
                       type={showPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      aria-invalid={Boolean(errors.password)}
+                      aria-describedby={
+                        errors.password ? "password-error" : undefined
+                      }
                       {...register("password")}
                       placeholder="Min 6 chars"
                       className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
@@ -306,7 +326,12 @@ export const Register = () => {
                     </button>
                   </div>
                   {errors.password && (
-                    <span className="font-mono text-[11px] text-destructive mt-1 block">
+                    <span
+                      id="password-error"
+                      role="alert"
+                      aria-live="polite"
+                      className="font-mono text-[11px] text-destructive mt-1 block"
+                    >
                       {errors.password.message}
                     </span>
                   )}
@@ -327,6 +352,12 @@ export const Register = () => {
                       id="confirmPassword"
                       type={showConfirmPassword ? "text" : "password"}
                       autoComplete="new-password"
+                      aria-invalid={Boolean(errors.confirmPassword)}
+                      aria-describedby={
+                        errors.confirmPassword
+                          ? "confirmPassword-error"
+                          : undefined
+                      }
                       {...register("confirmPassword")}
                       placeholder="Repeat password"
                       className="w-full h-10.5 pl-3.5 pr-9 bg-background text-foreground text-sm rounded-lg border border-input placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:border-ring transition-colors shadow-2xs"
@@ -351,7 +382,12 @@ export const Register = () => {
                     </button>
                   </div>
                   {errors.confirmPassword && (
-                    <span className="font-mono text-[11px] text-destructive mt-1 block">
+                    <span
+                      id="confirmPassword-error"
+                      role="alert"
+                      aria-live="polite"
+                      className="font-mono text-[11px] text-destructive mt-1 block"
+                    >
                       {errors.confirmPassword.message}
                     </span>
                   )}
