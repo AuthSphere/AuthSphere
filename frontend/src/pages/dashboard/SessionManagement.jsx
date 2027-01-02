@@ -141,7 +141,7 @@ const CopyableIp = ({ ipAddress }) => {
 
 const SessionsSkeleton = () => (
   <div className="min-h-screen text-foreground antialiased">
-    <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div className="h-4 w-48 rounded bg-muted animate-pulse" />
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-6 border-b border-border">
         <div className="space-y-2">
@@ -393,6 +393,24 @@ const SessionManagement = () => {
     [sessions, currentSession],
   );
 
+  const hasTabletSessions = useMemo(
+    () =>
+      otherSessions.some((s) => getDeviceCategory(s.deviceInfo) === "tablet"),
+    [otherSessions],
+  );
+
+  const filterOptions = useMemo(() => {
+    const base = [
+      { id: "all", label: "All" },
+      { id: "desktop", label: "Desktop" },
+      { id: "mobile", label: "Mobile" },
+    ];
+    if (hasTabletSessions) {
+      base.push({ id: "tablet", label: "Tablet" });
+    }
+    return base;
+  }, [hasTabletSessions]);
+
   const filteredRemoteSessions = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return otherSessions.filter((s) => {
@@ -434,7 +452,7 @@ const SessionManagement = () => {
 
   return (
     <div className="min-h-screen text-foreground antialiased relative isolate selection:bg-primary selection:text-primary-foreground">
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Top Breadcrumb Bar */}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <nav
@@ -597,59 +615,17 @@ const SessionManagement = () => {
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Left Column: Current Session Spotlight + Security Overview */}
-            <aside className="lg:col-span-4 space-y-4 lg:sticky lg:top-24">
-              {currentSession && (
+            {/* Current Session Spotlight (Left Top on Desktop, First on Mobile) */}
+            {currentSession && (
+              <div className="lg:col-span-4 lg:col-start-1">
                 <CurrentSessionSpotlight session={currentSession} />
-              )}
-
-              <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
-                    <Shield className="h-4 w-4 text-emerald-500" />
-                    <span>Session Security</span>
-                  </div>
-                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
-                    {sessions.length} total
-                  </span>
-                </div>
-
-                <dl className="space-y-2.5 text-xs border-t border-border pt-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">Refresh storage</dt>
-                    <dd className="font-mono text-foreground">
-                      HTTP-only cookie
-                    </dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">Access token</dt>
-                    <dd className="font-mono text-foreground">JWT (HS256)</dd>
-                  </div>
-                  <div className="flex items-center justify-between gap-2">
-                    <dt className="text-muted-foreground">Session expiry</dt>
-                    <dd className="font-mono text-foreground">7 days</dd>
-                  </div>
-                </dl>
-
-                <p className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-border">
-                  Revoking a device deletes its refresh token grant immediately
-                  and logs the event to your audit history.
-                </p>
-
-                <Link
-                  to="/audit-logs"
-                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline underline-offset-4"
-                >
-                  <span>Inspect security audit logs</span>
-                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
-                </Link>
               </div>
-            </aside>
+            )}
 
-            {/* Right Column: Other Active Devices */}
+            {/* Signed-in Devices List (Right Primary Column on Desktop, Above Security Policy on Mobile) */}
             <section
               aria-label="Signed-in devices"
-              className="lg:col-span-8 rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden"
+              className="lg:col-span-8 lg:col-start-5 lg:row-start-1 lg:row-span-2 rounded-xl border border-border bg-card text-card-foreground shadow-xs overflow-hidden"
             >
               <div className="px-5 py-4 border-b border-border bg-muted/40 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-2.5">
@@ -666,11 +642,7 @@ const SessionManagement = () => {
 
                 {otherSessions.length > 1 && (
                   <div className="flex items-center gap-1 bg-background border border-border rounded-md p-0.5 self-start sm:self-auto">
-                    {[
-                      { id: "all", label: "All" },
-                      { id: "desktop", label: "Desktop" },
-                      { id: "mobile", label: "Mobile" },
-                    ].map((opt) => (
+                    {filterOptions.map((opt) => (
                       <button
                         key={opt.id}
                         type="button"
@@ -714,7 +686,7 @@ const SessionManagement = () => {
               )}
 
               {otherSessions.length === 0 ? (
-                <div className="py-14 px-6 text-center space-y-3">
+                <div className="py-16 sm:py-20 px-6 text-center space-y-3">
                   <div className="h-11 w-11 rounded-xl border border-border bg-muted/60 flex items-center justify-center mx-auto text-muted-foreground">
                     <Shield className="h-5 w-5 text-emerald-500" />
                   </div>
@@ -765,6 +737,51 @@ const SessionManagement = () => {
                 </div>
               )}
             </section>
+
+            {/* Session Security Overview (Left Bottom on Desktop, Last on Mobile) */}
+            <aside className="lg:col-span-4 lg:col-start-1">
+              <div className="rounded-xl border border-border bg-card text-card-foreground p-5 shadow-xs space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-foreground">
+                    <Shield className="h-4 w-4 text-emerald-500" />
+                    <span>Session Security</span>
+                  </div>
+                  <span className="font-mono text-xs text-muted-foreground tabular-nums">
+                    {sessions.length} total
+                  </span>
+                </div>
+
+                <dl className="space-y-2.5 text-xs border-t border-border pt-3">
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Refresh storage</dt>
+                    <dd className="font-mono text-foreground">
+                      HTTP-only cookie
+                    </dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Access token</dt>
+                    <dd className="font-mono text-foreground">JWT (HS256)</dd>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <dt className="text-muted-foreground">Session expiry</dt>
+                    <dd className="font-mono text-foreground">7 days</dd>
+                  </div>
+                </dl>
+
+                <p className="text-xs text-muted-foreground leading-relaxed pt-1 border-t border-border">
+                  Revoking a device deletes its refresh token grant immediately
+                  and logs the event to your audit history.
+                </p>
+
+                <Link
+                  to="/audit-logs"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-foreground hover:underline underline-offset-4"
+                >
+                  <span>Inspect security audit logs</span>
+                  <ArrowUpRight className="h-3.5 w-3.5 text-muted-foreground" />
+                </Link>
+              </div>
+            </aside>
           </div>
         )}
       </div>
