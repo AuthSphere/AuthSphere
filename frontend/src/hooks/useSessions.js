@@ -46,11 +46,16 @@ export const useSessions = () => {
   return {
     sessions: sessionsQuery.data?.data || [],
     isLoading: sessionsQuery.isLoading,
+    isFetching: sessionsQuery.isFetching,
     isError: sessionsQuery.isError,
+    refetch: sessionsQuery.refetch,
     revokeSession: (id) => revokeMutation.mutate(id),
     revokeOthers: () => revokeOthersMutation.mutate(),
     revokeAll: () => revokeAllMutation.mutate(),
     revokeAllAsync: () => revokeAllMutation.mutateAsync(),
+    revokingId: revokeMutation.isPending ? revokeMutation.variables : null,
+    isRevokingOthers: revokeOthersMutation.isPending,
+    isRevokingAll: revokeAllMutation.isPending,
     isRevoking:
       revokeMutation.isPending ||
       revokeOthersMutation.isPending ||
